@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Phase = CarentanMission.Phase;
 
@@ -15,6 +17,7 @@ public sealed class CommanderMapView : MonoBehaviour
 	[SerializeField] private AspectRatioFitter mapAspect;
 	[SerializeField] private RectTransform ally;
 	[SerializeField] private RectTransform goal;
+	[SerializeField] private RectTransform ping;
 	[SerializeField] private Text heading;
 	[SerializeField] private Text targetText;
 	[SerializeField] private Text returnText;
@@ -27,6 +30,8 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private CarentanDrive drive;
 	private Camera mapCamera;
+	private LayerMask groundMask;
+	private Vector3? groundPing;
 	private Transform tiger;
 	private Font mapFont;
 	private Phase shownPhase;
@@ -37,12 +42,13 @@ public sealed class CommanderMapView : MonoBehaviour
 		&& mode.CanApply && mode.IsInterior && !mode.IsObserving && !interaction.IsObserving
 		&& interaction.View != null && interaction.View.isActiveAndEnabled;
 
-	internal void Bind(CarentanDrive source, Camera camera, Transform player)
+	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground)
 	{
 		Unbind();
 		drive = source;
 		mapCamera = camera;
 		tiger = player;
+		groundMask = ground;
 		if (camera == null || camera.targetTexture == null) return;
 
 		RenderTexture texture = camera.targetTexture;
@@ -54,6 +60,8 @@ public sealed class CommanderMapView : MonoBehaviour
 	internal void Unbind()
 	{
 		Close();
+		groundPing = null;
+		if (ping != null) ping.gameObject.SetActive(false);
 		drive = null;
 		mapCamera = null;
 		tiger = null;
@@ -123,13 +131,40 @@ public sealed class CommanderMapView : MonoBehaviour
 		}
 
 		if (shownPhase != drive.MissionPhase) ShowPhase();
+		Mouse mouse = Mouse.current;
+		if (Application.isFocused && mouse != null && mouse.leftButton.wasPressedThisFrame)
+			TryPing(mouse.position.ReadValue());
+
 		SetMarker(goal, drive.TryGetMissionPoint(out Vector3 point), point);
 		SetMarker(ally, tiger != null, tiger != null ? tiger.position : default);
+		if (ping != null) SetMarker(ping, TryGetGroundPing(out Vector3 ground), ground);
 		if (tiger == null) return;
 
 		Vector3 forward = mapCamera.transform.InverseTransformDirection(tiger.forward);
 		float angle = Mathf.Atan2(forward.x, forward.y) * Mathf.Rad2Deg;
 		ally.localRotation = Quaternion.Euler(0f, 0f, -angle);
+	}
+
+	public bool TryGetGroundPing(out Vector3 point)
+	{
+		point = groundPing.GetValueOrDefault();
+		return groundPing.HasValue;
+	}
+
+	private void TryPing(Vector2 screenPoint)
+	{
+		RectTransform image = map.rectTransform;
+		Rect rect = image.rect;
+		// The map uses a screen-space overlay canvas.
+		if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(image, screenPoint, null, out Vector2 local)
+			|| !rect.Contains(local)) return;
+
+		Vector2 uv = Rect.PointToNormalized(rect, local);
+		Ray ray = mapCamera.ViewportPointToRay(new Vector3(uv.x, uv.y, 0f));
+		PhysicsScene world = mapCamera.gameObject.scene.GetPhysicsScene();
+		float range = mapCamera.farClipPlane - mapCamera.nearClipPlane;
+		if (world.Raycast(ray.origin, ray.direction, out RaycastHit hit, range, groundMask, QueryTriggerInteraction.Ignore))
+			groundPing = hit.point;
 	}
 
 	private void ShowPhase()

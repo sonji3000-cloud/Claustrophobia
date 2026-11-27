@@ -7600,6 +7600,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
+--- !u!224 &2091608751 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 9000037042960445151, guid: a4c8948b4b10bad4a9ece9ca60a3fbc1, type: 3}
+  m_PrefabInstance: {fileID: 2091608740}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2102782673 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5287910461783658716, guid: c638abda243ce1c4f9b3d0beebd115d6, type: 3}
@@ -7818,6 +7823,7 @@ MonoBehaviour:
   mapAspect: {fileID: 2091608749}
   ally: {fileID: 2091608747}
   goal: {fileID: 2091608748}
+  ping: {fileID: 2091608751}
   heading: {fileID: 2091608746}
   targetText: {fileID: 2091608744}
   returnText: {fileID: 2091608742}

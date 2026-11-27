@@ -323,7 +323,7 @@ public sealed class CarentanDrive : MonoBehaviour
 		{
 			player.TryGetComponent(out mission);
 			commanderMap = sceneLink.Interior.CommanderMap;
-			if (commanderMap != null) commanderMap.Bind(this, minimapCamera, player.transform);
+			if (commanderMap != null) commanderMap.Bind(this, minimapCamera, player.transform, groundMask);
 		}
 		if (runner == null || !runner.IsServer || enemy != null) return;
 
