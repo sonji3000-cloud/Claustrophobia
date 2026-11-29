@@ -22,7 +22,14 @@ public sealed class CarentanDrive : MonoBehaviour
 		[InspectorName("진입 비교 · 2대 동시")] EntryTogether,
 		[InspectorName("맵 변경 · 중앙 연결로 주행")] CentralDrive,
 		[InspectorName("맵 변경 · 시장 서쪽 틈 교전")] WestGap,
-		[InspectorName("적 배치 디버그")] Deployment
+		[InspectorName("적 배치 디버그")] Deployment,
+		[InspectorName("임무 · 남쪽 통로 (기존)")] Mission
+	}
+
+	private enum Trial
+	{
+		[InspectorName("적 전차 배치 (A–D)")] Combat,
+		[InspectorName("임무 · 고정 지휘관 Sherman")] Mission
 	}
 
 	[Flags]
@@ -98,7 +105,8 @@ public sealed class CarentanDrive : MonoBehaviour
 	[SerializeField] private Transform westGapCover;
 	[SerializeField] private Transform westGapOpening;
 
-	[Header("적 배치 디버그 · A / B / C / D")]
+	[Header("적 배치 디버그")]
+	[SerializeField] private Trial deploymentTrial;
 	[SerializeField] private DeploymentEnemies deploymentEnemies = DeploymentEnemies.All;
 	[SerializeField] private DeploymentStart deploymentStart;
 	[SerializeField] private bool deploymentSoloDrive = true;
@@ -115,6 +123,20 @@ public sealed class CarentanDrive : MonoBehaviour
 	[SerializeField] private Camera minimapCamera;
 	[SerializeField, Min(1f)] private float topHalfWidth = 145f;
 	[SerializeField, Min(1f)] private float topHalfDepth = 132f;
+
+	[Header("임무 · 남쪽 통로")]
+	[SerializeField] private Transform missionStart;
+	[SerializeField] private BoxCollider missionEntry;
+	[Tooltip("복귀 구역의 로컬 +Z 면은 시가지 쪽, -Z 면은 바깥쪽을 향하게 둡니다.")]
+	[SerializeField] private BoxCollider missionExit;
+	[SerializeField] private Transform missionGoal;
+	[SerializeField] private TankHealth missionTargetPrefab;
+	[Tooltip("Scene 뷰에서 지휘관 전차를 바라보는 주행 시험 위치")]
+	[SerializeField] private Transform missionFiring;
+	[SerializeField] private bool missionInvulnerable;
+	[SerializeField] private string missionEntryText = "시가지 진입";
+	[SerializeField] private string missionTargetText = "지휘관 전차 격파";
+	[SerializeField] private string missionReturnText = "진입 통로로 복귀";
 
 	public const int DeploymentCount = 4;
 	private const double EntryDelay = 4d;
@@ -141,6 +163,8 @@ public sealed class CarentanDrive : MonoBehaviour
 	private Layout loadedLayout;
 	private NetworkTransform playerMotion;
 	private Rigidbody playerBody;
+	private CarentanMission mission;
+	private CommanderMapView commanderMap;
 	private readonly HashSet<Rigidbody> registeredTanks = new();
 	private readonly List<Collider> tankColliders = new();
 	private readonly List<StreetPropLifetime> openProps = new();
@@ -165,6 +189,30 @@ public sealed class CarentanDrive : MonoBehaviour
 	public bool IsCentralDrive => layout == Layout.CentralDrive;
 	public bool IsWestGap => layout == Layout.WestGap;
 	public bool IsDeployment => layout == Layout.Deployment;
+	public bool IsMission => layout == Layout.Mission || IsDeployment && deploymentTrial == Trial.Mission;
+	public bool IsTrial => IsDeployment || IsMission;
+	public bool MissionReady => loadedLayout == Layout.Mission && playerBody != null
+		&& MissionTarget != null && MissionTarget.IsReady
+		&& sceneLink != null && sceneLink.IsReady;
+	public CarentanMission.Phase MissionPhase => mission != null ? mission.CurrentPhase : CarentanMission.Phase.Preparing;
+	public string MissionObjective => MissionPhase switch
+	{
+		CarentanMission.Phase.EnterTown => missionEntryText,
+		CarentanMission.Phase.DestroyTarget => missionTargetText,
+		CarentanMission.Phase.ReturnSouth => missionReturnText,
+		CarentanMission.Phase.Succeeded => "임무 성공",
+		CarentanMission.Phase.Failed => "임무 실패",
+		_ => "임무 준비 중"
+	};
+	public TankHealth MissionTarget { get; private set; }
+	public string MissionError { get; private set; }
+	internal string MissionTargetText => missionTargetText;
+	internal string MissionReturnText => missionReturnText;
+#if UNITY_EDITOR
+	public Vector3 MissionTigerCenter => playerBody.worldCenterOfMass;
+	public TankAI MissionGuard { get; private set; }
+	public bool MissionEntrySkipped => mission != null && mission.EntrySkipped;
+#endif
 	public bool CanObserve => followCamera != null && sceneLink != null && sceneLink.IsReady;
 	public Transform DeploymentPoint => deploymentStart switch
 	{
@@ -176,10 +224,10 @@ public sealed class CarentanDrive : MonoBehaviour
 	public Transform DeploymentGoal => deploymentGoal;
 	public bool DeploymentStarted => deploymentState == DeploymentState.Running;
 	public bool DeploymentStopped => deploymentState == DeploymentState.Stopped;
-	public bool CanRestartDeployment => IsDeployment && sceneLink != null
+	public bool CanRestartTrial => IsTrial && sceneLink != null
 		&& sceneLink.Session != null && sceneLink.Session.IsLocalSession;
-	public bool DeploymentSoloDrive => deploymentSoloDrive && CanRestartDeployment;
-	public bool DeploymentInvulnerable => deploymentInvulnerable && CanRestartDeployment;
+	public bool TrialSoloDrive => deploymentSoloDrive && CanRestartTrial;
+	public bool TrialInvulnerable => CanRestartTrial && (IsMission ? missionInvulnerable : deploymentInvulnerable);
 	public float DeploymentVirtualHP => trialLog?.VirtualHP ?? (PlayerHealth != null ? PlayerHealth.CurrentHP : 0f);
 	public int DeploymentBlockedHits => trialLog?.BlockedHits ?? 0;
 	public double DeploymentVirtualDestroyedAt => trialLog?.VirtualDestroyedAt ?? -1d;
@@ -194,13 +242,13 @@ public sealed class CarentanDrive : MonoBehaviour
 	public bool CanStartMarket => loadedLayout != Layout.Road && sceneLink != null && sceneLink.IsReady
 		&& enemy != null && enemy.CanAct;
 	public bool CanStartCentralDrive => IsCentralDrive && CanStartMarket && enemy.MoveStatus != TankAI.MoveState.Moving;
-	private bool CanUseRoadKeys => !IsEntryTest && !IsCentralDrive && !IsWestGap && !IsDeployment;
+	private bool CanUseRoadKeys => !IsEntryTest && !IsCentralDrive && !IsWestGap && !IsTrial;
 
 	public bool CanStartDeployment
 	{
 		get
 		{
-			if (!IsDeployment || deploymentState != DeploymentState.Ready || sceneLink == null || !sceneLink.IsReady
+			if (!IsDeployment || IsMission || deploymentState != DeploymentState.Ready || sceneLink == null || !sceneLink.IsReady
 				|| PlayerHealth == null || PlayerHealth.Destroyed) return false;
 
 			for (int i = 0; i < DeploymentCount; i++)
@@ -216,7 +264,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	}
 
 	public bool IsDeploymentSelected(int index) => (uint)index < DeploymentCount
-		&& ((int)deploymentEnemies & (1 << index)) != 0;
+		&& (IsMission || ((int)deploymentEnemies & (1 << index)) != 0);
 
 	public TankAI GetDeployed(int index)
 	{
@@ -236,6 +284,7 @@ public sealed class CarentanDrive : MonoBehaviour
 			&& sceneLink != null && sceneLink.Session != null && sceneLink.Session.IsLocalSession)
 		{
 			layout = Layout.Deployment;
+			deploymentTrial = Trial.Combat;
 			deploymentEnemies = DeploymentEnemies.A;
 			deploymentStart = DeploymentStart.SouthCorner;
 			deploymentHP = CarentanComparison.StartHP;
@@ -257,8 +306,9 @@ public sealed class CarentanDrive : MonoBehaviour
 	{
 		if (stage != TankSceneLink.Stage.Ready)
 		{
+			UnbindCommanderMap();
 			StopPatrol();
-			if (IsDeployment)
+			if (IsTrial)
 			{
 				ClearSoloLevers();
 				StopFollowing();
@@ -268,13 +318,25 @@ public sealed class CarentanDrive : MonoBehaviour
 
 		sceneLink.Interior.Mode.SetMode(TankTestMode.Mode.Interior);
 		NetworkRunner runner = sceneLink.Session.Runner;
+		TankControl player = sceneLink.Session.tankControl;
+		if (IsMission && player != null)
+		{
+			player.TryGetComponent(out mission);
+			commanderMap = sceneLink.Interior.CommanderMap;
+			if (commanderMap != null) commanderMap.Bind(this, minimapCamera, player.transform, groundMask);
+		}
 		if (runner == null || !runner.IsServer || enemy != null) return;
 
-		TankControl player = sceneLink.Session.tankControl;
 		player.TryGetComponent(out TankHealth health);
 		PlayerHealth = health;
 		if (player.TryGetComponent(out TankGroundProbe ground)) ground.SetGroundMask(groundMask);
 		RegisterTank(player.gameObject);
+		if (IsMission)
+		{
+			PrepareMission(runner, player);
+			return;
+		}
+
 		if (IsDeployment)
 		{
 			PrepareDeployment(runner, player);
@@ -330,6 +392,98 @@ public sealed class CarentanDrive : MonoBehaviour
 			&& player.TryGetComponent(out playerBody) && playerMotion.HasStateAuthority;
 	}
 
+	private void PrepareMission(NetworkRunner runner, TankControl player)
+	{
+		if (loadedLayout == Layout.Mission && MissionTarget != null && MissionTarget.IsReady
+			&& MissionTarget.Runner == runner) return;
+
+		if (mission == null || !mission.IsSpawned)
+		{
+			ReportMissionError("Tiger에 연결된 CarentanMission과 NetworkObject를 확인하세요.");
+			return;
+		}
+
+		if (!CanPlaceTiger(player, missionStart) || missionGoal == null || missionTargetPrefab == null
+			|| !IsMissionZone(missionEntry) || !IsMissionZone(missionExit) || missionEntry == missionExit)
+		{
+			ReportMissionError("Tiger 출발점, 표적 프리팹·위치와 활성화된 진입·복귀 트리거를 확인하세요.");
+			return;
+		}
+
+		string error = CheckDeploymentSlots();
+		if (error != null)
+		{
+			ReportMissionError(error);
+			return;
+		}
+
+		if (!ApplyTrialHealth())
+		{
+			ReportMissionError("Tiger의 시험 체력 설정을 적용하지 못했습니다.");
+			return;
+		}
+
+		if (!TrySpawnMissionTarget(runner)) return;
+
+		error = SpawnDeployment(runner) ?? StartDeployedPatrols();
+		if (error != null)
+		{
+			DespawnDeployment(runner);
+			runner.Despawn(MissionTarget.Object);
+			MissionTarget = null;
+#if UNITY_EDITOR
+			MissionGuard = null;
+#endif
+			ReportMissionError(error);
+			return;
+		}
+
+		PlaceTrialTiger(player, missionStart);
+		loadedLayout = Layout.Mission;
+		mission.Begin(missionEntry, missionExit, MissionTarget);
+		MissionError = null;
+	}
+
+	private bool TrySpawnMissionTarget(NetworkRunner runner)
+	{
+		if (MissionTarget != null && MissionTarget.IsReady && MissionTarget.Runner == runner) return true;
+
+		TankHealth target;
+		NetworkSpawnStatus status;
+		try
+		{
+			status = runner.TrySpawn(missionTargetPrefab, out target, missionGoal.position, missionGoal.rotation);
+		}
+		catch (InvalidOperationException error)
+		{
+			ReportMissionError($"지휘관 전차를 배치하지 못했습니다. ({error.Message})");
+			return false;
+		}
+
+		if (status != NetworkSpawnStatus.Spawned)
+		{
+			ReportMissionError($"지휘관 전차를 배치하지 못했습니다. ({status})");
+			return false;
+		}
+
+		MissionTarget = target;
+#if UNITY_EDITOR
+		target.TryGetComponent(out TankAI guard);
+		MissionGuard = guard;
+#endif
+		RegisterTank(target.gameObject);
+		return true;
+	}
+
+	private void ReportMissionError(string message)
+	{
+		MissionError = message;
+		Debug.LogError($"[Carentan] {message}", this);
+	}
+
+	private static bool IsMissionZone(BoxCollider zone) => zone != null && zone.enabled
+		&& zone.gameObject.activeInHierarchy && zone.isTrigger;
+
 	private void PrepareDeployment(NetworkRunner runner, TankControl player)
 	{
 		if (loadedLayout == Layout.Deployment) return;
@@ -341,31 +495,55 @@ public sealed class CarentanDrive : MonoBehaviour
 			return;
 		}
 
-		if ((deploymentEnemies & DeploymentEnemies.All) != DeploymentEnemies.None
-			&& (deployment == null || deployment.Length != DeploymentCount || enemyPrefab == null))
+		string error = CheckDeploymentSlots();
+		if (error != null)
 		{
-			ReportDeploymentError("적 배치 슬롯 또는 전차 프리팹이 연결되지 않았습니다.");
+			ReportDeploymentError(error);
 			return;
 		}
+
+		if (!ApplyTrialHealth())
+		{
+			ReportDeploymentError("Tiger의 시험 체력 설정을 적용하지 못했습니다.");
+			return;
+		}
+
+		error = SpawnDeployment(runner);
+		if (error != null)
+		{
+			DespawnDeployment(runner);
+			ReportDeploymentError(error);
+			return;
+		}
+
+		PlaceTrialTiger(player, start);
+		deploymentRunner = runner;
+		deploymentState = DeploymentState.Ready;
+		loadedLayout = Layout.Deployment;
+		DeploymentError = "";
+	}
+
+	private string CheckDeploymentSlots()
+	{
+		if (!IsMission && (deploymentEnemies & DeploymentEnemies.All) == DeploymentEnemies.None) return null;
+		if (deployment == null || deployment.Length != DeploymentCount || enemyPrefab == null)
+			return "적 배치 슬롯 또는 전차 프리팹이 연결되지 않았습니다.";
 
 		for (int i = 0; i < DeploymentCount; i++)
 		{
 			if (!IsDeploymentSelected(i)) continue;
 
 			DeploymentSlot slot = deployment[i];
-			if (slot != null && slot.Spawn != null && slot.Waypoints != null && slot.Waypoints.Length != 0
-				&& Array.TrueForAll(slot.Waypoints, point => point != null)) continue;
-
-			ReportDeploymentError($"{DeploymentNames[i]}의 시작점 또는 경유점이 빠졌습니다.");
-			return;
+			if (slot == null || slot.Spawn == null || slot.Waypoints == null || slot.Waypoints.Length == 0
+				|| !Array.TrueForAll(slot.Waypoints, point => point != null))
+				return $"{DeploymentNames[i]}의 시작점 또는 경유점이 빠졌습니다.";
 		}
 
-		if (CanRestartDeployment && !PlayerHealth.SetTrialHealth(deploymentHP, deploymentInvulnerable))
-		{
-			ReportDeploymentError("Tiger의 시험 체력 설정을 적용하지 못했습니다.");
-			return;
-		}
+		return null;
+	}
 
+	private string SpawnDeployment(NetworkRunner runner)
+	{
 		for (int i = 0; i < DeploymentCount; i++)
 		{
 			if (!IsDeploymentSelected(i)) continue;
@@ -373,31 +551,34 @@ public sealed class CarentanDrive : MonoBehaviour
 			TankAI tank = SpawnEnemy(runner, deployment[i].Spawn);
 			deployed[i] = tank;
 			if (tank == null || tank.Combat == null)
-			{
-				for (int j = 0; j <= i; j++)
-				{
-					TankAI spawned = GetDeployed(j);
-					if (spawned != null) runner.Despawn(spawned.Object);
-					deployed[j] = null;
-				}
-
-				ReportDeploymentError($"{DeploymentNames[i]} 전차를 생성하지 못했습니다.");
-				return;
-			}
+				return $"{DeploymentNames[i]} 전차를 생성하지 못했습니다.";
 
 			tank.name = "Sherman " + DeploymentNames[i];
 		}
 
+		return null;
+	}
+
+	private void DespawnDeployment(NetworkRunner runner)
+	{
+		for (int i = 0; i < DeploymentCount; i++)
+		{
+			TankAI tank = GetDeployed(i);
+			if (tank != null && tank.Runner == runner) runner.Despawn(tank.Object);
+			deployed[i] = null;
+		}
+	}
+
+	private bool ApplyTrialHealth() => !CanRestartTrial || PlayerHealth.SetTrialHealth(deploymentHP, TrialInvulnerable);
+
+	private void PlaceTrialTiger(TankControl player, Transform start)
+	{
 		if (shotObstacle != null) shotObstacle.SetActive(false);
 		if (rearObstacle != null) rearObstacle.SetActive(false);
 		PlaceTiger(start);
 		player.TryGetComponent(out playerMotor);
 		if (minimapCamera != null && minimapCamera.targetTexture != null)
 			minimapCamera.aspect = (float)minimapCamera.targetTexture.width / minimapCamera.targetTexture.height;
-		deploymentRunner = runner;
-		deploymentState = DeploymentState.Ready;
-		loadedLayout = Layout.Deployment;
-		DeploymentError = "";
 	}
 
 	private void ReportDeploymentError(string reason)
@@ -410,8 +591,8 @@ public sealed class CarentanDrive : MonoBehaviour
 	{
 		if (spawn == null) return null;
 
-		NetworkObject tank = runner.Spawn(enemyPrefab, spawn.position, spawn.rotation);
-		if (tank == null) return null;
+		if (runner.TrySpawn(enemyPrefab, out NetworkObject tank, spawn.position, spawn.rotation) != NetworkSpawnStatus.Spawned)
+			return null;
 		if (tank.TryGetComponent(out TankGroundProbe ground)) ground.SetGroundMask(groundMask);
 		if (tank.TryGetComponent(out TankAI ai) && ai.SetMoveMode(TankAI.MoveMode.NavMesh))
 		{
@@ -458,7 +639,7 @@ public sealed class CarentanDrive : MonoBehaviour
 		Keyboard keys = Keyboard.current;
 		if (keys != null && Application.isFocused)
 		{
-			if (IsDeployment)
+			if (IsDeployment && !IsMission)
 			{
 				if (keys.digit0Key.wasPressedThisFrame || keys.numpad0Key.wasPressedThisFrame) StartDeployment();
 				else if (keys.digit9Key.wasPressedThisFrame || keys.numpad9Key.wasPressedThisFrame) StopDeployment();
@@ -495,22 +676,31 @@ public sealed class CarentanDrive : MonoBehaviour
 		deploymentAt = deploymentRunner.SimulationTime;
 		deploymentState = DeploymentState.Running;
 		PlayerHealth.Died += OnTigerDied;
-		if (CanRestartDeployment)
+		if (CanRestartTrial)
 			trialLog = new CarentanTrialLog(deploymentRunner, PlayerHealth, deployed, DeploymentPoint,
-				deploymentCover, deploymentGoal, DeploymentInvulnerable, deploymentAt);
+				deploymentCover, deploymentGoal, TrialInvulnerable, deploymentAt);
 
-		for (int i = 0; i < DeploymentCount; i++)
+		string error = StartDeployedPatrols();
+		if (error != null)
 		{
-			if (!IsDeploymentSelected(i)) continue;
-
-			if (deployed[i].Combat.StartPatrol(deployment[i].Waypoints)) continue;
-
 			StopDeployment();
-			ReportDeploymentError($"{DeploymentNames[i]}의 순찰·경계 명령을 시작하지 못했습니다.");
+			ReportDeploymentError(error);
 			return;
 		}
 
 		DeploymentError = "";
+	}
+
+	private string StartDeployedPatrols()
+	{
+		for (int i = 0; i < DeploymentCount; i++)
+		{
+			if (!IsDeploymentSelected(i)) continue;
+			if (!deployed[i].Combat.StartPatrol(deployment[i].Waypoints))
+				return $"{DeploymentNames[i]}의 순찰·경계 명령을 시작하지 못했습니다.";
+		}
+
+		return null;
 	}
 
 	public void StopDeployment() => EndDeployment("stopped");
@@ -543,6 +733,16 @@ public sealed class CarentanDrive : MonoBehaviour
 #if UNITY_EDITOR
 	private void FixedUpdate() => Comparison?.Step();
 
+	public void PlaceMissionTiger()
+	{
+		if (!MissionReady || missionFiring == null || PlayerHealth == null || PlayerHealth.Destroyed
+			|| playerMotion == null || !playerMotion.HasStateAuthority) return;
+
+		ClearSoloLevers();
+		PlaceTiger(missionFiring);
+		mission.SkipEntryForShot();
+	}
+
 	internal void SetTrialLevers(Vector2 levers)
 	{
 		if (DeploymentStarted && IsCabinView() && playerMotor != null && playerMotor.CanDriveSolo)
@@ -559,7 +759,8 @@ public sealed class CarentanDrive : MonoBehaviour
 		if (playerMotor == null) return;
 
 		Keyboard keys = Keyboard.current;
-		if (!DeploymentStarted || !DeploymentSoloDrive || !Application.isFocused || keys == null
+		bool running = IsMission ? MissionReady && PlayerHealth != null && !PlayerHealth.Destroyed : DeploymentStarted;
+		if (!running || !TrialSoloDrive || !Application.isFocused || keys == null
 			|| !IsCabinView() || !playerMotor.CanDriveSolo)
 		{
 			ClearSoloLevers();
@@ -774,6 +975,11 @@ public sealed class CarentanDrive : MonoBehaviour
 		if (PlayerHealth != null) ObserveHull(PlayerHealth.transform);
 	}
 
+	public void ObserveMissionTarget()
+	{
+		if (MissionReady) ObserveHull(MissionTarget.transform);
+	}
+
 	private void ObserveHull(Transform hull)
 	{
 		if (!CanObserve || !sceneLink.Interior.Mode.TryObserve(followCamera, followAudio)) return;
@@ -800,7 +1006,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	public void ObserveDeploymentTop()
 	{
-		if (!IsDeployment || !CanObserve || deploymentTop == null
+		if (!IsTrial || !CanObserve || deploymentTop == null
 			|| !sceneLink.Interior.Mode.TryObserve(followCamera, followAudio)) return;
 
 		ClearSoloLevers();
@@ -822,7 +1028,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (IsDeployment)
+		if (IsTrial)
 		{
 			UpdateSoloLevers();
 			UpdateMinimap();
@@ -850,9 +1056,35 @@ public sealed class CarentanDrive : MonoBehaviour
 	private void UpdateMinimap()
 	{
 		if (minimapCamera == null) return;
-		bool visible = deploymentMinimap && minimapCamera.targetTexture != null && CanObserve
+		bool smallMap = deploymentMinimap && minimapCamera.targetTexture != null && CanObserve && (!IsMission || MissionReady)
 			&& !sceneLink.Interior.Mode.IsObserving;
+		bool visible = smallMap || commanderMap != null && commanderMap.IsOpen;
 		if (minimapCamera.enabled != visible) minimapCamera.enabled = visible;
+	}
+
+	internal bool TryGetMissionPoint(out Vector3 point)
+	{
+		switch (MissionPhase)
+		{
+			case CarentanMission.Phase.EnterTown when missionEntry != null:
+				point = missionEntry.bounds.center;
+				return true;
+			case CarentanMission.Phase.DestroyTarget when missionGoal != null:
+				point = missionGoal.position;
+				return true;
+			case CarentanMission.Phase.ReturnSouth when missionExit != null:
+				point = missionExit.bounds.center;
+				return true;
+			default:
+				point = default;
+				return false;
+		}
+	}
+
+	private void UnbindCommanderMap()
+	{
+		if (commanderMap != null) commanderMap.Unbind();
+		commanderMap = null;
 	}
 
 	private GUIStyle mapLabel;
@@ -862,6 +1094,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	private void OnGUI()
 	{
 		if (Event.current.type != EventType.Repaint) return;
+		if (commanderMap != null && commanderMap.IsOpen) return;
 		if (!showTop || followCamera == null || !followCamera.enabled)
 		{
 			if (minimapCamera != null && minimapCamera.enabled) DrawMinimap();
@@ -873,6 +1106,13 @@ public sealed class CarentanDrive : MonoBehaviour
 		mapLabel.normal.textColor = Color.white;
 
 		if (PlayerHealth != null) DrawMapLabel(PlayerHealth.transform, "Tiger", mapLabel.fontSize * 3f);
+		if (IsMission)
+		{
+			if (missionGoal != null) DrawMapLabel(missionGoal, "지휘관", mapLabel.fontSize * 4f);
+			if (missionEntry != null) DrawMapLabel(missionEntry.transform, "진입", mapLabel.fontSize * 3f);
+			if (missionExit != null) DrawMapLabel(missionExit.transform, "복귀", mapLabel.fontSize * 3f);
+		}
+
 		for (int i = 0; i < DeploymentCount; i++)
 		{
 			TankAI tank = GetDeployed(i);
@@ -910,12 +1150,7 @@ public sealed class CarentanDrive : MonoBehaviour
 		GUI.DrawTexture(rect, texture);
 		GUI.Box(new Rect(rect.center.x - 10f, rect.y + 2f, 20f, 18f), "N", minimapTag);
 
-		if (deploymentGoal != null) DrawMinimapTag(rect, deploymentGoal.position, "목표", 36f, new Color(.75f, .92f, .70f));
-		for (int i = 0; i < DeploymentCount; i++)
-		{
-			TankAI tank = GetDeployed(i);
-			if (tank != null) DrawMinimapTag(rect, tank.transform.position, DeploymentNames[i], 20f, new Color(1f, .76f, .52f));
-		}
+		DrawMinimapMarkers(rect);
 
 		if (PlayerHealth != null && TryMinimapPoint(rect, PlayerHealth.transform.position, out Vector2 center))
 		{
@@ -928,6 +1163,26 @@ public sealed class CarentanDrive : MonoBehaviour
 			GUI.matrix = matrix;
 		}
 		GUI.color = tint;
+	}
+
+	private void DrawMinimapMarkers(Rect rect)
+	{
+		if (IsMission)
+		{
+			bool destroyed = MissionTarget != null && MissionTarget.Destroyed;
+			if (missionGoal != null) DrawMinimapTag(rect, missionGoal.position, destroyed ? "파괴됨" : "지휘관", 44f,
+				destroyed ? Color.gray : new Color(1f, .76f, .52f));
+			if (missionEntry != null) DrawMinimapTag(rect, missionEntry.bounds.center, "진입", 32f, new Color(.75f, .92f, .70f));
+			if (missionExit != null) DrawMinimapTag(rect, missionExit.bounds.center, "복귀", 32f, new Color(1f, .86f, .62f));
+			return;
+		}
+
+		if (deploymentGoal != null) DrawMinimapTag(rect, deploymentGoal.position, "목표", 36f, new Color(.75f, .92f, .70f));
+		for (int i = 0; i < DeploymentCount; i++)
+		{
+			TankAI tank = GetDeployed(i);
+			if (tank != null) DrawMinimapTag(rect, tank.transform.position, DeploymentNames[i], 20f, new Color(1f, .76f, .52f));
+		}
 	}
 
 	private void DrawMinimapTag(Rect rect, Vector3 pos, string label, float width, Color tint)
@@ -1021,6 +1276,8 @@ public sealed class CarentanDrive : MonoBehaviour
 		Comparison?.Dispose();
 #endif
 		if (sceneLink != null) sceneLink.StageChanged -= OnStageChanged;
+		UnbindCommanderMap();
+		ClearSoloLevers();
 		StopFollowing();
 		StopPatrol();
 		FinishTrialLog();

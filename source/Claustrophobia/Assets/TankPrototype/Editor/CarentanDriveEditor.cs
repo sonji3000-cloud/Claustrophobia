@@ -11,6 +11,8 @@ public sealed class CarentanDriveEditor : Editor
 	private const string OptionsKey = "CarentanDrive.RestartOptions";
 	private const string OptionsEnabledKey = "CarentanDrive.RestartOptionsEnabled";
 	private static readonly string[] DeploymentLabels = { "A", "B", "C", "D" };
+	private static readonly GUIContent MissionFiringButton = new("Tiger를 사격 위치로",
+		"진입 전이면 시가지 진입 단계를 건너뛰고 사격 위치로 이동합니다.");
 
 	private static RestartPhase PendingRestart => (RestartPhase)SessionState.GetInt(RestartKey, 0);
 
@@ -30,9 +32,9 @@ public sealed class CarentanDriveEditor : Editor
 			EditorGUILayout.LabelField("A 단독 반복 시험", drive.Comparison.Status);
 			return;
 		}
-		if (EditorApplication.isPlaying && drive.IsDeployment)
+		if (EditorApplication.isPlaying && drive.IsTrial)
 		{
-			DrawDeployment(drive);
+			DrawTrial(drive);
 			return;
 		}
 		if (EditorApplication.isPlaying && drive.IsEntryTest)
@@ -48,8 +50,10 @@ public sealed class CarentanDriveEditor : Editor
 
 		if (!EditorApplication.isPlaying)
 		{
-			DrawEditSettings(drive.IsDeployment);
-			string hint = drive.IsDeployment
+			DrawEditSettings(drive);
+			string hint = drive.IsMission
+				? "Play를 누르면 적 전차 4대가 경계를 시작합니다. 지정 지휘관을 격파하고 남쪽 통로로 복귀하세요."
+				: drive.IsDeployment
 				? "적 선택과 Tiger 출발점을 고른 다음 Play를 누르세요. 적을 모두 해제하면 Tiger 주행만 시험합니다."
 				: "Layout에서 시험 배치를 고른 다음 Play를 누르세요.";
 			EditorGUILayout.HelpBox(hint, MessageType.Info);
@@ -161,7 +165,61 @@ public sealed class CarentanDriveEditor : Editor
 		DrawEntryTank("서쪽 Sherman", ai);
 	}
 
-	private void DrawEditSettings(bool isDeployment)
+	private void DrawMission(CarentanDrive drive)
+	{
+		EditorGUILayout.LabelField("현재 임무", drive.MissionObjective, EditorStyles.boldLabel);
+		string reason = drive.MissionPhase switch
+		{
+			CarentanMission.Phase.EnterTown => "Tiger와 지정 표적 배치 완료",
+			CarentanMission.Phase.DestroyTarget when drive.MissionEntrySkipped => "사격 시험을 위해 진입 단계 건너뜀",
+			CarentanMission.Phase.DestroyTarget => "Tiger가 시가지 진입 구역에 도착",
+			CarentanMission.Phase.ReturnSouth => "지정 지휘관 전차 파괴",
+			CarentanMission.Phase.Succeeded => "Tiger가 복귀 구역을 시가지 쪽에서 남쪽으로 통과",
+			CarentanMission.Phase.Failed => "임무 완료 전 Tiger 파괴",
+			_ => "Tiger와 지정 표적 배치 대기"
+		};
+		EditorGUILayout.LabelField("마지막 전환 사유", reason);
+
+		if (!string.IsNullOrEmpty(drive.MissionError))
+		{
+			EditorGUILayout.HelpBox(drive.MissionError, MessageType.Error);
+			return;
+		}
+		if (!drive.MissionReady) return;
+
+		TankHealth targetHealth = drive.MissionTarget;
+		string hp = $"HP {targetHealth.CurrentHP:F0} / {targetHealth.Capacity:F0} · 피탄 {targetHealth.DamageHitCount}회";
+		EditorGUILayout.LabelField("지휘관 전차", targetHealth.Destroyed ? $"{hp} · 파괴됨" : hp);
+		TankAI guard = drive.MissionGuard;
+		if (guard != null)
+		{
+			EditorGUILayout.LabelField("지휘관 공격 / 발사", $"{guard.AttackStatus} / {guard.ShotCount}발");
+			if (!targetHealth.Destroyed && guard.Sensor != null) DrawSight(guard.Sensor);
+			if (guard.AttackBlockReason.Length > 0) EditorGUILayout.HelpBox(guard.AttackBlockReason, MessageType.Info);
+		}
+
+		using (new EditorGUI.DisabledScope(drive.PlayerHealth.Destroyed
+			|| serializedObject.FindProperty("missionFiring").objectReferenceValue == null))
+			if (GUILayout.Button(MissionFiringButton)) drive.PlaceMissionTiger();
+
+		Vector3 center = drive.MissionTigerCenter;
+		EditorGUILayout.LabelField("Tiger 차체 중심", center.ToString("F1"));
+		DrawZoneStatus("missionEntry", "시가지 진입 구역", center);
+		DrawZoneStatus("missionExit", "남쪽 복귀 구역", center);
+		if (!drive.TrialSoloDrive)
+			EditorGUILayout.HelpBox("F9 → 1 → 조종 장치를 보고 Space. W/I로 전진하고 Q/U로 중립으로 돌립니다.", MessageType.Info);
+	}
+
+	private void DrawZoneStatus(string field, string label, Vector3 point)
+	{
+		if (serializedObject.FindProperty(field).objectReferenceValue is not BoxCollider zone) return;
+
+		Vector3 local = zone.transform.InverseTransformPoint(point) - zone.center;
+		var box = new Bounds(Vector3.zero, zone.size);
+		EditorGUILayout.LabelField(label, box.Contains(local) ? "안" : "밖");
+	}
+
+	private void DrawEditSettings(CarentanDrive drive)
 	{
 		serializedObject.Update();
 		SerializedProperty property = serializedObject.GetIterator();
@@ -171,12 +229,14 @@ public sealed class CarentanDriveEditor : Editor
 			enterChildren = false;
 			switch (property.name)
 			{
+				case "deploymentTrial":
 				case "deploymentEnemies":
 				case "deploymentStart":
 				case "deploymentSoloDrive":
 				case "soloLever":
 				case "deploymentHP":
 				case "deploymentInvulnerable":
+				case "missionInvulnerable":
 				case "deploymentMinimap":
 					continue;
 			}
@@ -184,15 +244,23 @@ public sealed class CarentanDriveEditor : Editor
 			using (new EditorGUI.DisabledScope(property.name == "m_Script"))
 				EditorGUILayout.PropertyField(property, true);
 
-			if (property.name == "layout") DrawTrialSettings(isDeployment);
+			if (property.name == "layout" && drive.IsTrial) DrawTrialSettings(drive);
 		}
 
 		serializedObject.ApplyModifiedProperties();
 	}
 
-	private void DrawTrialSettings(bool isDeployment)
+	private void DrawTrialSettings(CarentanDrive drive)
 	{
-		if (isDeployment)
+		bool combat = false;
+		if (drive.IsDeployment)
+		{
+			SerializedProperty trial = serializedObject.FindProperty("deploymentTrial");
+			EditorGUILayout.PropertyField(trial, new GUIContent("시험 종류"));
+			combat = trial.enumValueIndex == 0;
+		}
+
+		if (combat)
 		{
 			SerializedProperty enemies = serializedObject.FindProperty("deploymentEnemies");
 			int selected = enemies.intValue;
@@ -209,30 +277,29 @@ public sealed class CarentanDriveEditor : Editor
 
 			if (enemies.intValue != selected) enemies.intValue = selected;
 			EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentStart"), new GUIContent("Tiger 출발점"));
-			SerializedProperty solo = serializedObject.FindProperty("deploymentSoloDrive");
-			EditorGUILayout.PropertyField(solo, new GUIContent("포수석 이동"));
-			if (solo.boolValue)
-				EditorGUILayout.PropertyField(serializedObject.FindProperty("soloLever"), new GUIContent("포수석 레버 강도"));
-			EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentHP"), new GUIContent("Tiger 시작 HP"));
 		}
 
-		using (new EditorGUI.DisabledScope(!isDeployment))
-		{
-			EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentInvulnerable"), new GUIContent("Tiger 무적"));
-			EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentMinimap"), new GUIContent("우측 하단 지도"));
-		}
-
-		if (!isDeployment) EditorGUILayout.HelpBox("무적과 지도는 적 배치 디버그에서 적용됩니다.", MessageType.None);
+		SerializedProperty solo = serializedObject.FindProperty("deploymentSoloDrive");
+		EditorGUILayout.PropertyField(solo, new GUIContent("포수석 이동"));
+		if (solo.boolValue)
+			EditorGUILayout.PropertyField(serializedObject.FindProperty("soloLever"), new GUIContent("포수석 레버 강도"));
+		EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentHP"), new GUIContent("Tiger 시작 HP"));
+		string invulnerable = drive.IsMission ? "missionInvulnerable" : "deploymentInvulnerable";
+		EditorGUILayout.PropertyField(serializedObject.FindProperty(invulnerable), new GUIContent("Tiger 무적"));
+		EditorGUILayout.PropertyField(serializedObject.FindProperty("deploymentMinimap"), new GUIContent("우측 하단 지도"));
 	}
 
-	private static void DrawDeployment(CarentanDrive drive)
+	private void DrawTrial(CarentanDrive drive)
 	{
-		using (new EditorGUILayout.HorizontalScope())
+		if (!drive.IsMission)
 		{
-			using (new EditorGUI.DisabledScope(!drive.CanStartDeployment))
-				if (GUILayout.Button("시험 시작 (0)")) drive.StartDeployment();
-			using (new EditorGUI.DisabledScope(!drive.DeploymentStarted))
-				if (GUILayout.Button("시험 정지 (9)")) drive.StopDeployment();
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				using (new EditorGUI.DisabledScope(!drive.CanStartDeployment))
+					if (GUILayout.Button("시험 시작 (0)")) drive.StartDeployment();
+				using (new EditorGUI.DisabledScope(!drive.DeploymentStarted))
+					if (GUILayout.Button("시험 정지 (9)")) drive.StopDeployment();
+			}
 		}
 
 		using (new EditorGUI.DisabledScope(!drive.CanObserve))
@@ -249,6 +316,11 @@ public sealed class CarentanDriveEditor : Editor
 				using (new EditorGUI.DisabledScope(drive.PlayerHealth == null))
 					if (GUILayout.Button("Tiger")) drive.ObserveTiger();
 
+				if (drive.IsMission)
+				{
+					using (new EditorGUI.DisabledScope(!drive.MissionReady))
+						if (GUILayout.Button("지휘관 Sherman")) drive.ObserveMissionTarget();
+				}
 				for (int i = 0; i < CarentanDrive.DeploymentCount; i++)
 				{
 					TankAI tank = drive.GetDeployed(i);
@@ -258,12 +330,12 @@ public sealed class CarentanDriveEditor : Editor
 			}
 		}
 
-		using (new EditorGUI.DisabledScope(!drive.CanRestartDeployment || PendingRestart != RestartPhase.None))
-			if (GUILayout.Button("같은 설정으로 재시작")) RestartDeployment(drive);
+		using (new EditorGUI.DisabledScope(!drive.CanRestartTrial || PendingRestart != RestartPhase.None))
+			if (GUILayout.Button("같은 설정으로 재시작")) RestartTrial(drive);
 
 		TankHealth health = drive.PlayerHealth;
 		bool invulnerable = health != null && health.IsInvulnerable;
-		string protection = drive.DeploymentInvulnerable ? "적용 대기" : "꺼짐";
+		string protection = drive.TrialInvulnerable ? "적용 대기" : "꺼짐";
 		if (invulnerable) protection = "켜짐";
 		EditorGUILayout.LabelField("Tiger 무적", protection, EditorStyles.boldLabel);
 
@@ -276,8 +348,12 @@ public sealed class CarentanDriveEditor : Editor
 		}
 		if (health != null)
 			EditorGUILayout.LabelField("Tiger HP / 피격", $"{health.CurrentHP:F0} / {health.DamageHitCount}회");
+		if (drive.TrialSoloDrive)
+			EditorGUILayout.LabelField("포수석 이동", "2 포수석 · W/S 전후진 · A/D 선회");
 
 		EditorGUILayout.Space();
+		if (drive.IsMission) DrawMission(drive);
+
 		for (int i = 0; i < CarentanDrive.DeploymentCount; i++)
 		{
 			TankAI tank = drive.GetDeployed(i);
@@ -289,16 +365,17 @@ public sealed class CarentanDriveEditor : Editor
 			}
 
 			TankCombat combat = tank.Combat;
-			string state = i == 3 && combat.State == TankCombat.CombatState.Patrol
+			bool destroyed = tank.TryGetComponent(out TankHealth enemyHealth) && enemyHealth.Destroyed;
+			string state = destroyed ? "파괴됨" : i == 3 && combat.State == TankCombat.CombatState.Patrol
 				&& tank.MoveStatus == TankAI.MoveState.Arrived ? "경계 대기" : $"{combat.State} / {tank.MoveStatus}";
-			if (combat.PatrolIndex >= 0 && i != 3) state += $" · 경유점 {combat.PatrolIndex + 1}";
+			if (!destroyed && combat.PatrolIndex >= 0 && i != 3) state += $" · 경유점 {combat.PatrolIndex + 1}";
 			EditorGUILayout.LabelField(label, state);
 			if (tank.MoveFailure.Length > 0) EditorGUILayout.HelpBox($"{label} · {tank.MoveFailure}", MessageType.Warning);
 			else if (combat.LastStopReason.Length > 0 && drive.DeploymentStarted)
 				EditorGUILayout.HelpBox($"{label} · {combat.LastStopReason}", MessageType.Info);
 		}
 
-		DrawTrialStatus(drive, invulnerable);
+		if (!drive.IsMission) DrawTrialStatus(drive, invulnerable);
 	}
 
 	private static void DrawTrialStatus(CarentanDrive drive, bool invulnerable)
@@ -309,9 +386,6 @@ public sealed class CarentanDriveEditor : Editor
 		else if (drive.CanStartDeployment)
 			EditorGUILayout.LabelField("시험 준비", "0.00초");
 
-		if (drive.DeploymentSoloDrive)
-			EditorGUILayout.LabelField("포수석 이동", "2 포수석 · W/S 전후진 · A/D 선회");
-
 		if (invulnerable)
 		{
 			EditorGUILayout.LabelField("가상 HP / 차단 명중", $"{drive.DeploymentVirtualHP:F0} / {drive.DeploymentBlockedHits}회");
@@ -319,7 +393,7 @@ public sealed class CarentanDriveEditor : Editor
 				EditorGUILayout.LabelField("가상 파괴", $"{drive.DeploymentVirtualDestroyedAt:F2}초");
 		}
 
-		if (!drive.CanRestartDeployment) return;
+		if (!drive.CanRestartTrial) return;
 
 		if (drive.DeploymentStarted) EditorGUILayout.LabelField("교전 기록", "B · 첫 적 확인 표시");
 		string path = drive.DeploymentLogPath;
@@ -333,11 +407,11 @@ public sealed class CarentanDriveEditor : Editor
 		}
 	}
 
-	private static void RestartDeployment(CarentanDrive drive)
+	private static void RestartTrial(CarentanDrive drive)
 	{
-		if (!EditorApplication.isPlaying || !drive.CanRestartDeployment || PendingRestart != RestartPhase.None) return;
+		if (!EditorApplication.isPlaying || !drive.CanRestartTrial || PendingRestart != RestartPhase.None) return;
 
-		drive.StopDeployment();
+		if (!drive.IsMission) drive.StopDeployment();
 		SessionState.SetInt(OptionsKey, (int)EditorSettings.enterPlayModeOptions);
 		SessionState.SetBool(OptionsEnabledKey, EditorSettings.enterPlayModeOptionsEnabled);
 		SessionState.SetInt(RestartKey, (int)RestartPhase.Exiting);
@@ -454,6 +528,16 @@ public sealed class CarentanDriveEditor : Editor
 	private void OnSceneGUI()
 	{
 		var drive = (CarentanDrive)target;
+		if (drive.IsMission)
+		{
+			DrawPoint("missionStart", "Tiger 출발", Color.cyan);
+			DrawPoint("missionGoal", "지휘관 전차 위치", Color.yellow);
+			DrawPoint("missionFiring", "Tiger 사격 위치", Color.cyan);
+			DrawZone("missionEntry", "시가지 진입", Color.green);
+			DrawZone("missionExit", "남쪽 통로 복귀", new Color(1f, .6f, .25f));
+			return;
+		}
+
 		if (drive.IsDeployment)
 		{
 			Transform start = drive.DeploymentPoint;
@@ -492,6 +576,18 @@ public sealed class CarentanDriveEditor : Editor
 		DrawPoint("southPlayerStart", "Tiger 출발", Color.cyan);
 		DrawPoint("southContact", "노출 / 재등장", Color.yellow);
 		DrawPoint("southCover", "건물 뒤 엄폐", new Color(1f, .5f, .2f));
+	}
+
+	private void DrawZone(string field, string label, Color color)
+	{
+		if (serializedObject.FindProperty(field).objectReferenceValue is not BoxCollider zone) return;
+
+		using (new Handles.DrawingScope(color, zone.transform.localToWorldMatrix))
+			Handles.DrawWireCube(zone.center, zone.size);
+
+		using (new Handles.DrawingScope(color))
+			Handles.Label(zone.transform.TransformPoint(zone.center + Vector3.up * zone.size.y * .5f),
+				label, EditorStyles.whiteBoldLabel);
 	}
 
 	private void DrawEntryRoute(string spawnField, string routeField, string label, Color color)

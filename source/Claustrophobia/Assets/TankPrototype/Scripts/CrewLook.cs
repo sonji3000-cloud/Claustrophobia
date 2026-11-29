@@ -26,6 +26,8 @@ public sealed class CrewLook : NetworkBehaviour
 	private float pitch;
 	private bool bodyHidden;
 	private bool ownsCursor;
+	private bool lookPaused;
+	private bool resumeLookCapture;
 	private CursorLockMode savedLock;
 	private bool savedVisible;
 	private SessionJoinInit session;
@@ -38,8 +40,27 @@ public sealed class CrewLook : NetworkBehaviour
 	private Vector2 sentAngles;
 	private TankCrew.Role sentRole;
 
-	public bool HasCursor => ownsCursor;
+	public bool HasCursor => ownsCursor && !lookPaused;
 	public Transform Pivot => pitchPivot;
+
+	internal void SetLookPaused(bool paused)
+	{
+		if (lookPaused == paused) return;
+		lookPaused = paused;
+		if (paused)
+		{
+			resumeLookCapture = ownsCursor;
+			if (!ownsCursor) SaveCursor();
+			Cursor.lockState = CursorLockMode.None;
+			Cursor.visible = true;
+		}
+		else if (resumeLookCapture && ownsCursor && Application.isFocused)
+		{
+			Cursor.lockState = CursorLockMode.Locked;
+			Cursor.visible = false;
+		}
+		else ReleaseCursor();
+	}
 
 	private void Awake()
 	{
@@ -66,6 +87,7 @@ public sealed class CrewLook : NetworkBehaviour
 			ReleaseCursor();
 			return;
 		}
+		if (lookPaused) return;
 
 		Keyboard keyboard = Keyboard.current;
 		if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -191,14 +213,18 @@ public sealed class CrewLook : NetworkBehaviour
 
 	public void CaptureCursor()
 	{
-		if (avatarSpawned || ownsCursor || !isActiveAndEnabled || !Application.isFocused) return;
+		if (avatarSpawned || ownsCursor || lookPaused || !isActiveAndEnabled || !Application.isFocused) return;
 
+		SaveCursor();
+		Cursor.lockState = CursorLockMode.Locked;
+		Cursor.visible = false;
+	}
+
+	private void SaveCursor()
+	{
 		savedLock = Cursor.lockState;
 		savedVisible = Cursor.visible;
 		ownsCursor = true;
-
-		Cursor.lockState = CursorLockMode.Locked;
-		Cursor.visible = false;
 	}
 
 	public void ResetLook()

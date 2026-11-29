@@ -225,7 +225,7 @@ public sealed class TankSceneLink : MonoBehaviour
 		if (request != version || !input.Bind(next.Seats, next.Interaction, next.Mode)) return false;
 		if (request != version || !next.Mode.Bind(input, cameras, tankHud)) return false;
 		if (request != version || !next.DriverScreen.Bind(driverFeed)) return false;
-		if (request != version || !next.Sight.Bind(gunnerFeed)) return false;
+		if (request != version || !next.Sight.Bind(gunnerFeed, control.transform)) return false;
 		if (request != version || !next.Breech.Bind(gun, next.Interaction)) return false;
 		if (request != version || !next.StatusPanel.Bind(status, control)) return false;
 
