@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 642" width="740" height="642" role="img" aria-labelledby="title desc">
+  <title id="title">TankInterior 탑뷰와 측면뷰</title>
+  <desc id="desc">같은 티거 I의 탑뷰와 측면뷰. 고정 차체 바닥, 포탑과 함께 움직이는 두 좌석과 세로 탄약 거치대, 차체 양쪽의 고정 탄약고 및 조준 방향을 나타낸다.</desc>
+  <style>
+    text { font-family: 'Malgun Gothic', 'Noto Sans KR', sans-serif; fill: #26303a; }
+    .outline { stroke: #485461; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .detail { stroke: #83909b; stroke-width: 1.1; }
+    .aim { stroke: #245981; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dashed { stroke-dasharray: 5 4; }
+    .ammo &gt; rect { fill: #ead7b6; stroke: #925116; stroke-width: 1.3; }
+    .ammo &gt; path { fill: none; stroke: #925116; stroke-width: 1; }
+    .ring-storage &gt; path { stroke: #925116; stroke-opacity: .65; stroke-width: 1.2; }
+    .ring-storage &gt; circle, .ring-storage &gt; rect { fill: #925116; stroke: #faf9f5; stroke-width: .7; }
+</style>
+  <rect x="1" y="1" width="738" height="640" rx="12" fill="#faf9f5" />
+  <text x="50" y="34" font-size="16" font-weight="600" text-anchor="start">탑뷰</text>
+  <text x="690" y="34" font-size="13" font-weight="400" text-anchor="end">차체 정면 기준 왼쪽으로 회전</text>
+  <g transform="translate(50 46)">
+    <rect class="outline" x="121" y="34" width="447" height="32" rx="13" fill="#c9c8c3" />
+    <rect class="outline" x="121" y="182" width="447" height="32" rx="13" fill="#c9c8c3" />
+    <path class="detail" fill="none" d="M147 37v18m24-18v18m332-18v18m24-18v18M147 193v18m24-18v18m332-18v18m24-18v18" />
+    <path class="outline" d="M118 72l25-15h419l10 13v108l-10 13H143l-25-15Z" fill="#e9e6df" />
+    <path d="M480 58h82l10 12v108l-10 12h-82Z" fill="#d6d5d0" />
+    <path class="detail" fill="none" d="M480 58v132m16-111h52m-52 10h52m-52 61h52m-52 10h52" />
+    <path class="detail" fill="none" d="M148 141h19v34h-19Z" />
+    <rect data-seat="driver" x="178" y="146" width="31" height="24" rx="3" fill="#485461" />
+    <g class="ammo" data-module="right-front">
+      <rect x="220" y="65" width="54" height="17" rx="2" />
+      <path d="M238 69v9m18-9v9" />
+    </g>
+    <g class="ammo" data-module="right-rear">
+      <rect x="432" y="65" width="36" height="17" rx="2" />
+      <path d="M444 69v9m12-9v9" />
+    </g>
+    <g class="ammo" data-module="left-front">
+      <rect x="220" y="166" width="54" height="17" rx="2" />
+      <path d="M238 170v9m18-9v9" />
+    </g>
+    <g class="ammo" data-module="left-rear">
+      <rect x="432" y="166" width="36" height="17" rx="2" />
+      <path d="M444 170v9m12-9v9" />
+    </g>
+    <g transform="translate(350 124) rotate(-25)">
+      <g transform="scale(.994522 1)">
+        <path class="outline" d="M-84-8h44v16h-44l-174-3V-5Z" fill="#dce7f0" />
+        <rect class="outline" x="-270" y="-8" width="19" height="16" rx="2" fill="#dce7f0" />
+        <path class="aim dashed" d="M-276 0h-62" fill="none" />
+        <path class="aim" d="M-329-6l-9 6 9 6" fill="none" />
+      </g>
+      <path class="outline" d="M-74-41l21-14h66q57 0 65 35v40Q70 55 13 55h-66l-21-14Z" fill="#dce7f0" />
+      <rect class="outline" x="-86" y="-26" width="19" height="52" rx="6" fill="#dce7f0" />
+      <circle class="detail dashed" cx="0" cy="0" r="62" fill="none" />
+      <circle class="detail" cx="24" cy="27" r="19" fill="none" />
+      <path class="detail dashed" d="M-26-14v28" fill="none" />
+      <rect data-seat="gunner" x="-40" y="17" width="28" height="22" rx="3" fill="#245981" />
+      <rect data-seat="commander" x="-40" y="-39" width="28" height="22" rx="3" fill="#245981" />
+      <g class="ring-storage" data-view="plan">
+        <path d="M-10.8 -61.1A62 62 0 1 1 -10.8 61.1" fill="none" />
+        <circle cx="-10.8" cy="-61.1" r="3.7" />
+        <circle cx="16.0" cy="-59.9" r="3.7" />
+        <circle cx="39.9" cy="-47.5" r="3.7" />
+        <circle cx="52.6" cy="-32.9" r="3.7" />
+        <circle cx="62.0" cy="0.0" r="3.7" />
+        <circle cx="52.6" cy="32.9" r="3.7" />
+        <circle cx="39.9" cy="47.5" r="3.7" />
+        <circle cx="16.0" cy="59.9" r="3.7" />
+        <circle cx="-10.8" cy="61.1" r="3.7" />
+      </g>
+    </g>
+    <path class="outline" d="M108 124H49m9-6-9 6 9 6" fill="none" />
+    <path class="detail" d="M193.5 174v37l-12 14M338.3 180v35l-27 10M314.6 94l-28-29V39" fill="none" />
+    <text x="181.76" y="241.91" font-size="14" font-weight="400" text-anchor="middle">조종석</text>
+    <text x="311.04" y="241.91" font-size="14" font-weight="400" text-anchor="middle">포수석</text>
+    <text x="286.72" y="26.08" font-size="14" font-weight="400" text-anchor="middle">전차장석</text>
+    <text x="524.8" y="128.2" font-size="14" font-weight="400" text-anchor="middle">엔진실</text>
+  </g>
+  <text x="50" y="338" font-size="16" font-weight="600" text-anchor="start">측면뷰</text>
+  <text x="690" y="338" font-size="13" font-weight="400" text-anchor="end">같은 자세 · 포신을 조금 올린 상태</text>
+  <g transform="translate(50 350)">
+    <g transform="translate(350 96) matrix(.901342 .104528 -.1152 .9933 0 0)">
+      <path class="outline" d="M-84-8h38v16h-38l-174-3V-5Z" fill="#dce7f0" />
+      <rect class="outline" x="-270" y="-8" width="19" height="16" rx="2" fill="#dce7f0" />
+      <path class="aim dashed" d="M-276 0h-62" fill="none" />
+      <path class="aim" d="M-329-6l-9 6 9 6" fill="none" />
+    </g>
+    <path class="outline" d="M134 158l29-19h356l37 25 15 24-12 21-26 10H164l-34-15-11-22Z" fill="#c9c8c3" />
+    <g class="outline" fill="#e9e6df">
+      <circle cx="172" cy="178" r="22" />
+      <circle cx="221" cy="183" r="25" />
+      <circle cx="272" cy="183" r="25" />
+      <circle cx="323" cy="183" r="25" />
+      <circle cx="374" cy="183" r="25" />
+      <circle cx="425" cy="183" r="25" />
+      <circle cx="476" cy="183" r="25" />
+      <circle cx="528" cy="182" r="22" />
+    </g>
+    <path class="detail" fill="none" d="M153 211h388" />
+    <path d="M119 140l22-22h140l-5-33q3-18 28-20h59V49h44v18q25 5 29 24l-4 27h106l34 11v36H142l-23-13Z" fill="#e9e6df" />
+    <path d="M480 118h58l34 11v36h-92Z" fill="#d6d5d0" />
+    <path class="outline" d="M281 118H141l-22 22v12l23 13h430v-36l-34-11H432M480 118v47" fill="none" />
+    <path class="outline" d="M281 118l-5-33q3-18 28-20h59V49h44v18q25 5 29 24l-4 27" fill="none" />
+    <path class="outline" d="M269 91q0-8 8-9h17v30h-17q-8-1-8-7Z" fill="#dce7f0" />
+    <path class="outline" d="M144 159H480" fill="none" />
+    <g class="ammo" data-module="front-pair">
+      <rect x="220" y="143" width="54" height="16" rx="2" />
+      <path d="M238 147v8m18-8v8" />
+    </g>
+    <g class="ammo" data-module="rear-pair">
+      <rect x="432" y="143" width="36" height="16" rx="2" />
+      <path d="M444 147v8m12-8v8" />
+    </g>
+    <g class="ring-storage" data-view="section">
+      <rect x="312.1" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="336.9" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="363.7" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="381.5" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="387.6" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="403.9" y="141" width="4.6" height="17" rx="1.5" />
+      <rect x="409.2" y="141" width="4.6" height="17" rx="1.5" />
+    </g>
+    <path class="detail" d="M193.5 145v14" fill="none" />
+    <rect data-seat="driver" x="178.5" y="139" width="30" height="7" rx="2" fill="#485461" />
+    <path class="detail dashed" d="M291 111.5H362" fill="none" />
+    <rect data-seat="gunner" x="328.8" y="108" width="19" height="7" rx="2" fill="#245981" />
+    <rect data-seat="commander" x="305.1" y="108" width="19" height="7" rx="2" fill="#245981" />
+    <path class="detail" d="M193.5 135V110l14-12M338.3 103V81H402l33-27M314.6 103V74l-48-23" fill="none" />
+    <path class="outline" d="M108 147H49m9-6-9 6 9 6" fill="none" />
+    <text x="207.36" y="90.4" font-size="14" font-weight="400" text-anchor="middle">조종석</text>
+    <text x="435.2" y="46.0" font-size="14" font-weight="400" text-anchor="middle">포수석</text>
+    <text x="266.88" y="42.4" font-size="14" font-weight="400" text-anchor="middle">전차장석</text>
+    <text x="524.8" y="147.52" font-size="14" font-weight="400" text-anchor="middle">엔진실</text>
+  </g>
+  <path class="outline" d="M70 620H50m5-4-5 4 5 4" fill="none" />
+  <text x="78" y="625" font-size="14" font-weight="400" text-anchor="start">차체 전방</text>
+  <path class="aim dashed" d="M178 620H200" fill="none" />
+  <text x="208" y="625" font-size="14" font-weight="400" text-anchor="start">조준 방향</text>
+  <rect x="302" y="614" width="17" height="11" rx="2" fill="#ead7b6" stroke="#925116" />
+  <text x="327" y="625" font-size="14" font-weight="400" text-anchor="start">차체 탄약고</text>
+  <circle cx="448" cy="620" r="4.5" fill="#925116" />
+  <text x="460" y="625" font-size="14" font-weight="400" text-anchor="start">포탑 회전 거치대</text>
+</svg>
