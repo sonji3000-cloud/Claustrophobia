@@ -137,6 +137,12 @@ public sealed class CrewSeats : MonoBehaviour
 		return started && CanUseAnchor(role);
 	}
 
+	internal void FollowAnchor(Transform pivot)
+	{
+		if (Anchor != null && Anchor.IsChildOf(pivot))
+			transform.SetPositionAndRotation(Anchor.position, Anchor.rotation);
+	}
+
 	private bool CanUseAnchor(TankCrew.Role role) => CanUseAnchor(GetAnchor(role));
 
 	private bool CanUseAnchor(Transform anchor)

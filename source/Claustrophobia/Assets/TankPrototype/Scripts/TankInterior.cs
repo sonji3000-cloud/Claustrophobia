@@ -18,8 +18,10 @@ public sealed class TankInterior : MonoBehaviour
 	[SerializeField] private CrewInteractHud interactionHud;
 	[SerializeField] private TankStatusPanel statusPanel;
 	[SerializeField] private CommanderMapView commanderMap;
+	[SerializeField] private Transform turretPivot;
 
 	private bool prepared;
+	private Quaternion turretRest;
 
 	public TankCrew Crew => crew;
 	public CrewSeats Seats => seats;
@@ -36,6 +38,21 @@ public sealed class TankInterior : MonoBehaviour
 	public TankStatusPanel StatusPanel => statusPanel;
 	public CommanderMapView CommanderMap => commanderMap;
 	public bool IsPrepared => prepared && seats != null && seats.IsInitialized;
+
+	private void Awake()
+	{
+		if (turretPivot != null) turretRest = turretPivot.localRotation;
+	}
+
+	private void Update() => SyncTurret();
+
+	internal void SyncTurret()
+	{
+		if (turretPivot == null || joystick == null || joystick.Aim == null) return;
+
+		turretPivot.localRotation = turretRest * Quaternion.AngleAxis(joystick.Aim.CurrentYaw, Vector3.up);
+		seats.FollowAnchor(turretPivot);
+	}
 
 	public bool ValidateRefs(out string reason)
 	{
