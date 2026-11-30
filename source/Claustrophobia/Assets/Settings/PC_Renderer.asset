@@ -71,8 +71,8 @@ MonoBehaviour:
   m_Active: 1
   shader: {fileID: 4800000, guid: 39e0e3fa88d24892a5f642be43a77179, type: 3}
   tint: {r: 1, g: 0.64, b: 0.4, a: 1}
-  width: 3
-  blockedOpacity: 0.62
+  width: 5
+  blockedOpacity: 0.9
 --- !u!114 &7833122117494664109
 MonoBehaviour:
   m_ObjectHideFlags: 1

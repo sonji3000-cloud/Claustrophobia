@@ -3,12 +3,40 @@ Shader "Hidden/Tank/Ping Outline"
 	Properties
 	{
 		_Tint ("Tint", Color) = (1, .64, .4, 1)
-		_Width ("Width in pixels", Float) = 3
-		_BlockedOpacity ("Occluded opacity", Float) = .62
+		_Width ("Width in pixels", Float) = 5
+		_BlockedOpacity ("Occluded opacity", Float) = .9
 	}
 	SubShader
 	{
 		Tags { "RenderPipeline"="UniversalPipeline" }
+
+		HLSLINCLUDE
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+		#include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+		CBUFFER_START(UnityPerMaterial)
+		float4 _Tint;
+		float _Width;
+		float _BlockedOpacity;
+		CBUFFER_END
+
+		half4 SampleMask(float2 uv)
+		{
+			return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv);
+		}
+
+		half2 WidenMask(float2 uv, float2 axis, half2 mask)
+		{
+			int radius = clamp((int)round(_Width), 1, 6);
+			for (int i = 1; i <= radius; i++)
+			{
+				float2 offset = axis * i;
+				mask = max(mask, SampleMask(uv + offset).rg);
+				mask = max(mask, SampleMask(uv - offset).rg);
+			}
+			return mask;
+		}
+		ENDHLSL
 
 		Pass
 		{
@@ -19,7 +47,6 @@ Shader "Hidden/Tank/Ping Outline"
 			HLSLPROGRAM
 			#pragma vertex MaskVertex
 			#pragma fragment MaskFragment
-			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
 
 			float4 MaskVertex(float3 positionOS : POSITION) : SV_POSITION
@@ -44,43 +71,47 @@ Shader "Hidden/Tank/Ping Outline"
 
 		Pass
 		{
+			Name "Widen Horizontal"
+			Cull Off
+			ZWrite Off
+			ZTest Always
+			HLSLPROGRAM
+			#pragma target 3.5
+			#pragma vertex Vert
+			#pragma fragment HorizontalFragment
+
+			half4 HorizontalFragment(Varyings input) : SV_Target
+			{
+				UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+				float2 uv = input.texcoord;
+				half2 original = SampleMask(uv).rg;
+				half2 widened = WidenMask(uv, float2(_BlitTexture_TexelSize.x, 0), original);
+				// Keep the original coverage in B so the final pass only draws the rim.
+				return half4(widened, original.r, 0);
+			}
+			ENDHLSL
+		}
+
+		Pass
+		{
 			Name "Outline"
 			Cull Off
 			ZWrite Off
 			ZTest Always
 			Blend SrcAlpha OneMinusSrcAlpha, Zero One
 			HLSLPROGRAM
+			#pragma target 3.5
 			#pragma vertex Vert
 			#pragma fragment OutlineFragment
-			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-			#include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-
-			CBUFFER_START(UnityPerMaterial)
-			float4 _Tint;
-			float _Width;
-			float _BlockedOpacity;
-			CBUFFER_END
-
-			half2 SampleMask(float2 uv)
-			{
-				return SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv).rg;
-			}
 
 			half4 OutlineFragment(Varyings input) : SV_Target
 			{
 				UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
 				float2 uv = input.texcoord;
-				if (SampleMask(uv).r > .5) return 0;
+				half4 centre = SampleMask(uv);
+				if (centre.b > .5) return 0;
 
-				float2 size = _Width * _BlitTexture_TexelSize.xy;
-				float2 diagonal = size * .7071;
-				half2 mask = max(SampleMask(uv + float2(size.x, 0)), SampleMask(uv - float2(size.x, 0)));
-				mask = max(mask, SampleMask(uv + float2(0, size.y)));
-				mask = max(mask, SampleMask(uv - float2(0, size.y)));
-				mask = max(mask, SampleMask(uv + diagonal));
-				mask = max(mask, SampleMask(uv - diagonal));
-				mask = max(mask, SampleMask(uv + float2(diagonal.x, -diagonal.y)));
-				mask = max(mask, SampleMask(uv + float2(-diagonal.x, diagonal.y)));
+				half2 mask = WidenMask(uv, float2(0, _BlitTexture_TexelSize.y), centre.rg);
 				return half4(_Tint.rgb, _Tint.a * mask.r * lerp(_BlockedOpacity, 1, mask.g));
 			}
 			ENDHLSL

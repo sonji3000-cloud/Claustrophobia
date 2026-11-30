@@ -8,8 +8,8 @@ public sealed class TankPingOutlineFeature : ScriptableRendererFeature
 {
 	[SerializeField] private Shader shader;
 	[SerializeField] private Color tint = new(1f, .64f, .4f);
-	[SerializeField, Range(1f, 6f)] private float width = 3f;
-	[SerializeField, Range(0f, 1f)] private float blockedOpacity = .62f;
+	[SerializeField, Range(1f, 6f)] private float width = 5f;
+	[SerializeField, Range(0f, 1f)] private float blockedOpacity = .9f;
 
 	private Material material;
 	private OutlinePass pass;
@@ -50,10 +50,11 @@ public sealed class TankPingOutlineFeature : ScriptableRendererFeature
 			internal Material Material;
 		}
 
-		private sealed class CompositeData
+		private sealed class BlitData
 		{
-			internal TextureHandle Mask;
+			internal TextureHandle Source;
 			internal Material Material;
+			internal int ShaderPass;
 		}
 
 		private static readonly Vector4 scaleBias = new(1f, 1f, 0f, 0f);
@@ -115,15 +116,25 @@ public sealed class TankPingOutlineFeature : ScriptableRendererFeature
 				});
 			}
 
-			using (var builder = graph.AddRasterRenderPass<CompositeData>("Tank ping outline", out var data))
-			{
-				data.Mask = mask;
-				data.Material = material;
-				builder.UseTexture(mask, AccessFlags.Read);
-				builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
-				builder.SetRenderFunc(static (CompositeData pass, RasterGraphContext ctx) =>
-					Blitter.BlitTexture(ctx.cmd, (RTHandle)pass.Mask, scaleBias, pass.Material, 1));
-			}
+			desc.name = "Tank ping horizontal mask";
+			desc.format = GraphicsFormat.R8G8B8A8_UNorm;
+			desc.clearBuffer = false;
+			TextureHandle horizontal = graph.CreateTexture(desc);
+			BlitOutline(graph, "Tank ping horizontal dilation", mask, horizontal, 1, AccessFlags.WriteAll);
+			BlitOutline(graph, "Tank ping outline", horizontal, resources.activeColorTexture, 2, AccessFlags.ReadWrite);
+		}
+
+		private void BlitOutline(RenderGraph graph, string name, TextureHandle source, TextureHandle destination,
+			int shaderPass, AccessFlags access)
+		{
+			using var builder = graph.AddRasterRenderPass<BlitData>(name, out var data);
+			data.Source = source;
+			data.Material = material;
+			data.ShaderPass = shaderPass;
+			builder.UseTexture(source, AccessFlags.Read);
+			builder.SetRenderAttachment(destination, 0, access);
+			builder.SetRenderFunc(static (BlitData pass, RasterGraphContext ctx) =>
+				Blitter.BlitTexture(ctx.cmd, (RTHandle)pass.Source, scaleBias, pass.Material, pass.ShaderPass));
 		}
 
 		private static bool CanDraw(MeshRenderer renderer) => renderer != null && renderer.enabled
