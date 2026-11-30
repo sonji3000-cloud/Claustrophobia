@@ -7,6 +7,9 @@ public sealed class LobbyInput : MonoBehaviour
 {
 	[SerializeField] private string gameScenePath;
 	[SerializeField] private InputField roomName;
+	[SerializeField] private LobbyRooms rooms;
+
+	private bool entering;
 
 	private void Update()
 	{
@@ -18,9 +21,9 @@ public sealed class LobbyInput : MonoBehaviour
 
 	public void CreateRoom() => EnterGame(roomName != null ? roomName.text : null);
 
-	private void EnterGame(string name)
+	private async void EnterGame(string name)
 	{
-		if (!isActiveAndEnabled) return;
+		if (!isActiveAndEnabled || entering) return;
 		int sceneIndex = SceneUtility.GetBuildIndexByScenePath(gameScenePath);
 		if (sceneIndex < 0)
 		{
@@ -28,8 +31,19 @@ public sealed class LobbyInput : MonoBehaviour
 			return;
 		}
 
-		if (SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single) == null) return;
-		SessionJoinInit.SetNextRoomName(name);
-		enabled = false;
+		entering = true;
+		try
+		{
+			if (rooms != null) await rooms.StopLobby();
+			if (this == null || !isActiveAndEnabled) return;
+			if (SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single) == null) return;
+
+			SessionJoinInit.SetNextRoomName(name);
+			enabled = false;
+		}
+		finally
+		{
+			entering = false;
+		}
 	}
 }
