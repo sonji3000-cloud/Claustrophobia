@@ -15,7 +15,9 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private sealed class RetryHost : MonoBehaviour { }
 
+	private const string DefaultRoomName = "MySession";
 	private static readonly NetworkObjectGuid CrewPlayerGuid = NetworkObjectGuid.Parse("9375fc0e9b7510b4ab57ee31aeb2f740");
+	private static string nextRoomName;
 
 	public TankControl tankControl;
 	[SerializeField] private NetworkSceneManagerDefault sceneManager;
@@ -36,6 +38,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private uint version;
 	private Task stopTask;
 	private CancellationTokenSource startCancel;
+	private string roomName;
 	private string scenePath;
 	private int sceneIndex = -1;
 
@@ -71,10 +74,20 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private async void Start() => await StartSession();
 
-	/// <summary>Returns startup success. SceneReady separately confirms the target scene callback.</summary>
-	public Task<bool> StartSession() => StartSession(false);
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	private static void ClearNextRoomName() => nextRoomName = null;
 
-	private async Task<bool> StartSession(bool joinOnly)
+	internal static void SetNextRoomName(string value) => nextRoomName = value;
+
+	/// <summary>Returns startup success. SceneReady separately confirms the target scene callback.</summary>
+	public Task<bool> StartSession()
+	{
+		string name = nextRoomName;
+		nextRoomName = null;
+		return StartSession(false, name);
+	}
+
+	private async Task<bool> StartSession(bool joinOnly, string name)
 	{
 		if (!Application.isPlaying || !isActiveAndEnabled) return false;
 		if (CurrentState != State.Idle) return CurrentState == State.Running;
@@ -82,6 +95,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 		CurrentState = State.Starting;
 		LastError = null;
 		this.joinOnly = joinOnly;
+		roomName = string.IsNullOrWhiteSpace(name) ? DefaultRoomName : name.Trim();
 		if (sceneIndex < 0 || string.IsNullOrEmpty(scenePath))
 		{
 			EndSession("The owning scene is not enabled in Build Settings.");
@@ -106,7 +120,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 			var result = await runner.StartGame(new StartGameArgs
 			{
 				GameMode = localSession ? GameMode.Single : joinOnly ? GameMode.Client : GameMode.AutoHostOrClient,
-				SessionName = "MySession",
+				SessionName = roomName,
 				PlayerCount = 3,
 				IsOpen = true,
 				IsVisible = true,
@@ -151,7 +165,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 				// Fusion destroys the failed runner's GameObject before returning from StartGame.
 				var host = new GameObject("Session Join Retry").AddComponent<RetryHost>();
 				SceneManager.MoveGameObjectToScene(host.gameObject, scene);
-				host.StartCoroutine(RetrySession(host, scene, clientOnly));
+				host.StartCoroutine(RetrySession(host, scene, clientOnly, roomName));
 				Debug.Log($"[SESSION RETRY] {reason}. Retrying in 1 second.", this);
 			}
 		}
@@ -159,7 +173,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 		EndSession(reason.ToString());
 	}
 
-	private static IEnumerator RetrySession(RetryHost host, Scene scene, bool joinOnly)
+	private static IEnumerator RetrySession(RetryHost host, Scene scene, bool joinOnly, string name)
 	{
 		yield return new WaitForSecondsRealtime(1f);
 		if (SceneManager.GetActiveScene() != scene)
@@ -188,7 +202,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 			foreach (GameObject root in loaded.GetRootGameObjects())
 			{
 				if (!root.TryGetComponent(out SessionJoinInit session) || !session.isActiveAndEnabled) continue;
-				_ = session.StartSession(joinOnly);
+				_ = session.StartSession(joinOnly, name);
 				break;
 			}
 		}
