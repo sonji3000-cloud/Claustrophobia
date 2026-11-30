@@ -180,6 +180,23 @@ public sealed class CommanderMapView : MonoBehaviour
 		return target != null;
 	}
 
+	internal bool TryGetCrewPing(out Vector3 point, out int metres, out bool enemy)
+	{
+		point = default;
+		metres = 0;
+		enemy = false;
+		if (tiger == null) return false;
+
+		enemy = TryGetTargetPing(out TankTarget target);
+		if (!enemy && !TryGetGroundPing(out point)) return false;
+
+		Vector3 rangePoint = enemy ? target.GroundPoint.position : point;
+		Vector3 offset = rangePoint - tiger.position;
+		metres = Mathf.RoundToInt(new Vector2(offset.x, offset.z).magnitude);
+		if (enemy) point = target.AimPoint.position;
+		return true;
+	}
+
 	private void TryPing(Vector2 screenPoint)
 	{
 		RectTransform image = map.rectTransform;
