@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -17,25 +18,57 @@ public sealed class MonitorPing : MonoBehaviour
 	[SerializeField] private LayerMask blockers;
 	[SerializeField] private Color enemyTint = new(1f, .64f, .4f);
 
+	private static readonly Dictionary<Camera, MonitorPing> feeds = new(2);
+
 	private RectTransform screen;
 	private Camera feed;
 	private int shownMetres = -1;
 	private float rearSide = 1f;
 
 	private void Awake() => screen = (RectTransform)transform;
+	private void OnEnable() => RegisterFeed();
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	private static void ClearFeeds() => feeds.Clear();
 
 	internal void SetFeed(Camera camera)
 	{
+		UnregisterFeed();
 		feed = camera;
 		if (feed == null) Hide();
+		else RegisterFeed();
 	}
 
-	private void OnDisable() => Hide();
+	private void OnDisable()
+	{
+		UnregisterFeed();
+		Hide();
+	}
+
+	private void RegisterFeed()
+	{
+		if (isActiveAndEnabled && feed != null) feeds[feed] = this;
+	}
+
+	private void UnregisterFeed()
+	{
+		if (!ReferenceEquals(feed, null) && feeds.TryGetValue(feed, out MonitorPing view) && view == this)
+			feeds.Remove(feed);
+	}
+
+	internal static bool TryGetOutline(Camera camera, out TankTarget target)
+	{
+		target = null;
+		return camera != null && feeds.TryGetValue(camera, out MonitorPing view) && view.CanShow
+			&& view.map.TryGetTargetPing(out target);
+	}
+
+	private bool CanShow => feed != null && feed.isActiveAndEnabled && crew.CurrentRole == role
+		&& mode.IsInterior && !mode.IsObserving;
 
 	private void LateUpdate()
 	{
-		if (feed == null || !feed.isActiveAndEnabled || crew.CurrentRole != role || !mode.IsInterior || mode.IsObserving
-			|| !map.TryGetCrewPing(out Vector3 point, out int metres, out bool enemy))
+		if (!CanShow || !map.TryGetCrewPing(out Vector3 point, out int metres, out bool enemy))
 		{
 			Hide();
 			return;

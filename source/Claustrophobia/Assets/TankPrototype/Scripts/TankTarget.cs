@@ -6,6 +6,18 @@ using UnityEngine;
 [RequireComponent(typeof(TankHealth))]
 public sealed class TankTarget : MonoBehaviour
 {
+	internal readonly struct OutlineMesh
+	{
+		internal readonly MeshRenderer Renderer;
+		internal readonly int SubMeshes;
+
+		internal OutlineMesh(MeshRenderer renderer, int subMeshes)
+		{
+			Renderer = renderer;
+			SubMeshes = subMeshes;
+		}
+	}
+
 	public const string PlayerTag = "player_tank";
 	public const string EnemyTag = "enemy_tank";
 
@@ -13,13 +25,16 @@ public sealed class TankTarget : MonoBehaviour
 	[SerializeField] private Transform[] sightPoints = new Transform[3];
 	[SerializeField] private Transform aimPoint;
 	[SerializeField] private Transform groundPoint;
+	[SerializeField] private Transform[] outlineParts;
 
 	private static readonly List<TankTarget> candidates = new List<TankTarget>(32);
+	private OutlineMesh[] outlineMeshes = System.Array.Empty<OutlineMesh>();
 
 	public static IReadOnlyList<TankTarget> Candidates => candidates;
 	public TankHealth Health => health;
 	public Transform AimPoint => aimPoint;
 	public Transform GroundPoint => groundPoint;
+	internal OutlineMesh[] OutlineMeshes => outlineMeshes;
 	public uint Version { get; private set; }
 	public int SightPointCount => sightPoints != null ? sightPoints.Length : 0;
 	public bool IsPlayer => CompareTag(PlayerTag);
@@ -50,6 +65,19 @@ public sealed class TankTarget : MonoBehaviour
 	private void Awake()
 	{
 		if (health == null) health = GetComponent<TankHealth>();
+		if (outlineParts == null || outlineParts.Length == 0) return;
+
+		var filters = new List<MeshFilter>(24);
+		var meshes = new List<OutlineMesh>(24);
+		foreach (Transform part in outlineParts)
+		{
+			if (!OwnsPoint(part)) continue;
+			part.GetComponentsInChildren(true, filters);
+			foreach (MeshFilter filter in filters)
+				if (filter.sharedMesh != null && filter.TryGetComponent(out MeshRenderer renderer))
+					meshes.Add(new OutlineMesh(renderer, filter.sharedMesh.subMeshCount));
+		}
+		outlineMeshes = meshes.ToArray();
 	}
 
 	private void OnEnable()
