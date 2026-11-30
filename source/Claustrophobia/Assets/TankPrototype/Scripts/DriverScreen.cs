@@ -6,6 +6,7 @@ public sealed class DriverScreen : MonoBehaviour
 {
 	[SerializeField] private Camera feed;
 	[SerializeField] private Renderer display;
+	[SerializeField] private MonitorPing ping;
 
 	public Camera Feed => feed;
 
@@ -38,6 +39,7 @@ public sealed class DriverScreen : MonoBehaviour
 
 		if (feed != null) feed.enabled = active;
 		if (display != null) display.enabled = active;
+		if (ping != null) ping.SetFeed(active ? feed : null);
 	}
 
 	private void OnDisable() => StopFeed();
@@ -46,5 +48,6 @@ public sealed class DriverScreen : MonoBehaviour
 	{
 		if (feed != null) feed.enabled = false;
 		if (display != null) display.enabled = false;
+		if (ping != null) ping.SetFeed(null);
 	}
 }

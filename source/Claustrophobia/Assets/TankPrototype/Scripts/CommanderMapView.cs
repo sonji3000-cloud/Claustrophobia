@@ -1,3 +1,4 @@
+using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -27,11 +28,15 @@ public sealed class CommanderMapView : MonoBehaviour
 	[SerializeField] private Color highlight = new(1f, .83f, .47f);
 	[SerializeField] private Color completed = new(.61f, .9f, .78f);
 	[SerializeField] private Color dimmed = new(.61f, .66f, .66f);
+	[SerializeField, Min(1f)] private float pickRadius = 18f;
 
 	private CarentanDrive drive;
 	private Camera mapCamera;
+	private NetworkRunner runner;
 	private LayerMask groundMask;
 	private Vector3? groundPing;
+	private TankTarget targetPing;
+	private uint targetVersion;
 	private Transform tiger;
 	private Font mapFont;
 	private Phase shownPhase;
@@ -42,11 +47,12 @@ public sealed class CommanderMapView : MonoBehaviour
 		&& mode.CanApply && mode.IsInterior && !mode.IsObserving && !interaction.IsObserving
 		&& interaction.View != null && interaction.View.isActiveAndEnabled;
 
-	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground)
+	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground, NetworkRunner session)
 	{
 		Unbind();
 		drive = source;
 		mapCamera = camera;
+		runner = session;
 		tiger = player;
 		groundMask = ground;
 		if (camera == null || camera.targetTexture == null) return;
@@ -60,12 +66,19 @@ public sealed class CommanderMapView : MonoBehaviour
 	internal void Unbind()
 	{
 		Close();
-		groundPing = null;
-		if (ping != null) ping.gameObject.SetActive(false);
+		ClearPing();
 		drive = null;
 		mapCamera = null;
+		runner = null;
 		tiger = null;
 		map.texture = null;
+	}
+
+	internal void ClearPing()
+	{
+		groundPing = null;
+		targetPing = null;
+		if (ping != null) ping.gameObject.SetActive(false);
 	}
 
 	private void OnEnable() => interaction.UseChanged += OnUseChanged;
@@ -123,6 +136,7 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private void LateUpdate()
 	{
+		if (!TryGetTargetPing(out _)) targetPing = null;
 		if (!IsOpen) return;
 		if (!CanOpen || interaction.Active != mapDevice)
 		{
@@ -131,13 +145,22 @@ public sealed class CommanderMapView : MonoBehaviour
 		}
 
 		if (shownPhase != drive.MissionPhase) ShowPhase();
+		bool hasGoal = drive.TryGetMissionPoint(out Vector3 point);
+		if (shownPhase == Phase.DestroyTarget && drive.MissionTarget != null)
+			point = drive.MissionTarget.transform.position;
+		SetMarker(goal, hasGoal, point);
+
 		Mouse mouse = Mouse.current;
 		if (Application.isFocused && mouse != null && mouse.leftButton.wasPressedThisFrame)
 			TryPing(mouse.position.ReadValue());
 
-		SetMarker(goal, drive.TryGetMissionPoint(out Vector3 point), point);
 		SetMarker(ally, tiger != null, tiger != null ? tiger.position : default);
-		if (ping != null) SetMarker(ping, TryGetGroundPing(out Vector3 ground), ground);
+		if (ping != null)
+		{
+			bool hasTarget = targetPing != null;
+			Vector3 pingPoint = hasTarget ? targetPing.GroundPoint.position : groundPing.GetValueOrDefault();
+			SetMarker(ping, hasTarget || groundPing.HasValue, pingPoint);
+		}
 		if (tiger == null) return;
 
 		Vector3 forward = mapCamera.transform.InverseTransformDirection(tiger.forward);
@@ -151,6 +174,29 @@ public sealed class CommanderMapView : MonoBehaviour
 		return groundPing.HasValue;
 	}
 
+	public bool TryGetTargetPing(out TankTarget target)
+	{
+		target = IsEnemy(targetPing) && targetPing.Version == targetVersion ? targetPing : null;
+		return target != null;
+	}
+
+	internal bool TryGetCrewPing(out Vector3 point, out int metres, out bool enemy)
+	{
+		point = default;
+		metres = 0;
+		enemy = false;
+		if (tiger == null) return false;
+
+		enemy = TryGetTargetPing(out TankTarget target);
+		if (!enemy && !TryGetGroundPing(out point)) return false;
+
+		Vector3 rangePoint = enemy ? target.GroundPoint.position : point;
+		Vector3 offset = rangePoint - tiger.position;
+		metres = Mathf.RoundToInt(new Vector2(offset.x, offset.z).magnitude);
+		if (enemy) point = target.AimPoint.position;
+		return true;
+	}
+
 	private void TryPing(Vector2 screenPoint)
 	{
 		RectTransform image = map.rectTransform;
@@ -159,12 +205,56 @@ public sealed class CommanderMapView : MonoBehaviour
 		if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(image, screenPoint, null, out Vector2 local)
 			|| !rect.Contains(local)) return;
 
+		TankTarget target = goal.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(goal, screenPoint)
+			? GetGoalTarget() : FindEnemy(local, rect);
+		if (target != null)
+		{
+			groundPing = null;
+			targetPing = target;
+			targetVersion = target.Version;
+			return;
+		}
+
 		Vector2 uv = Rect.PointToNormalized(rect, local);
 		Ray ray = mapCamera.ViewportPointToRay(new Vector3(uv.x, uv.y, 0f));
 		PhysicsScene world = mapCamera.gameObject.scene.GetPhysicsScene();
 		float range = mapCamera.farClipPlane - mapCamera.nearClipPlane;
-		if (world.Raycast(ray.origin, ray.direction, out RaycastHit hit, range, groundMask, QueryTriggerInteraction.Ignore))
-			groundPing = hit.point;
+		if (!world.Raycast(ray.origin, ray.direction, out RaycastHit hit, range, groundMask, QueryTriggerInteraction.Ignore)) return;
+
+		targetPing = null;
+		groundPing = hit.point;
+	}
+
+	private TankTarget GetGoalTarget()
+	{
+		TankHealth commander = drive.MissionTarget;
+		return shownPhase == Phase.DestroyTarget && commander != null
+			&& commander.TryGetComponent(out TankTarget target) && IsEnemy(target) ? target : null;
+	}
+
+	private TankTarget FindEnemy(Vector2 local, Rect rect)
+	{
+		TankTarget nearest = null;
+		float bestDistance = pickRadius * pickRadius;
+		var candidates = TankTarget.Candidates;
+		for (int i = 0; i < candidates.Count; i++)
+		{
+			TankTarget candidate = candidates[i];
+			if (!IsEnemy(candidate) || !TryProject(candidate.GroundPoint.position, rect, out Vector2 center)) continue;
+
+			float distance = (center - local).sqrMagnitude;
+			if (distance >= bestDistance) continue;
+
+			nearest = candidate;
+			bestDistance = distance;
+		}
+		return nearest;
+	}
+
+	private bool IsEnemy(TankTarget target)
+	{
+		return runner != null && target != null && target.IsEnemy && target.CanTarget
+			&& target.Health.Object != null && target.Health.Object.IsValid && target.Health.Runner == runner;
 	}
 
 	private void ShowPhase()
@@ -184,12 +274,17 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private void SetMarker(RectTransform marker, bool available, Vector3 world)
 	{
-		Vector3 point = available ? mapCamera.WorldToViewportPoint(world) : default;
-		bool visible = available && point.z > 0f && point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
-		if (marker.gameObject.activeSelf != visible) marker.gameObject.SetActive(visible);
-		if (!visible) return;
-
 		Rect rect = map.rectTransform.rect;
-		marker.anchoredPosition = new Vector2((point.x - .5f) * rect.width, (point.y - .5f) * rect.height);
+		Vector2 local = default;
+		bool visible = available && TryProject(world, rect, out local);
+		if (marker.gameObject.activeSelf != visible) marker.gameObject.SetActive(visible);
+		if (visible) marker.anchoredPosition = local - rect.center;
+	}
+
+	private bool TryProject(Vector3 world, Rect rect, out Vector2 local)
+	{
+		Vector3 point = mapCamera.WorldToViewportPoint(world);
+		local = Rect.NormalizedToPoint(rect, point);
+		return point.z > 0f && point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
 	}
 }

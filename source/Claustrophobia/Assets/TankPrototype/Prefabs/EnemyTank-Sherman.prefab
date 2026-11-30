@@ -786,6 +786,9 @@ MonoBehaviour:
   - {fileID: 141699076915014983}
   aimPoint: {fileID: 887831086944276083}
   groundPoint: {fileID: 5377341526475331537}
+  outlineParts:
+  - {fileID: 7100000000000000002}
+  - {fileID: 630983812199697543}
 --- !u!1 &7158020568339153647
 GameObject:
   m_ObjectHideFlags: 0
