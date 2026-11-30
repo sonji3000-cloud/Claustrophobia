@@ -1,8 +1,11 @@
 using System;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>Manual session link checks. Never saves scene or prefab assets.</summary>
+[InitializeOnLoad]
 public static class TankLinkDebug
 {
 	private const string BindPath = "Tools/Tank/Scene Link/Bind Session APIs (Play Mode)";
@@ -10,6 +13,37 @@ public static class TankLinkDebug
 	private const string ReportPath = "Tools/Tank/Scene Link/Report Presentation Bindings (Play Mode)";
 	private const string SessionPath = "Tools/Tank/Scene Link/Report Session Readiness (Play Mode)";
 	private const string LoadPath = "Tools/Tank/Scene Link/Load Interior (Play Mode)";
+	private const string PreviewPath = "Tools/Tank/Scene Link/Play With TempInterior";
+	private const string TestWorld = "Assets/TankPrototype/Scenes/TankTest.unity";
+	private const string CarentanWorld = "Assets/TankPrototype/Scenes/Carentan.unity";
+
+	static TankLinkDebug()
+	{
+		EditorApplication.playModeStateChanged += state =>
+		{
+			if (state == PlayModeStateChange.EnteredEditMode)
+				SessionState.EraseString(TankSceneLink.TempInteriorPreviewKey);
+		};
+	}
+
+	[MenuItem(PreviewPath)]
+	private static void PlayWithTempInterior()
+	{
+		string world = SceneManager.GetActiveScene().path;
+		if (world != TestWorld && world != CarentanWorld)
+		{
+			if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+			world = TestWorld;
+			EditorSceneManager.OpenScene(world, OpenSceneMode.Single);
+		}
+
+		SessionState.SetString(TankSceneLink.TempInteriorPreviewKey, world);
+		EditorApplication.EnterPlaymode();
+	}
+
+	[MenuItem(PreviewPath, true)]
+	private static bool CanPreview() => !EditorApplication.isPlayingOrWillChangePlaymode
+		&& AssetDatabase.LoadAssetAtPath<SceneAsset>(TankSceneLink.TempInteriorPath) != null;
 
 	[MenuItem(SessionPath)]
 	public static void ReportSession()

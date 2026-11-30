@@ -129,6 +129,7 @@ public sealed class CrewLook : NetworkBehaviour
 		if (!avatarSpawned) return;
 
 		TankInterior interior = !HasInputAuthority && session != null ? session.Interior : null;
+		if (interior != null) interior.SyncTurret();
 		TankCrew.Role role = interior != null ? session.GetCrewRole(Object.InputAuthority) : TankCrew.Role.None;
 		Transform anchor = interior != null ? interior.Seats.GetAnchor(role) : null;
 		bool visible = anchor != null && anchor.gameObject.activeInHierarchy;

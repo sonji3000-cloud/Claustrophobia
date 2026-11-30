@@ -9,6 +9,11 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-300)]
 public sealed class TankSceneLink : MonoBehaviour
 {
+#if UNITY_EDITOR
+	public const string TempInteriorPreviewKey = "TankSceneLink.TempInteriorWorld";
+	public const string TempInteriorPath = "Assets/TankPrototype/Scenes/TempInterior.unity";
+#endif
+
 	public enum Stage { Idle, Waiting, Prepared, Binding, Ready, Stopped, Failed, Loading }
 
 	[SerializeField] private string interiorPath;
@@ -71,6 +76,11 @@ public sealed class TankSceneLink : MonoBehaviour
 		if (status == null) status = control.GetComponent<TankStatus>();
 		worldScene = control.gameObject.scene;
 		worldPath = worldScene.path;
+#if UNITY_EDITOR
+		if (!string.IsNullOrEmpty(worldPath)
+			&& worldPath == UnityEditor.SessionState.GetString(TempInteriorPreviewKey, ""))
+			interiorPath = TempInteriorPath;
+#endif
 	}
 
 	private void OnEnable()
@@ -135,6 +145,14 @@ public sealed class TankSceneLink : MonoBehaviour
 
 	private bool ValidatePath(out string reason)
 	{
+#if UNITY_EDITOR
+		if (interiorPath == TempInteriorPath
+			&& UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(interiorPath) != null)
+		{
+			reason = null;
+			return true;
+		}
+#endif
 		if (string.IsNullOrWhiteSpace(interiorPath) || interiorPath == worldPath
 			|| SceneUtility.GetBuildIndexByScenePath(interiorPath) < 0)
 		{
@@ -351,7 +369,14 @@ public sealed class TankSceneLink : MonoBehaviour
 		loadVersion = version;
 		try
 		{
-			loadOp = SceneManager.LoadSceneAsync(loadPath, LoadSceneMode.Additive);
+			var parameters = new LoadSceneParameters(LoadSceneMode.Additive);
+#if UNITY_EDITOR
+			loadOp = loadPath == TempInteriorPath
+				? UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(loadPath, parameters)
+				: SceneManager.LoadSceneAsync(loadPath, parameters);
+#else
+			loadOp = SceneManager.LoadSceneAsync(loadPath, parameters);
+#endif
 			if (loadOp == null) { Fail("The interior load returned no operation."); return; }
 			SetStage(Stage.Loading);
 			loadOp.completed += OnLoadDone;
