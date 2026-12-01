@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Fusion;
+using Fusion.Photon.Realtime;
 using Fusion.Sockets;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,7 +18,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private const string DefaultRoomName = "MySession";
 	private static readonly NetworkObjectGuid CrewPlayerGuid = NetworkObjectGuid.Parse("9375fc0e9b7510b4ab57ee31aeb2f740");
-	private static string nextRoomName;
+	private static (string Name, bool JoinOnly, string Region) nextRoom;
 
 	public TankControl tankControl;
 	[SerializeField] private NetworkSceneManagerDefault sceneManager;
@@ -39,6 +40,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private Task stopTask;
 	private CancellationTokenSource startCancel;
 	private string roomName;
+	private string roomRegion;
 	private string scenePath;
 	private int sceneIndex = -1;
 
@@ -75,19 +77,19 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private async void Start() => await StartSession();
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-	private static void ClearNextRoomName() => nextRoomName = null;
+	private static void ClearNextRoom() => nextRoom = default;
 
-	internal static void SetNextRoomName(string value) => nextRoomName = value;
+	internal static void SetNextRoom(string name, bool joinOnly, string region) => nextRoom = (name, joinOnly, region);
 
 	/// <summary>Returns startup success. SceneReady separately confirms the target scene callback.</summary>
 	public Task<bool> StartSession()
 	{
-		string name = nextRoomName;
-		nextRoomName = null;
-		return StartSession(false, name);
+		var room = nextRoom;
+		nextRoom = default;
+		return StartSession(room.JoinOnly, room.Name, room.Region);
 	}
 
-	private async Task<bool> StartSession(bool joinOnly, string name)
+	private async Task<bool> StartSession(bool joinOnly, string name, string region)
 	{
 		if (!Application.isPlaying || !isActiveAndEnabled) return false;
 		if (CurrentState != State.Idle) return CurrentState == State.Running;
@@ -96,6 +98,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 		LastError = null;
 		this.joinOnly = joinOnly;
 		roomName = string.IsNullOrWhiteSpace(name) ? DefaultRoomName : name.Trim();
+		roomRegion = region;
 		if (sceneIndex < 0 || string.IsNullOrEmpty(scenePath))
 		{
 			EndSession("The owning scene is not enabled in Build Settings.");
@@ -117,10 +120,19 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 		startCancel = cancel;
 		try
 		{
+			FusionAppSettings appSettings = null;
+			if (!localSession && !string.IsNullOrEmpty(roomRegion))
+			{
+				appSettings = PhotonAppSettings.Global.AppSettings.GetCopy();
+				appSettings.FixedRegion = roomRegion;
+			}
+
 			var result = await runner.StartGame(new StartGameArgs
 			{
 				GameMode = localSession ? GameMode.Single : joinOnly ? GameMode.Client : GameMode.AutoHostOrClient,
 				SessionName = roomName,
+				CustomPhotonAppSettings = appSettings,
+				EnableClientSessionCreation = joinOnly ? false : null,
 				PlayerCount = 3,
 				IsOpen = true,
 				IsVisible = true,
@@ -165,7 +177,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 				// Fusion destroys the failed runner's GameObject before returning from StartGame.
 				var host = new GameObject("Session Join Retry").AddComponent<RetryHost>();
 				SceneManager.MoveGameObjectToScene(host.gameObject, scene);
-				host.StartCoroutine(RetrySession(host, scene, clientOnly, roomName));
+				host.StartCoroutine(RetrySession(host, scene, clientOnly, roomName, roomRegion));
 				Debug.Log($"[SESSION RETRY] {reason}. Retrying in 1 second.", this);
 			}
 		}
@@ -173,7 +185,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 		EndSession(reason.ToString());
 	}
 
-	private static IEnumerator RetrySession(RetryHost host, Scene scene, bool joinOnly, string name)
+	private static IEnumerator RetrySession(RetryHost host, Scene scene, bool joinOnly, string name, string region)
 	{
 		yield return new WaitForSecondsRealtime(1f);
 		if (SceneManager.GetActiveScene() != scene)
@@ -202,7 +214,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 			foreach (GameObject root in loaded.GetRootGameObjects())
 			{
 				if (!root.TryGetComponent(out SessionJoinInit session) || !session.isActiveAndEnabled) continue;
-				_ = session.StartSession(joinOnly, name);
+				_ = session.StartSession(joinOnly, name, region);
 				break;
 			}
 		}
