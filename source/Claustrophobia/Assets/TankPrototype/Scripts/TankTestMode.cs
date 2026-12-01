@@ -18,6 +18,7 @@ public sealed class TankTestMode : MonoBehaviour
 	[SerializeField] private GameObject interiorHud;
 	[SerializeField] private Text modeLabel;
 	[SerializeField] private CrewDevice commanderSight;
+	[SerializeField] private CommanderSightTargeting sightTargeting;
 	[SerializeField] private CrewCarry carry;
 	[Tooltip("Wait for Bind and ApplyMode instead of applying output in Start.")]
 	[SerializeField] private bool waitForBind;
@@ -41,6 +42,8 @@ public sealed class TankTestMode : MonoBehaviour
 	public bool IsUsingSight { get; private set; }
 	public bool IsBound => bound;
 	public bool CanApply => isActiveAndEnabled && !disconnected && (!waitForBind || bound);
+
+	private bool HasSightHud => sightTargeting != null && sightTargeting.gameObject != null;
 
 	/// <summary>Stores valid external references. ApplyMode enables output separately.</summary>
 	public bool Bind(TankInput input, TankCrewCameras cameras, TankKeyboardDebug hud)
@@ -214,6 +217,7 @@ public sealed class TankTestMode : MonoBehaviour
 		tankCameras.SetOutput(true);
 		user.ClearSelection();
 		if (interiorHud != null) interiorHud.SetActive(false);
+		if (HasSightHud) sightTargeting.gameObject.SetActive(true);
 		RefreshLabel();
 	}
 
@@ -232,6 +236,7 @@ public sealed class TankTestMode : MonoBehaviour
 
 		IsUsingSight = false;
 		ReleaseDrag();
+		if (HasSightHud) sightTargeting.gameObject.SetActive(false);
 		if (tankCameras != null) tankCameras.SetOutput(false);
 
 		bool restore = CanApply && IsInterior;
@@ -249,6 +254,21 @@ public sealed class TankTestMode : MonoBehaviour
 		if (interiorHud != null) interiorHud.SetActive(restore);
 		if (tankInput != null) tankInput.ResetInput();
 		RefreshLabel();
+	}
+
+	internal void ReadSightTarget(Mouse mouse)
+	{
+		if (!IsUsingSight || !HasSightHud || !sightTargeting.isActiveAndEnabled) return;
+
+		if (commanderSight == null || !CanUseSight(commanderSight.User)
+			|| tankCameras.CurrentStation != TankCrewCameras.CrewStation.Commander) return;
+
+		Camera camera = tankCameras.ActiveCamera;
+		if (camera == null || !camera.isActiveAndEnabled) return;
+
+		Vector2 point = ownsCursor || mouse == null ? camera.pixelRect.center : mouse.position.ReadValue();
+		sightTargeting.Read(camera, point, mouse != null && mouse.leftButton.wasPressedThisFrame,
+			mouse != null && mouse.leftButton.isPressed);
 	}
 
 	// TankInput checks focus before calling. Ignore the capture frame's delta to prevent a jump.
@@ -281,6 +301,11 @@ public sealed class TankTestMode : MonoBehaviour
 	private void RefreshLabel()
 	{
 		if (modeLabel == null) return;
+		if (IsUsingSight && HasSightHud)
+		{
+			modeLabel.text = "Hold RMB - Look  |  Hold LMB - Acquire target  |  Space / Esc - Return  |  F8 Exterior";
+			return;
+		}
 
 		modeLabel.text = IsUsingSight
 			? "COMMANDER SIGHT  |  Hold RMB - Look  |  Space / Esc - Return  |  F8 Exterior"

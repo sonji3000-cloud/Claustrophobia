@@ -178,8 +178,11 @@ public sealed class TankInput : MonoBehaviour
 
 		if (testMode != null && testMode.IsInterior)
 		{
-			if (testMode.IsUsingSight && testMode.SetDrag(mouse != null && mouse.rightButton.isPressed))
+			if (!testMode.IsUsingSight) return;
+
+			if (testMode.SetDrag(mouse != null && mouse.rightButton.isPressed))
 				control.Look(mouse.delta.ReadValue());
+			testMode.ReadSightTarget(mouse);
 			return;
 		}
 
