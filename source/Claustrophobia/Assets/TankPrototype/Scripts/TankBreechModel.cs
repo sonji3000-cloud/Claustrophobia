@@ -11,6 +11,8 @@ public sealed class TankBreechModel : MonoBehaviour
 	[SerializeField] private Transform round;
 	[SerializeField] private Transform caseSeat;
 	[SerializeField] private Rigidbody spentCase;
+	[SerializeField] private ParticleSystem smoke;
+	[SerializeField, Min(1)] private int smokeCount = 12;
 
 	[SerializeField, Min(0.01f)] private float travelTime = 0.35f;
 	[SerializeField, Min(0.01f)] private float loadTime = 0.48f;
@@ -35,6 +37,7 @@ public sealed class TankBreechModel : MonoBehaviour
 	private const float ExtractTime = 0.20f;
 	private bool initialized;
 	private bool released;
+	private int smokeShot;
 	private float ejectedAt = -1f;
 	private Vector3 ejectPos;
 	private Quaternion ejectRot;
@@ -70,6 +73,12 @@ public sealed class TankBreechModel : MonoBehaviour
 		if (autoOpening) openness = GetRecoveryOpen();
 		hasCase = autoOpening && openness < 1f;
 		ResetCase();
+		if (smoke != null)
+		{
+			smokeShot = next != null ? next.ShotCount : 0;
+			smoke.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+		}
+
 		if (next == null)
 		{
 			round.gameObject.SetActive(false);
@@ -165,6 +174,7 @@ public sealed class TankBreechModel : MonoBehaviour
 			ejectedAt = Time.time;
 			ejectPos = caseSeat.position;
 			ejectRot = caseSeat.rotation;
+			EmitSmoke();
 		}
 
 		float elapsed = Time.time - ejectedAt;
@@ -189,6 +199,15 @@ public sealed class TankBreechModel : MonoBehaviour
 		spentCase.detectCollisions = true;
 		spentCase.linearVelocity = back * 2.5f + ejectRot * Vector3.right * 0.7f + Vector3.up * 0.45f;
 		spentCase.angularVelocity = ejectRot * new Vector3(3f, -1.5f, 1f);
+	}
+
+	private void EmitSmoke()
+	{
+		if (smoke == null || gun.ShotCount <= smokeShot) return;
+
+		smokeShot = gun.ShotCount;
+		smoke.Play(false);
+		smoke.Emit(smokeCount);
 	}
 
 	private void ResetCase()
