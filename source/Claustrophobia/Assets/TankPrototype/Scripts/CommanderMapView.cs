@@ -38,10 +38,13 @@ public sealed class CommanderMapView : MonoBehaviour
 	private TankTarget targetPing;
 	private uint targetVersion;
 	private Transform tiger;
+	private Image pingImage;
+	private Color groundTint;
 	private Font mapFont;
 	private Phase shownPhase;
 
 	public bool IsOpen => screen != null && screen.activeSelf;
+	internal bool IsBound => runner != null;
 
 	private bool CanOpen => isActiveAndEnabled && drive != null && mapCamera != null && map.texture != null
 		&& mode.CanApply && mode.IsInterior && !mode.IsObserving && !interaction.IsObserving
@@ -74,11 +77,26 @@ public sealed class CommanderMapView : MonoBehaviour
 		map.texture = null;
 	}
 
+	internal bool TrySetTargetPing(TankTarget target)
+	{
+		if (!isActiveAndEnabled || !IsEnemy(target)) return false;
+
+		groundPing = null;
+		targetPing = target;
+		targetVersion = target.Version;
+		return true;
+	}
+
 	internal void ClearPing()
 	{
 		groundPing = null;
 		targetPing = null;
 		if (ping != null) ping.gameObject.SetActive(false);
+	}
+
+	private void Awake()
+	{
+		if (ping != null && ping.TryGetComponent(out pingImage)) groundTint = pingImage.color;
 	}
 
 	private void OnEnable() => interaction.UseChanged += OnUseChanged;
@@ -159,6 +177,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		{
 			bool hasTarget = targetPing != null;
 			Vector3 pingPoint = hasTarget ? targetPing.GroundPoint.position : groundPing.GetValueOrDefault();
+			if (pingImage != null) pingImage.color = hasTarget ? highlight : groundTint;
 			SetMarker(ping, hasTarget || groundPing.HasValue, pingPoint);
 		}
 		if (tiger == null) return;
@@ -207,13 +226,7 @@ public sealed class CommanderMapView : MonoBehaviour
 
 		TankTarget target = goal.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(goal, screenPoint)
 			? GetGoalTarget() : FindEnemy(local, rect);
-		if (target != null)
-		{
-			groundPing = null;
-			targetPing = target;
-			targetVersion = target.Version;
-			return;
-		}
+		if (TrySetTargetPing(target)) return;
 
 		Vector2 uv = Rect.PointToNormalized(rect, local);
 		Ray ray = mapCamera.ViewportPointToRay(new Vector3(uv.x, uv.y, 0f));

@@ -35,6 +35,7 @@ public sealed class TankTestMode : MonoBehaviour
 	private bool savedVisible;
 	private Camera observer;
 	private AudioListener observerAudio;
+	private CommanderMapView commanderMap;
 
 	public Mode CurrentMode { get; private set; }
 	public bool IsInterior => outputApplied && CurrentMode == Mode.Interior;
@@ -46,11 +47,11 @@ public sealed class TankTestMode : MonoBehaviour
 	private bool HasSightHud => sightTargeting != null && sightTargeting.gameObject != null;
 
 	/// <summary>Stores valid external references. ApplyMode enables output separately.</summary>
-	public bool Bind(TankInput input, TankCrewCameras cameras, TankKeyboardDebug hud)
+	public bool Bind(TankInput input, TankCrewCameras cameras, TankKeyboardDebug hud, CommanderMapView map = null)
 	{
 		if (input == null || cameras == null || hud == null || input.gameObject != cameras.gameObject
 			|| input.gameObject != hud.gameObject) return false;
-		if (tankInput == input && tankCameras == cameras && tankHud == hud && !disconnected)
+		if (tankInput == input && tankCameras == cameras && tankHud == hud && commanderMap == map && !disconnected)
 		{
 			bound = true;
 			return true;
@@ -62,6 +63,7 @@ public sealed class TankTestMode : MonoBehaviour
 		tankInput = input;
 		tankCameras = cameras;
 		tankHud = hud;
+		commanderMap = map;
 		bound = true;
 		disconnected = false;
 		return true;
@@ -75,6 +77,7 @@ public sealed class TankTestMode : MonoBehaviour
 		tankInput = null;
 		tankCameras = null;
 		tankHud = null;
+		commanderMap = null;
 		bound = false;
 	}
 
@@ -268,7 +271,7 @@ public sealed class TankTestMode : MonoBehaviour
 
 		Vector2 point = ownsCursor || mouse == null ? camera.pixelRect.center : mouse.position.ReadValue();
 		sightTargeting.Read(camera, point, mouse != null && mouse.leftButton.wasPressedThisFrame,
-			mouse != null && mouse.leftButton.isPressed);
+			mouse != null && mouse.leftButton.isPressed, commanderMap);
 	}
 
 	// TankInput checks focus before calling. Ignore the capture frame's delta to prevent a jump.
@@ -303,7 +306,7 @@ public sealed class TankTestMode : MonoBehaviour
 		if (modeLabel == null) return;
 		if (IsUsingSight && HasSightHud)
 		{
-			modeLabel.text = "Hold RMB - Look  |  Hold LMB - Acquire target  |  Space / Esc - Return  |  F8 Exterior";
+			modeLabel.text = "Hold RMB - Look  |  Hold LMB - Mark enemy  |  Space / Esc - Return  |  F8 Exterior";
 			return;
 		}
 
