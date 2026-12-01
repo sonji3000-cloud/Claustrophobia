@@ -14,11 +14,14 @@ public sealed class LobbyRooms : MonoBehaviour
 	[SerializeField] private Text status;
 
 	private readonly List<LobbyRoomRow> rows = new();
+	private LobbyInput lobby;
 	private NetworkDelegates callbacks;
 	private CancellationTokenSource joinCancel;
 	private Task joinTask;
 	private Task stopTask;
 	private bool stopping;
+
+	private void Awake() => lobby = GetComponent<LobbyInput>();
 
 	private void Start() => joinTask = OpenLobby();
 
@@ -93,9 +96,15 @@ public sealed class LobbyRooms : MonoBehaviour
 		{
 			if (!room.IsOpen || !room.IsVisible || (room.MaxPlayers > 0 && room.PlayerCount >= room.MaxPlayers)) continue;
 
-			if (shown == rows.Count) rows.Add(Instantiate(rowPrefab, content));
+			if (shown == rows.Count)
+			{
+				LobbyRoomRow newRow = Instantiate(rowPrefab, content);
+				newRow.Bind(lobby);
+				rows.Add(newRow);
+			}
+
 			LobbyRoomRow row = rows[shown++];
-			row.Show(room.Name, room.PlayerCount, room.MaxPlayers);
+			row.Show(room.Name, room.Region, room.PlayerCount, room.MaxPlayers);
 			row.gameObject.SetActive(true);
 		}
 

@@ -21,7 +21,9 @@ public sealed class LobbyInput : MonoBehaviour
 
 	public void CreateRoom() => EnterGame(roomName != null ? roomName.text : null);
 
-	private async void EnterGame(string name)
+	internal void JoinRoom(string name, string region) => EnterGame(name, joinOnly: true, region: region);
+
+	private async void EnterGame(string name, bool joinOnly = false, string region = null)
 	{
 		if (!isActiveAndEnabled || entering) return;
 		int sceneIndex = SceneUtility.GetBuildIndexByScenePath(gameScenePath);
@@ -38,7 +40,7 @@ public sealed class LobbyInput : MonoBehaviour
 			if (this == null || !isActiveAndEnabled) return;
 			if (SceneManager.LoadSceneAsync(sceneIndex, LoadSceneMode.Single) == null) return;
 
-			SessionJoinInit.SetNextRoomName(name);
+			SessionJoinInit.SetNextRoom(name, joinOnly, region);
 			enabled = false;
 		}
 		finally

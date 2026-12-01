@@ -7,10 +7,15 @@ public sealed class LobbyRoomRow : MonoBehaviour
 	[SerializeField] private Text roomName;
 	[SerializeField] private Text playerCount;
 
+	private LobbyInput lobby;
 	private string fullName;
+	private string region;
 
-	internal void Show(string name, int players, int maxPlayers)
+	internal void Bind(LobbyInput input) => lobby = input;
+
+	internal void Show(string name, string region, int players, int maxPlayers)
 	{
+		this.region = region;
 		if (fullName != name)
 		{
 			fullName = name;
@@ -18,6 +23,12 @@ public sealed class LobbyRoomRow : MonoBehaviour
 		}
 
 		playerCount.text = maxPlayers > 0 ? $"{players}/{maxPlayers}" : players.ToString();
+	}
+
+	public void JoinRoom()
+	{
+		if (!isActiveAndEnabled || lobby == null || string.IsNullOrEmpty(fullName)) return;
+		lobby.JoinRoom(fullName, region);
 	}
 
 	private string FitName(string name)
