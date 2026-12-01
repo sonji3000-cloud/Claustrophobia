@@ -114,6 +114,13 @@ public sealed class TankRound : NetworkBehaviour
 		if (issued) Destroy(gameObject);
 	}
 
+	internal void Store(CrewCarry holder)
+	{
+		if (Holder != holder) return;
+		Holder = null;
+		Consume();
+	}
+
 	private void OnDisable()
 	{
 		if (Holder != null) Holder.ReturnRound();

@@ -117,6 +117,11 @@ public sealed class CrewInteractHud : MonoBehaviour
 		CrewDevice selected = interaction.Selected;
 		if (interaction.Active == null && selected != null && selected.Breech != null)
 			text = selected.Breech.GetPrompt(interaction);
+		else if (interaction.Active == null && selected != null && selected.AmmoRack is { HasSlot: true } rack)
+		{
+			if (rack.IsFull) text = held == null ? "Space - Take stowed round" : "Ready rack slot occupied";
+			else text = held != null ? "Space - Stow round | Esc - Return to ammo rack" : "Empty slot | Bring a round from the ammo rack";
+		}
 
 		bool showFire = control != null && control.AimDevice != null
 			&& (interaction.Active == control.AimDevice || interaction.Active == null && selected == control.AimDevice);
