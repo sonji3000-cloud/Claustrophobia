@@ -26,5 +26,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/TankPrototype/Scenes/Carentan.unity
     guid: eab6dc2dc156bcf4abd1d4923576a124
+  - enabled: 1
+    path: Assets/TankPrototype/Scenes/TempInterior.unity
+    guid: 230041d482959a74ca60f7fb42a01afe
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

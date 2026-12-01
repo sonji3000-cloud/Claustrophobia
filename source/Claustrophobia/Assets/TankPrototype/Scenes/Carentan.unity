@@ -33050,6 +33050,9 @@ MonoBehaviour:
   missionTargetPrefab: {fileID: 6578099338761688508, guid: 2ffda8bcd4038d5458c4a6e59245fd3f, type: 3}
   missionFiring: {fileID: 802106031}
   missionInvulnerable: 0
+  missionEntryText: "\uC2DC\uAC00\uC9C0 \uC9C4\uC785"
+  missionTargetText: "\uC9C0\uD718\uAD00 \uC804\uCC28 \uACA9\uD30C"
+  missionReturnText: "\uC9C4\uC785 \uD1B5\uB85C\uB85C \uBCF5\uADC0"
 --- !u!4 &1302798522
 Transform:
   m_ObjectHideFlags: 0
@@ -33349,18 +33352,6 @@ MonoBehaviour:
   - {fileID: 1304813868}
   - {fileID: 1304813873}
   ForceRemoteRenderTimeframe: 0
---- !u!114 &1304813873
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 599344619}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a512348912634dcf94c812043718a6ad, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::CarentanMission
 --- !u!114 &1304813847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33458,6 +33449,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66401fe4b07d0aa4ca092d78ed63d859, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TankHealth
+--- !u!114 &1304813873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 599344619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a512348912634dcf94c812043718a6ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarentanMission
 --- !u!1 &1306847746
 GameObject:
   m_ObjectHideFlags: 0
@@ -51236,7 +51239,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91693de3c6d900d479d030179c5ba7a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TankSceneLink
-  interiorPath: Assets/TankPrototype/Scenes/TankInterior.unity
+  interiorPath: Assets/TankPrototype/Scenes/TempInterior.unity
   session: {fileID: 998917133}
   control: {fileID: 1304813856}
   input: {fileID: 1304813865}
