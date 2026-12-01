@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent, RequireComponent(typeof(RectTransform))]
+[DefaultExecutionOrder(30)]
 public sealed class MonitorPing : MonoBehaviour
 {
 	[SerializeField] private CommanderMapView map;
@@ -30,6 +31,14 @@ public sealed class MonitorPing : MonoBehaviour
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 	private static void ClearFeeds() => feeds.Clear();
+
+	internal void BindSight(Camera camera, CommanderMapView source, TankTestMode view, TankCrew commander)
+	{
+		map = source;
+		mode = view;
+		crew = commander;
+		SetFeed(camera);
+	}
 
 	internal void SetFeed(Camera camera)
 	{
@@ -63,8 +72,9 @@ public sealed class MonitorPing : MonoBehaviour
 			&& view.map.TryGetTargetPing(out target);
 	}
 
-	private bool CanShow => feed != null && feed.isActiveAndEnabled && crew.CurrentRole == role
-		&& mode.IsInterior && !mode.IsObserving;
+	private bool CanShow => feed != null && feed.isActiveAndEnabled && map != null
+		&& crew != null && crew.CurrentRole == role && mode != null && mode.IsInterior && !mode.IsObserving
+		&& (role != TankCrew.Role.Commander || mode.IsUsingSight);
 
 	private void LateUpdate()
 	{

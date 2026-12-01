@@ -220,7 +220,7 @@ public sealed class TankTestMode : MonoBehaviour
 		tankCameras.SetOutput(true);
 		user.ClearSelection();
 		if (interiorHud != null) interiorHud.SetActive(false);
-		if (HasSightHud) sightTargeting.gameObject.SetActive(true);
+		if (HasSightHud) sightTargeting.Show(tankCameras.ActiveCamera, commanderMap, this, user.Crew);
 		RefreshLabel();
 	}
 
