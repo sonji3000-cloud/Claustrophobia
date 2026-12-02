@@ -26027,7 +26027,7 @@ MonoBehaviour:
   tankControl: {fileID: 1304813856}
   sceneManager: {fileID: 2140000003}
   requireSceneManager: 1
-  localSession: 1
+  localSession: 0
 --- !u!114 &998917135
 MonoBehaviour:
   m_ObjectHideFlags: 0

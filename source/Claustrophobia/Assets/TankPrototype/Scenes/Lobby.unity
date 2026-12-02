@@ -500,7 +500,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6df745175f2ba76458d4228f84860a60, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyInput
-  gameScenePath: Assets/TankPrototype/Scenes/TankTest.unity
+  gameScenePath: Assets/TankPrototype/Scenes/Carentan.unity
   roomName: {fileID: 181714843}
   rooms: {fileID: 413824388}
 --- !u!81 &413824384
