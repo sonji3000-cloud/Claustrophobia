@@ -6253,6 +6253,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 9
       objectReference: {fileID: 0}
+    - target: {fileID: 7110353953153085218, guid: c638abda243ce1c4f9b3d0beebd115d6, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value:
+      objectReference: {fileID: 2100000, guid: d7eecdc5cfbc36c41a0975e5feb89432, type: 2}
     - target: {fileID: 7192266664074766562, guid: c638abda243ce1c4f9b3d0beebd115d6, type: 3}
       propertyPath: m_IsActive
       value: 0
