@@ -1,6 +1,10 @@
 Shader "Tank/Crew Outline"
 {
-	Properties { _Width ("Width in pixels", Range(0, 6)) = 1.5 }
+	Properties
+	{
+		_Width ("Width in pixels", Range(0, 6)) = 1.5
+		[HideInInspector] _StencilComp ("Stencil Comparison", Float) = 8
+	}
 	SubShader
 	{
 		Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
@@ -11,6 +15,15 @@ Shader "Tank/Crew Outline"
 			Cull Front
 			ZWrite Off
 			ZTest LEqual
+
+			Stencil
+			{
+				Ref 8
+				ReadMask 8
+				WriteMask 0
+				Comp [_StencilComp]
+			}
+
 			HLSLPROGRAM
 			#pragma vertex Vert
 			#pragma fragment Frag
