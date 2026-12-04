@@ -1029,10 +1029,10 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	private void LateUpdate()
 	{
+		UpdateMinimap();
 		if (IsTrial)
 		{
 			UpdateSoloLevers();
-			UpdateMinimap();
 			if (DeploymentStarted && trialLog != null)
 			{
 				bool driving = playerMotor != null && (playerMotor.LeftInput != 0f || playerMotor.RightInput != 0f);
@@ -1054,12 +1054,14 @@ public sealed class CarentanDrive : MonoBehaviour
 		followCamera.orthographicSize = Mathf.Max(topHalfDepth, topHalfWidth / Mathf.Max(.01f, followCamera.aspect));
 	}
 
+	private bool ShowDebugMinimap => IsTrial && deploymentMinimap && CanObserve
+		&& (!IsMission || MissionReady) && !sceneLink.Interior.Mode.IsObserving;
+
 	private void UpdateMinimap()
 	{
 		if (minimapCamera == null) return;
-		bool smallMap = deploymentMinimap && minimapCamera.targetTexture != null && CanObserve && (!IsMission || MissionReady)
-			&& !sceneLink.Interior.Mode.IsObserving;
-		bool visible = smallMap || commanderMap != null && commanderMap.IsOpen;
+		bool visible = minimapCamera.targetTexture != null
+			&& (ShowDebugMinimap || commanderMap != null && commanderMap.NeedsMap);
 		if (minimapCamera.enabled != visible) minimapCamera.enabled = visible;
 	}
 
@@ -1098,7 +1100,7 @@ public sealed class CarentanDrive : MonoBehaviour
 		if (commanderMap != null && commanderMap.IsOpen) return;
 		if (!showTop || followCamera == null || !followCamera.enabled)
 		{
-			if (minimapCamera != null && minimapCamera.enabled) DrawMinimap();
+			if (minimapCamera != null && minimapCamera.enabled && ShowDebugMinimap) DrawMinimap();
 			return;
 		}
 

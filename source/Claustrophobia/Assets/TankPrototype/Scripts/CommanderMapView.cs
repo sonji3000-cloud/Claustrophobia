@@ -25,6 +25,11 @@ public sealed class CommanderMapView : MonoBehaviour
 	[SerializeField] private GameObject targetCheck;
 	[SerializeField] private GameObject returnCheck;
 
+	[SerializeField] private RawImage board;
+	[SerializeField] private RectTransform boardAlly;
+	[SerializeField] private RectTransform boardGoal;
+	[SerializeField] private Image boardPing;
+
 	[SerializeField] private Color highlight = new(1f, .83f, .47f);
 	[SerializeField] private Color completed = new(.61f, .9f, .78f);
 	[SerializeField] private Color dimmed = new(.61f, .66f, .66f);
@@ -45,10 +50,14 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	public bool IsOpen => screen != null && screen.activeSelf;
 	internal bool IsBound => runner != null;
+	internal bool NeedsMap => IsOpen || CanShowBoard;
 
 	private bool CanOpen => isActiveAndEnabled && drive != null && mapCamera != null && map.texture != null
 		&& mode.CanApply && mode.IsInterior && !mode.IsObserving && !interaction.IsObserving
 		&& interaction.View != null && interaction.View.isActiveAndEnabled;
+
+	private bool CanShowBoard => board != null && board.texture != null && CanOpen && !IsOpen
+		&& !mode.IsUsingSight && mapDevice.CanUse(interaction.Crew);
 
 	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground, NetworkRunner session)
 	{
@@ -62,6 +71,7 @@ public sealed class CommanderMapView : MonoBehaviour
 
 		RenderTexture texture = camera.targetTexture;
 		map.texture = texture;
+		if (board != null) board.texture = texture;
 		mapAspect.aspectRatio = (float)texture.width / texture.height;
 		camera.aspect = mapAspect.aspectRatio;
 	}
@@ -75,6 +85,11 @@ public sealed class CommanderMapView : MonoBehaviour
 		runner = null;
 		tiger = null;
 		map.texture = null;
+		if (board != null)
+		{
+			board.gameObject.SetActive(false);
+			board.texture = null;
+		}
 	}
 
 	internal bool TrySetTargetPing(TankTarget target)
@@ -92,6 +107,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		groundPing = null;
 		targetPing = null;
 		if (ping != null) ping.gameObject.SetActive(false);
+		if (boardPing != null) boardPing.gameObject.SetActive(false);
 	}
 
 	private void Awake()
@@ -105,6 +121,7 @@ public sealed class CommanderMapView : MonoBehaviour
 	{
 		interaction.UseChanged -= OnUseChanged;
 		Close();
+		if (board != null) board.gameObject.SetActive(false);
 	}
 
 	private void OnDestroy()
@@ -155,36 +172,47 @@ public sealed class CommanderMapView : MonoBehaviour
 	private void LateUpdate()
 	{
 		if (!TryGetTargetPing(out _)) targetPing = null;
-		if (!IsOpen) return;
-		if (!CanOpen || interaction.Active != mapDevice)
+		if (IsOpen && (!CanOpen || interaction.Active != mapDevice)) Close();
+
+		bool showBoard = CanShowBoard;
+		if (board != null && board.gameObject.activeSelf != showBoard) board.gameObject.SetActive(showBoard);
+		if (showBoard)
 		{
-			Close();
+			UpdateMarkers(board.rectTransform.rect, boardAlly, boardGoal, boardPing.rectTransform, boardPing);
 			return;
 		}
+		if (!IsOpen) return;
 
 		if (shownPhase != drive.MissionPhase) ShowPhase();
+		UpdateMarkers(map.rectTransform.rect, ally, goal, ping, pingImage);
+	}
+
+	private void UpdateMarkers(Rect rect, RectTransform allyMarker, RectTransform goalMarker,
+		RectTransform pingMarker, Image tint)
+	{
 		bool hasGoal = drive.TryGetMissionPoint(out Vector3 point);
-		if (shownPhase == Phase.DestroyTarget && drive.MissionTarget != null)
+		if (drive.MissionPhase == Phase.DestroyTarget && drive.MissionTarget != null)
 			point = drive.MissionTarget.transform.position;
-		SetMarker(goal, hasGoal, point);
+		SetMarker(goalMarker, rect, hasGoal, point);
 
-		Mouse mouse = Mouse.current;
-		if (Application.isFocused && mouse != null && mouse.leftButton.wasPressedThisFrame)
-			TryPing(mouse.position.ReadValue());
-
-		SetMarker(ally, tiger != null, tiger != null ? tiger.position : default);
-		if (ping != null)
+		if (IsOpen)
 		{
-			bool hasTarget = targetPing != null;
-			Vector3 pingPoint = hasTarget ? targetPing.GroundPoint.position : groundPing.GetValueOrDefault();
-			if (pingImage != null) pingImage.color = hasTarget ? highlight : groundTint;
-			SetMarker(ping, hasTarget || groundPing.HasValue, pingPoint);
+			Mouse mouse = Mouse.current;
+			if (Application.isFocused && mouse != null && mouse.leftButton.wasPressedThisFrame)
+				TryPing(mouse.position.ReadValue());
 		}
+
+		bool hasTarget = targetPing != null;
+		Vector3 pingPoint = hasTarget ? targetPing.GroundPoint.position : groundPing.GetValueOrDefault();
+		if (tint != null) tint.color = hasTarget ? highlight : groundTint;
+		if (pingMarker != null) SetMarker(pingMarker, rect, hasTarget || groundPing.HasValue, pingPoint);
+
+		SetMarker(allyMarker, rect, tiger != null, tiger != null ? tiger.position : default);
 		if (tiger == null) return;
 
 		Vector3 forward = mapCamera.transform.InverseTransformDirection(tiger.forward);
 		float angle = Mathf.Atan2(forward.x, forward.y) * Mathf.Rad2Deg;
-		ally.localRotation = Quaternion.Euler(0f, 0f, -angle);
+		allyMarker.localRotation = Quaternion.Euler(0f, 0f, -angle);
 	}
 
 	public bool TryGetGroundPing(out Vector3 point)
@@ -285,9 +313,8 @@ public sealed class CommanderMapView : MonoBehaviour
 		returnCheck.SetActive(returned);
 	}
 
-	private void SetMarker(RectTransform marker, bool available, Vector3 world)
+	private void SetMarker(RectTransform marker, Rect rect, bool available, Vector3 world)
 	{
-		Rect rect = map.rectTransform.rect;
 		Vector2 local = default;
 		bool visible = available && TryProject(world, rect, out local);
 		if (marker.gameObject.activeSelf != visible) marker.gameObject.SetActive(visible);
