@@ -28,9 +28,11 @@ public sealed class CrewCarry : MonoBehaviour
 		holdPoint.GetPositionAndRotation(out input.RoundPosition, out input.RoundRotation);
 	}
 
-	internal bool CanTake(CrewDevice source)
+	internal bool CanTake(CrewDevice source) => Held == null && CanHandle(source);
+
+	private bool CanHandle(CrewDevice source)
 	{
-		return isActiveAndEnabled && Held == null && source != null && holdPoint != null
+		return isActiveAndEnabled && source != null && holdPoint != null
 			&& holdPoint.gameObject.activeInHierarchy && interaction != null && interaction.CanSelect
 			&& interaction.Active == null && source == interaction.Selected && source.CanUse(interaction.Crew);
 	}
@@ -45,6 +47,18 @@ public sealed class CrewCarry : MonoBehaviour
 
 		if (!round.TryHold(this, holdPoint)) return false;
 		held = round;
+		return true;
+	}
+
+	internal bool TryStore(CrewDevice source)
+	{
+		TankRound round = Held;
+		if (round == null || !CanHandle(source)) return false;
+		if (gun != null) return gun.RequestStore(source, round);
+
+		if (round.Holder != this) return false;
+		held = null;
+		round.Store(this);
 		return true;
 	}
 

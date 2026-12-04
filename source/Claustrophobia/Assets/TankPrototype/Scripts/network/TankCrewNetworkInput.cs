@@ -9,7 +9,8 @@ public enum TankInputButton
     OpenEmpty,
     Open,
     TakeRound,
-    ReturnRound
+    ReturnRound,
+    StoreRound
 }
 
 public struct TankCrewNetworkInput : INetworkInput

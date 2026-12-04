@@ -28,6 +28,8 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	[Networked] private TankRound GunnerRound { get; set; }
 	[Networked] private TankRound CommanderRound { get; set; }
 	[Networked] private TankRound ChamberRound { get; set; }
+	[Networked, OnChangedRender(nameof(ApplyRackStock))]
+	private uint EmptyRackSlots { get; set; }
 
     public ChamberState State { get; private set; } = ChamberState.EmptyOpen;
     public bool HasLiveRound => State == ChamberState.LoadedOpen || State == ChamberState.Ready;
@@ -87,6 +89,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 		ShotCount = NetworkShots;
 		LastSuccessfulFireTime = -1f;
 		ApplyNetworkState();
+		ApplyRackStock();
 	}
 
 	public override void Despawned(NetworkRunner runner, bool hasState)
@@ -170,6 +173,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	{
 		breech = next;
 		interaction = user;
+		ApplyRackStock();
 	}
 
 	internal void UnbindBreech(TankBreech previous)
@@ -192,6 +196,13 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 		if (interaction == null || source == null || source.AmmoRack == null) return false;
 		int index = Array.IndexOf(interaction.Devices, source);
 		return index >= 0 && Request(TankInputButton.TakeRound, source: index);
+	}
+
+	internal bool RequestStore(CrewDevice source, TankRound round)
+	{
+		if (interaction == null || source == null || source.AmmoRack?.HasSlot != true || round == null) return false;
+		int index = Array.IndexOf(interaction.Devices, source);
+		return index >= 0 && Request(TankInputButton.StoreRound, source: index, round: round.Object.Id);
 	}
 
 	internal void RequestReturn()
@@ -282,6 +293,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 		{
 			case TankInputButton.TakeRound: return TakeRound(player, role, source);
 			case TankInputButton.ReturnRound: return ReturnRound(player, role, id);
+			case TankInputButton.StoreRound: return StoreRound(player, role, source, id);
 			case TankInputButton.Insert when breech != null || id.IsValid: return LoadRound(player, role, id);
 			default: return Execute(action, source);
 		}
@@ -302,20 +314,63 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 
 	private bool TakeRound(PlayerRef player, TankCrew.Role role, int index)
 	{
-		if (interaction == null || (uint)index >= (uint)interaction.Devices.Length || GetRound(role) != null)
+		TankAmmoRack rack = GetRack(index, role);
+		if (rack == null || GetRound(role) != null)
 			return Reject("Take round", "No available rack or hands already occupied");
 
-		CrewDevice source = interaction.Devices[index];
-		TankRound prefab = source != null && source.AmmoRack != null && source.AmmoRack.isActiveAndEnabled
-			? source.AmmoRack.RoundPrefab : null;
-		if (prefab == null || !source.CanUse(role) || !TryGetRoundPose(player, role, out var pose))
-			return Reject("Take round", "Rack or carry pose unavailable");
+		uint slot = rack.SlotBit;
+		if ((EmptyRackSlots & slot) != 0) return Reject("Take round", "Ready rack slot is empty");
+		if (rack.RoundPrefab == null || !TryGetRoundPose(player, role, out var pose))
+			return Reject("Take round", "Round prefab or carry pose unavailable");
 
-		TankRound round = Runner.Spawn(prefab, pose.RoundPosition, pose.RoundRotation, player);
+		TankRound round = Runner.Spawn(rack.RoundPrefab, pose.RoundPosition, pose.RoundRotation, player);
 		if (round == null) return Reject("Take round", "Spawn failed");
 		SetRound(role, round);
+		if (slot != 0)
+		{
+			EmptyRackSlots |= slot;
+			rack.ApplyStock(false);
+		}
+
 		LastWeaponResult = "Round issued";
 		return true;
+	}
+
+	private bool StoreRound(PlayerRef player, TankCrew.Role role, int index, NetworkId id)
+	{
+		TankAmmoRack rack = GetRack(index, role);
+		uint slot = rack != null ? rack.SlotBit : 0;
+		if (slot == 0 || (EmptyRackSlots & slot) == 0)
+			return Reject("Stow round", "Requires an empty ready rack slot");
+
+		TankRound round = GetRound(role);
+		if (round == null || round.Object.InputAuthority != player || round.Object.Id != id)
+			return Reject("Stow round", "No matching carried round");
+
+		RemoveHeldRound(role, round);
+		EmptyRackSlots &= ~slot;
+		rack.ApplyStock(true);
+		LastWeaponResult = "Round stowed";
+		return true;
+	}
+
+	private TankAmmoRack GetRack(int index, TankCrew.Role role)
+	{
+		if (interaction == null || (uint)index >= (uint)interaction.Devices.Length) return null;
+
+		CrewDevice device = interaction.Devices[index];
+		TankAmmoRack rack = device != null ? device.AmmoRack : null;
+		return rack != null && rack.isActiveAndEnabled && device.CanUse(role) ? rack : null;
+	}
+
+	private void ApplyRackStock()
+	{
+		if (interaction == null || !IsSpawned) return;
+
+		uint empty = EmptyRackSlots;
+		foreach (CrewDevice device in interaction.Devices)
+			if (device != null && device.AmmoRack is { HasSlot: true } rack)
+				rack.ApplyStock((empty & rack.SlotBit) == 0);
 	}
 
 	private bool ReturnRound(PlayerRef player, TankCrew.Role role, NetworkId id)

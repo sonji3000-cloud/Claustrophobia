@@ -243,15 +243,15 @@ public sealed class CrewInteract : MonoBehaviour
 		RefreshSelection();
 		if (Selected != device) return false;
 		if (device.Breech != null) return device.Breech.TryUse(this);
-		if (carry != null && carry.Held != null) return false;
 
 		if (device.AmmoRack != null)
 		{
-			if (!device.AmmoRack.TryTake(this)) return false;
+			if (!device.AmmoRack.TryUse(this)) return false;
 
 			ClearSelection();
 			return true;
 		}
+		if (carry != null && carry.Held != null) return false;
 
 		if (device.Round != null)
 		{
