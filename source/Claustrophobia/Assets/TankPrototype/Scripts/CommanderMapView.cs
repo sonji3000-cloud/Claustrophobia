@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using Objective = CarentanMission.Objective;
 using Phase = CarentanMission.Phase;
 
 [DisallowMultipleComponent]
@@ -20,8 +21,10 @@ public sealed class CommanderMapView : MonoBehaviour
 	[SerializeField] private RectTransform goal;
 	[SerializeField] private RectTransform ping;
 	[SerializeField] private Text heading;
+	[SerializeField] private Text entryText;
 	[SerializeField] private Text targetText;
 	[SerializeField] private Text returnText;
+	[SerializeField] private GameObject entryCheck;
 	[SerializeField] private GameObject targetCheck;
 	[SerializeField] private GameObject returnCheck;
 
@@ -38,6 +41,7 @@ public sealed class CommanderMapView : MonoBehaviour
 	private CarentanDrive drive;
 	private Camera mapCamera;
 	private NetworkRunner runner;
+	private MissionRunner mission;
 	private LayerMask groundMask;
 	private Vector3? groundPing;
 	private TankTarget targetPing;
@@ -59,7 +63,8 @@ public sealed class CommanderMapView : MonoBehaviour
 	private bool CanShowBoard => board != null && board.texture != null && CanOpen && !IsOpen
 		&& !mode.IsUsingSight && mapDevice.CanUse(interaction.Crew);
 
-	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground, NetworkRunner session)
+	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground,
+		NetworkRunner session, MissionRunner progress)
 	{
 		Unbind();
 		drive = source;
@@ -67,6 +72,11 @@ public sealed class CommanderMapView : MonoBehaviour
 		runner = session;
 		tiger = player;
 		groundMask = ground;
+
+		mission = progress;
+		if (mission != null) mission.ProgressChanged += ApplyProgress;
+		ApplyProgress(mission != null ? mission.Progress : default);
+
 		if (camera == null || camera.targetTexture == null) return;
 
 		RenderTexture texture = camera.targetTexture;
@@ -80,6 +90,8 @@ public sealed class CommanderMapView : MonoBehaviour
 	{
 		Close();
 		ClearPing();
+		if (mission != null) mission.ProgressChanged -= ApplyProgress;
+		mission = null;
 		drive = null;
 		mapCamera = null;
 		runner = null;
@@ -126,6 +138,7 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private void OnDestroy()
 	{
+		if (mission != null) mission.ProgressChanged -= ApplyProgress;
 		if (mapFont != null) Destroy(mapFont);
 	}
 
@@ -147,11 +160,13 @@ public sealed class CommanderMapView : MonoBehaviour
 		{
 			mapFont = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Noto Sans KR", "Arial" }, 32);
 			heading.font = targetText.font = returnText.font = mapFont;
+			if (entryText != null) entryText.font = mapFont;
 		}
 
+		if (entryText != null) entryText.text = drive.MissionEntryText;
 		targetText.text = drive.MissionTargetText;
 		returnText.text = drive.MissionReturnText;
-		ShowPhase();
+		ApplyProgress(mission != null ? mission.Progress : default);
 		look.SetLookPaused(true);
 		screen.SetActive(true);
 	}
@@ -183,7 +198,6 @@ public sealed class CommanderMapView : MonoBehaviour
 		}
 		if (!IsOpen) return;
 
-		if (shownPhase != drive.MissionPhase) ShowPhase();
 		UpdateMarkers(map.rectTransform.rect, ally, goal, ping, pingImage);
 	}
 
@@ -298,19 +312,28 @@ public sealed class CommanderMapView : MonoBehaviour
 			&& target.Health.Object != null && target.Health.Object.IsValid && target.Health.Runner == runner;
 	}
 
-	private void ShowPhase()
+	private void ApplyProgress(MissionProgress progress)
 	{
-		shownPhase = drive.MissionPhase;
-		bool targetDone = shownPhase is Phase.ReturnSouth or Phase.Succeeded;
-		bool targetActive = shownPhase is Phase.EnterTown or Phase.DestroyTarget;
-		bool returned = shownPhase == Phase.Succeeded;
+		shownPhase = CarentanMission.GetPhase(progress);
+		var done = (Objective)progress.Completed;
 
-		heading.text = shownPhase is Phase.Succeeded or Phase.Failed ? drive.MissionObjective : "임무";
-		heading.color = returned ? completed : shownPhase == Phase.Failed ? new Color(1f, .56f, .50f) : Color.white;
-		targetText.color = targetDone ? completed : targetActive ? highlight : dimmed;
-		returnText.color = returned ? completed : shownPhase == Phase.ReturnSouth ? highlight : dimmed;
-		targetCheck.SetActive(targetDone);
-		returnCheck.SetActive(returned);
+		heading.text = shownPhase switch
+		{
+			Phase.Succeeded => "임무 성공",
+			Phase.Failed => "임무 실패",
+			_ => "임무"
+		};
+		heading.color = shownPhase == Phase.Succeeded ? completed
+			: shownPhase == Phase.Failed ? new Color(1f, .56f, .50f) : Color.white;
+		ShowObjective(entryText, entryCheck, (done & Objective.Entry) != 0, shownPhase == Phase.EnterTown);
+		ShowObjective(targetText, targetCheck, (done & Objective.Target) != 0, shownPhase == Phase.DestroyTarget);
+		ShowObjective(returnText, returnCheck, (done & Objective.Return) != 0, shownPhase == Phase.ReturnSouth);
+	}
+
+	private void ShowObjective(Text label, GameObject check, bool done, bool active)
+	{
+		if (label != null) label.color = done ? completed : active ? highlight : dimmed;
+		if (check != null) check.SetActive(done);
 	}
 
 	private void SetMarker(RectTransform marker, Rect rect, bool available, Vector3 world)
