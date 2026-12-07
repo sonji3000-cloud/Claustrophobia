@@ -33054,7 +33054,7 @@ MonoBehaviour:
   missionGoal: {fileID: 802106041}
   missionTargetPrefab: {fileID: 6578099338761688508, guid: 2ffda8bcd4038d5458c4a6e59245fd3f, type: 3}
   missionFiring: {fileID: 802106031}
-  missionInvulnerable: 0
+  missionInvulnerable: 1
   missionEntryText: "\uC2DC\uAC00\uC9C0 \uC9C4\uC785"
   missionTargetText: "\uC9C0\uD718\uAD00 \uC804\uCC28 \uACA9\uD30C"
   missionReturnText: "\uC9C4\uC785 \uD1B5\uB85C\uB85C \uBCF5\uADC0"

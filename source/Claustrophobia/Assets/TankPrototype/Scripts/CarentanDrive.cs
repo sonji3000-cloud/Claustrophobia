@@ -423,7 +423,10 @@ public sealed class CarentanDrive : MonoBehaviour
 			return;
 		}
 
-		if (!ApplyTrialHealth())
+		bool healthApplied = CanRestartTrial
+			? ApplyTrialHealth()
+			: !missionInvulnerable || PlayerHealth.TrySetInvulnerable(true);
+		if (!healthApplied)
 		{
 			ReportMissionError("Tiger의 시험 체력 설정을 적용하지 못했습니다.");
 			return;

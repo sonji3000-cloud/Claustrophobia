@@ -79,6 +79,14 @@ public sealed class TankHealth : NetworkBehaviour
 		return true;
 	}
 
+	internal bool TrySetInvulnerable(bool protect)
+	{
+		if (!spawned || !HasStateAuthority || Runner == null || !Runner.IsRunning || !Runner.IsServer) return false;
+
+		invulnerable = protect;
+		return true;
+	}
+
 	internal DamageOutcome ResolveDamage(float damage, int projectileId,
 		out float before, out float after, out string result)
 	{
