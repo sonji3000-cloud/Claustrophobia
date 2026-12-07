@@ -1,136 +1,88 @@
-using Fusion;
+using System;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-[RequireComponent(typeof(Rigidbody), typeof(TankHealth))]
-public sealed class CarentanMission : NetworkBehaviour, IAfterTick
+[RequireComponent(typeof(Rigidbody), typeof(TankHealth), typeof(MissionRunner))]
+public sealed class CarentanMission : MonoBehaviour
 {
 	public enum Phase { Preparing, EnterTown, DestroyTarget, ReturnSouth, Succeeded, Failed }
 
-	[Networked] private Phase NetworkPhase { get; set; }
+	[Flags]
+	internal enum Objective : uint { Entry = 1, Target = 2, Return = 4 }
+
+	[SerializeField] private MissionRunner runner;
 
 	private Rigidbody body;
 	private TankHealth tiger;
-	private TankHealth target;
-	private BoxCollider entry;
-	private BoxCollider exit;
-	private Vector3 previous;
-	private bool enteredExit;
-
-	public bool IsSpawned => Object != null && Object.IsValid;
-	public Phase CurrentPhase => IsSpawned ? NetworkPhase : Phase.Preparing;
 #if UNITY_EDITOR
-	internal bool EntrySkipped { get; private set; }
+	private CarentanMissionRule rule;
+	private bool entrySkipped;
+
+	internal bool EntrySkipped => IsSpawned && entrySkipped;
 #endif
+
+	internal MissionRunner Runner => runner;
+	public bool IsSpawned => runner != null && runner.IsSpawned;
+	public Phase CurrentPhase => GetPhase(IsSpawned ? runner.Progress : default);
 
 	private void Awake()
 	{
 		body = GetComponent<Rigidbody>();
 		tiger = GetComponent<TankHealth>();
+		if (runner == null) runner = GetComponent<MissionRunner>();
 	}
 
-	public override void Despawned(NetworkRunner runner, bool hasState)
+	internal void Begin(BoxCollider entry, BoxCollider exit, TankHealth target)
 	{
-		target = null;
-		entry = null;
-		exit = null;
-		enteredExit = false;
+		if (!IsSpawned || !runner.HasStateAuthority || CurrentPhase != Phase.Preparing) return;
+
+		var mapRule = new CarentanMissionRule(body, tiger, target, entry, exit);
+		if (!runner.Begin(mapRule)) return;
 #if UNITY_EDITOR
-		EntrySkipped = false;
+		rule = mapRule;
+		entrySkipped = false;
 #endif
-	}
-
-	internal void Begin(BoxCollider entryZone, BoxCollider exitZone, TankHealth designatedTarget)
-	{
-		if (!IsSpawned || !HasStateAuthority || !Runner.IsServer || CurrentPhase != Phase.Preparing) return;
-
-		entry = entryZone;
-		exit = exitZone;
-		target = designatedTarget;
-		ResetRouteSample();
-		SetPhase(Phase.EnterTown);
 	}
 
 #if UNITY_EDITOR
 	internal void SkipEntryForShot()
 	{
-		if (!IsSpawned || !HasStateAuthority || !Runner.IsServer) return;
+		if (!IsSpawned || !runner.HasStateAuthority || rule == null) return;
 
-		ResetRouteSample();
+		rule.ResetRoute();
 		if (CurrentPhase != Phase.EnterTown) return;
 
-		EntrySkipped = true;
-		SetPhase(Phase.DestroyTarget);
+		entrySkipped = runner.SetTrialProgress(rule,
+			new MissionProgress(MissionStatus.Active, (int)Phase.DestroyTarget, runner.Progress.Completed));
 	}
 #endif
 
-	private void ResetRouteSample()
+	internal static Phase GetPhase(in MissionProgress progress) => progress.Status switch
 	{
-		previous = body.worldCenterOfMass;
-		enteredExit = false;
-	}
+		MissionStatus.Active => (Phase)progress.Step,
+		MissionStatus.Succeeded => Phase.Succeeded,
+		MissionStatus.Failed => Phase.Failed,
+		_ => Phase.Preparing
+	};
 
-	void IAfterTick.AfterTick()
+	internal static string DescribeChange(MissionProgress previous, MissionProgress current)
 	{
-		if (!HasStateAuthority || !Runner.IsServer || !Runner.IsForward) return;
+		var added = (Objective)(current.Completed & ~previous.Completed);
+		string message = (added & Objective.Entry) != 0 ? "시가지 진입 완료" : null;
 
-		Phase phase = NetworkPhase;
-		if (phase is Phase.Preparing or Phase.Succeeded or Phase.Failed) return;
-
-		Vector3 current = body.worldCenterOfMass;
-		if (tiger.Destroyed) SetPhase(Phase.Failed);
-		else if ((phase is Phase.EnterTown or Phase.DestroyTarget) && target != null && target.IsReady && target.Destroyed)
-			SetPhase(Phase.ReturnSouth);
-		else if (phase == Phase.EnterTown && CrossedEntry(previous, current)) SetPhase(Phase.DestroyTarget);
-		else if (phase == Phase.ReturnSouth && CrossedExit(previous, current)) SetPhase(Phase.Succeeded);
-
-		previous = current;
-	}
-
-	private void SetPhase(Phase phase)
-	{
-		NetworkPhase = phase;
-		Debug.Log($"[Carentan Mission] {phase}", this);
-	}
-
-	private bool CrossedEntry(Vector3 from, Vector3 to)
-	{
-		var bounds = new Bounds(entry.center, entry.size);
-		Vector3 start = entry.transform.InverseTransformPoint(from);
-		Vector3 end = entry.transform.InverseTransformPoint(to);
-		if (bounds.Contains(start)) return false;
-		if (bounds.Contains(end)) return true;
-
-		Vector3 travel = end - start;
-		float length = travel.magnitude;
-		return length > 0f && bounds.IntersectRay(new Ray(start, travel / length), out float distance)
-			&& distance <= length;
-	}
-
-	private bool CrossedExit(Vector3 from, Vector3 to)
-	{
-		Vector3 start = exit.transform.InverseTransformPoint(from) - exit.center;
-		Vector3 end = exit.transform.InverseTransformPoint(to) - exit.center;
-		Vector3 half = exit.size * .5f;
-
-		// The trigger's local +Z face is the town side, and its -Z face is the way out.
-		if (!enteredExit && start.z > half.z && end.z <= half.z)
-			enteredExit = IsAcrossFace(AtDepth(start, end, half.z), half);
-
-		if (!enteredExit) return false;
-		if (end.z < -half.z)
+		if ((added & Objective.Target) != 0)
 		{
-			enteredExit = false;
-			return start.z >= -half.z && IsAcrossFace(AtDepth(start, end, -half.z), half);
+			string target = GetPhase(current) == Phase.ReturnSouth
+				? "지휘관 전차 격파 · 진입 통로로 복귀" : "지휘관 전차 격파";
+			message = message == null ? target : message + "\n" + target;
 		}
 
-		if (end.z > half.z || !IsAcrossFace(end, half)) enteredExit = false;
-		return false;
+		string result = previous.Status == current.Status ? null : current.Status switch
+		{
+			MissionStatus.Succeeded => "복귀 완료 · 임무 성공",
+			MissionStatus.Failed => "임무 실패 · 아군 전차 파괴",
+			_ => null
+		};
+		return result == null ? message : message == null ? result : message + "\n" + result;
 	}
-
-	private static Vector3 AtDepth(Vector3 from, Vector3 to, float depth) =>
-		Vector3.LerpUnclamped(from, to, (depth - from.z) / (to.z - from.z));
-
-	private static bool IsAcrossFace(Vector3 point, Vector3 half) =>
-		Mathf.Abs(point.x) <= half.x && Mathf.Abs(point.y) <= half.y;
 }

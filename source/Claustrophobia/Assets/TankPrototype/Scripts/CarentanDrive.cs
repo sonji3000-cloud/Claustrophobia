@@ -165,6 +165,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	private Rigidbody playerBody;
 	private CarentanMission mission;
 	private CommanderMapView commanderMap;
+	private MissionAnnouncement missionAnnouncement;
 	private readonly HashSet<Rigidbody> registeredTanks = new();
 	private readonly List<Collider> tankColliders = new();
 	private readonly List<StreetPropLifetime> openProps = new();
@@ -206,6 +207,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	};
 	public TankHealth MissionTarget { get; private set; }
 	public string MissionError { get; private set; }
+	internal string MissionEntryText => missionEntryText;
 	internal string MissionTargetText => missionTargetText;
 	internal string MissionReturnText => missionReturnText;
 #if UNITY_EDITOR
@@ -306,7 +308,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	{
 		if (stage != TankSceneLink.Stage.Ready)
 		{
-			UnbindCommanderMap();
+			UnbindMissionViews();
 			StopPatrol();
 			if (IsTrial)
 			{
@@ -319,11 +321,15 @@ public sealed class CarentanDrive : MonoBehaviour
 		sceneLink.Interior.Mode.SetMode(TankTestMode.Mode.Interior);
 		NetworkRunner runner = sceneLink.Session.Runner;
 		TankControl player = sceneLink.Session.tankControl;
-		if (IsMission && player != null)
+		if (IsMission && player != null && player.TryGetComponent(out mission))
 		{
-			player.TryGetComponent(out mission);
 			commanderMap = sceneLink.Interior.CommanderMap;
-			if (commanderMap != null) commanderMap.Bind(this, minimapCamera, player.transform, groundMask, runner);
+			if (commanderMap != null)
+				commanderMap.Bind(this, minimapCamera, player.transform, groundMask, runner, mission.Runner);
+
+			missionAnnouncement = sceneLink.Interior.Announcement;
+			if (missionAnnouncement != null && mission.Runner != null)
+				missionAnnouncement.Bind(mission.Runner, CarentanMission.DescribeChange);
 		}
 		if (runner == null || !runner.IsServer || enemy != null) return;
 
@@ -1084,10 +1090,12 @@ public sealed class CarentanDrive : MonoBehaviour
 		}
 	}
 
-	private void UnbindCommanderMap()
+	private void UnbindMissionViews()
 	{
 		if (commanderMap != null) commanderMap.Unbind();
 		commanderMap = null;
+		if (missionAnnouncement != null) missionAnnouncement.Unbind();
+		missionAnnouncement = null;
 	}
 
 	private GUIStyle mapLabel;
@@ -1279,7 +1287,7 @@ public sealed class CarentanDrive : MonoBehaviour
 		Comparison?.Dispose();
 #endif
 		if (sceneLink != null) sceneLink.StageChanged -= OnStageChanged;
-		UnbindCommanderMap();
+		UnbindMissionViews();
 		ClearSoloLevers();
 		StopFollowing();
 		StopPatrol();

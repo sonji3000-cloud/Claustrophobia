@@ -18,6 +18,7 @@ public sealed class TankInterior : MonoBehaviour
 	[SerializeField] private CrewInteractHud interactionHud;
 	[SerializeField] private TankStatusPanel statusPanel;
 	[SerializeField] private CommanderMapView commanderMap;
+	[SerializeField] private MissionAnnouncement missionAnnouncement;
 	[SerializeField] private Transform turretPivot;
 
 	private bool prepared;
@@ -37,6 +38,7 @@ public sealed class TankInterior : MonoBehaviour
 	public CrewInteractHud Hud => interactionHud;
 	public TankStatusPanel StatusPanel => statusPanel;
 	public CommanderMapView CommanderMap => commanderMap;
+	public MissionAnnouncement Announcement => missionAnnouncement;
 	public bool IsPrepared => prepared && seats != null && seats.IsInitialized;
 
 	private void Awake()
