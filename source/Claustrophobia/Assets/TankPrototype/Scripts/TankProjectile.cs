@@ -131,8 +131,13 @@ public sealed class TankProjectile : NetworkBehaviour
     {
         if (!IsInitialized || HasEnded) return;
         if (collision.collider.attachedRigidbody == owner) return;
-        Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : body.position;
-        Finish("Collision", collision.collider, point, collision.contactCount > 0);
+
+        bool hasContact = collision.contactCount > 0;
+        Vector3 point = hasContact ? collision.GetContact(0).point : body.position;
+        NetworkRunner smokeRunner = Object != null && Object.IsValid && HasStateAuthority ? Runner : null;
+
+        Finish("Collision", collision.collider, point, hasContact);
+        ImpactSmokeSync.Broadcast(smokeRunner, point);
     }
 
     private void Finish(string reason, Collider target, Vector3 point, bool hasContact = false)

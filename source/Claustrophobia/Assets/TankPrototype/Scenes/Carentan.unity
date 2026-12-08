@@ -27387,6 +27387,51 @@ MonoBehaviour:
   - {fileID: 1081093660}
   passAfter: 1
   removeAfter: 5
+--- !u!1 &1088744000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1088744002}
+  - component: {fileID: 1088744001}
+  m_Layer: 0
+  m_Name: Impact Smoke Pool
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1088744001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088744000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56992bdaec57f3542b28ba2c13f65535, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactSmokePool
+  prefab: {fileID: 4608886296824670783, guid: 86eb2c63df43d8d46912be95d7eb7353, type: 3}
+--- !u!4 &1088744002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088744000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1092830469
 GameObject:
   m_ObjectHideFlags: 0
@@ -33275,6 +33320,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6390709329587793397, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1304813874}
+    - targetCorrespondingSourceObject: {fileID: 6390709329587793397, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1304813875}
   m_SourcePrefab: {fileID: 100100000, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
 --- !u!114 &1304813831 stripped
 MonoBehaviour:
@@ -33362,6 +33410,7 @@ MonoBehaviour:
   - {fileID: 1304813835}
   - {fileID: 1304813868}
   - {fileID: 1304813874}
+  - {fileID: 1304813875}
   ForceRemoteRenderTimeframe: 0
 --- !u!114 &1304813847
 MonoBehaviour:
@@ -33473,6 +33522,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarentanMission
   runner: {fileID: 1304813874}
+--- !u!114 &1304813875
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 599344619}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a92b96c6bf4c3b4aac5e6488454a9ba, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::ImpactSmokeSync
+  smokePool: {fileID: 1088744001}
 --- !u!1 &1306847746
 GameObject:
   m_ObjectHideFlags: 0
@@ -51490,3 +51552,4 @@ SceneRoots:
   - {fileID: 802103001}
   - {fileID: 802104001}
   - {fileID: 802105001}
+  - {fileID: 1088744002}
