@@ -19,6 +19,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     [Tooltip("Recovery delay after firing.")]
     [Min(0f)] public float RecoveryDuration = 1.5f;
 	[SerializeField] private bool openAfterRecovery;
+	[SerializeField, Min(0f)] private float impactMarkerDelay = .4f;
 
     [Networked, OnChangedRender(nameof(ApplyNetworkState))]
     private ChamberState NetworkState { get; set; }
@@ -31,6 +32,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	[Networked, OnChangedRender(nameof(ApplyRackStock))]
 	private uint EmptyRackSlots { get; set; }
 	[Networked] private int NetworkProjectilesInFlight { get; set; }
+	[Networked] private TickTimer ImpactMarkerTimer { get; set; }
 
     public ChamberState State { get; private set; } = ChamberState.EmptyOpen;
     public bool HasLiveRound => State == ChamberState.LoadedOpen || State == ChamberState.Ready;
@@ -49,6 +51,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     public int DamageHitCount { get; private set; }
     public string LastHitSummary { get; private set; } = "No impact";
     private float recoveryEndsAt;
+	private float impactMarkerReadyAt;
 	private int localProjectilesInFlight;
     private TankCrewRegistry crewRegistry;
 	private TankBreech breech;
@@ -64,9 +67,9 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     public Transform Muzzle => muzzle;
 	internal Rigidbody Body => ownerBody;
     public TankProjectile ProjectilePrefab => projectilePrefab;
-	internal bool HasProjectileInFlight => UsesNetwork
-		? IsSpawned && NetworkProjectilesInFlight > 0
-		: localProjectilesInFlight > 0;
+	internal bool ShouldHideImpactMarker => UsesNetwork
+		? IsSpawned && (NetworkProjectilesInFlight > 0 || !ImpactMarkerTimer.ExpiredOrNotRunning(Runner))
+		: localProjectilesInFlight > 0 || Time.time < impactMarkerReadyAt;
     public bool CanFire => GetBlockReason() == "";
     public string FireBlockReason => GetBlockReason();
     public int ShotCount { get; private set; }
@@ -661,6 +664,15 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	{
 		if (!UsesNetwork) localProjectilesInFlight += delta;
 		else if (IsSpawned && HasStateAuthority) NetworkProjectilesInFlight += delta;
+	}
+
+	internal void DelayImpactMarker()
+	{
+		if (impactMarkerDelay <= 0f) return;
+
+		if (!UsesNetwork) impactMarkerReadyAt = Time.time + impactMarkerDelay;
+		else if (IsSpawned && HasStateAuthority)
+			ImpactMarkerTimer = TickTimer.CreateFromSeconds(Runner, impactMarkerDelay);
 	}
 
     public void RecordImpactComparison(TankImpactComparison comparison) => LastImpactComparison = comparison;

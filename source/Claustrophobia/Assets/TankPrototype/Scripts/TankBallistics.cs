@@ -108,7 +108,7 @@ public sealed class TankBallistics : MonoBehaviour
     private void OnDestroy() { HideMarker(); }
     private void LateUpdate()
     {
-		if (MarkerVisible && gun != null && gun.HasProjectileInFlight) HideMarker();
+		if (MarkerVisible && gun != null && gun.ShouldHideImpactMarker) HideMarker();
 
         if (!autoRefresh) return;
         if (!PredictionEnabled) { Current = new TankPrediction { State = TankPredictionState.Disabled, Reason = "Prediction disabled" }; HideMarker(); return; }
@@ -205,7 +205,7 @@ public sealed class TankBallistics : MonoBehaviour
     private void HideMarker() { if (marker != null) marker.gameObject.SetActive(false); }
     private void UpdateMarker()
     {
-		if (!ShowMarker || !Current.HasHit || marker == null || gun.HasProjectileInFlight
+		if (!ShowMarker || !Current.HasHit || marker == null || gun.ShouldHideImpactMarker
 			|| (Current.Collider != null && Current.Collider.TryGetComponent<TankProjectile>(out _)))
 		{
 			HideMarker();

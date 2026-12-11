@@ -143,6 +143,7 @@ public sealed class TankProjectile : NetworkBehaviour
         Vector3 point = hasContact ? collision.GetContact(0).point : body.position;
         NetworkRunner smokeRunner = Object != null && Object.IsValid && HasStateAuthority ? Runner : null;
 
+		if (source != null) source.DelayImpactMarker();
         Finish("Collision", collision.collider, point, hasContact);
         ImpactSmokeSync.Broadcast(smokeRunner, point);
     }
