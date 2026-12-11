@@ -38,6 +38,7 @@ public sealed class TankProjectile : NetworkBehaviour
     internal TankGun SourceGun => source;
     private Rigidbody owner;
     private float bornAt;
+	private bool inFlight;
 	private readonly System.Collections.Generic.List<Rigidbody> checkBodies = new System.Collections.Generic.List<Rigidbody>(1);
 	private readonly System.Collections.Generic.List<Collider> checkColliders = new System.Collections.Generic.List<Collider>(1);
 
@@ -61,6 +62,9 @@ public sealed class TankProjectile : NetworkBehaviour
 
 		Debug.Log($"[PROJECTILE SPAWN] ShotId={ShotId}, NetId={Object.Id}, Authority={HasStateAuthority}", this);
 	}
+
+	public override void Despawned(NetworkRunner runner, bool hasState) => EndFlight();
+	private void OnDestroy() => EndFlight();
 
     public static bool ValidateConfiguration(TankProjectile projectile, out string reason)
     {
@@ -117,6 +121,9 @@ public sealed class TankProjectile : NetworkBehaviour
         bornAt = Time.time;
         body.linearVelocity = conditions.Velocity;
         IsInitialized = true;
+		inFlight = true;
+		gun.ChangeFlightCount(1);
+
         reason = "";
         return true;
     }
@@ -191,13 +198,23 @@ public sealed class TankProjectile : NetworkBehaviour
 		{
 			if (HasStateAuthority)
 			{
+				EndFlight();
 				sphere.enabled = false;
 				Runner.Despawn(Object);
 			}
 			return;
 		}
 
+		EndFlight();
 		sphere.enabled = false;
 		Destroy(gameObject);
+	}
+
+	private void EndFlight()
+	{
+		if (!inFlight) return;
+
+		inFlight = false;
+		if (source != null) source.ChangeFlightCount(-1);
 	}
 }

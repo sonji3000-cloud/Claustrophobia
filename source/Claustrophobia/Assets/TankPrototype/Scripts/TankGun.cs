@@ -30,6 +30,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	[Networked] private TankRound ChamberRound { get; set; }
 	[Networked, OnChangedRender(nameof(ApplyRackStock))]
 	private uint EmptyRackSlots { get; set; }
+	[Networked] private int NetworkProjectilesInFlight { get; set; }
 
     public ChamberState State { get; private set; } = ChamberState.EmptyOpen;
     public bool HasLiveRound => State == ChamberState.LoadedOpen || State == ChamberState.Ready;
@@ -48,6 +49,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     public int DamageHitCount { get; private set; }
     public string LastHitSummary { get; private set; } = "No impact";
     private float recoveryEndsAt;
+	private int localProjectilesInFlight;
     private TankCrewRegistry crewRegistry;
 	private TankBreech breech;
 	private CrewInteract interaction;
@@ -62,6 +64,9 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     public Transform Muzzle => muzzle;
 	internal Rigidbody Body => ownerBody;
     public TankProjectile ProjectilePrefab => projectilePrefab;
+	internal bool HasProjectileInFlight => UsesNetwork
+		? IsSpawned && NetworkProjectilesInFlight > 0
+		: localProjectilesInFlight > 0;
     public bool CanFire => GetBlockReason() == "";
     public string FireBlockReason => GetBlockReason();
     public int ShotCount { get; private set; }
@@ -651,6 +656,13 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
         LastHitName = targetName;
         LastHitPoint = point;
     }
+
+	internal void ChangeFlightCount(int delta)
+	{
+		if (!UsesNetwork) localProjectilesInFlight += delta;
+		else if (IsSpawned && HasStateAuthority) NetworkProjectilesInFlight += delta;
+	}
+
     public void RecordImpactComparison(TankImpactComparison comparison) => LastImpactComparison = comparison;
 	internal void TraceImpact(TankProjectile.Impact impact) => ImpactTraced?.Invoke(this, impact);
 
