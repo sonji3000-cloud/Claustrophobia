@@ -42,10 +42,8 @@ public sealed class CommanderMapView : MonoBehaviour
 	private Camera mapCamera;
 	private NetworkRunner runner;
 	private MissionRunner mission;
+	private TankPingSync crewPings;
 	private LayerMask groundMask;
-	private Vector3? groundPing;
-	private TankTarget targetPing;
-	private uint targetVersion;
 	private Transform tiger;
 	private Image pingImage;
 	private Color groundTint;
@@ -64,7 +62,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		&& !mode.IsUsingSight && mapDevice.CanUse(interaction.Crew);
 
 	internal void Bind(CarentanDrive source, Camera camera, Transform player, LayerMask ground,
-		NetworkRunner session, MissionRunner progress)
+		NetworkRunner session, MissionRunner progress, TankPingSync pings)
 	{
 		Unbind();
 		drive = source;
@@ -72,6 +70,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		runner = session;
 		tiger = player;
 		groundMask = ground;
+		crewPings = pings;
 
 		mission = progress;
 		if (mission != null) mission.ProgressChanged += ApplyProgress;
@@ -89,7 +88,9 @@ public sealed class CommanderMapView : MonoBehaviour
 	internal void Unbind()
 	{
 		Close();
-		ClearPing();
+		crewPings = null;
+		if (ping != null) ping.gameObject.SetActive(false);
+		if (boardPing != null) boardPing.gameObject.SetActive(false);
 		if (mission != null) mission.ProgressChanged -= ApplyProgress;
 		mission = null;
 		drive = null;
@@ -106,20 +107,8 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	internal bool TrySetTargetPing(TankTarget target)
 	{
-		if (!isActiveAndEnabled || !IsEnemy(target)) return false;
-
-		groundPing = null;
-		targetPing = target;
-		targetVersion = target.Version;
-		return true;
-	}
-
-	internal void ClearPing()
-	{
-		groundPing = null;
-		targetPing = null;
-		if (ping != null) ping.gameObject.SetActive(false);
-		if (boardPing != null) boardPing.gameObject.SetActive(false);
+		return isActiveAndEnabled && crewPings != null && IsEnemy(target)
+			&& crewPings.RequestTarget(target.Health.Object.Id);
 	}
 
 	private void Awake()
@@ -186,7 +175,6 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (!TryGetTargetPing(out _)) targetPing = null;
 		if (IsOpen && (!CanOpen || interaction.Active != mapDevice)) Close();
 
 		bool showBoard = CanShowBoard;
@@ -216,10 +204,15 @@ public sealed class CommanderMapView : MonoBehaviour
 				TryPing(mouse.position.ReadValue());
 		}
 
-		bool hasTarget = targetPing != null;
-		Vector3 pingPoint = hasTarget ? targetPing.GroundPoint.position : groundPing.GetValueOrDefault();
-		if (tint != null) tint.color = hasTarget ? highlight : groundTint;
-		if (pingMarker != null) SetMarker(pingMarker, rect, hasTarget || groundPing.HasValue, pingPoint);
+		if (pingMarker != null)
+		{
+			bool hasTarget = TryGetTargetPing(out TankTarget target);
+			bool hasGround = TryGetGroundPing(out Vector3 pingPoint);
+			if (hasTarget) pingPoint = target.GroundPoint.position;
+
+			if (tint != null) tint.color = hasTarget ? highlight : groundTint;
+			SetMarker(pingMarker, rect, hasTarget || hasGround, pingPoint);
+		}
 
 		SetMarker(allyMarker, rect, tiger != null, tiger != null ? tiger.position : default);
 		if (tiger == null) return;
@@ -231,14 +224,14 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	public bool TryGetGroundPing(out Vector3 point)
 	{
-		point = groundPing.GetValueOrDefault();
-		return groundPing.HasValue;
+		point = default;
+		return crewPings != null && crewPings.TryGetGround(out point);
 	}
 
 	public bool TryGetTargetPing(out TankTarget target)
 	{
-		target = IsEnemy(targetPing) && targetPing.Version == targetVersion ? targetPing : null;
-		return target != null;
+		target = null;
+		return crewPings != null && crewPings.TryGetTarget(out target);
 	}
 
 	internal bool TryGetCrewPing(out Vector3 point, out int metres, out bool enemy)
@@ -260,6 +253,8 @@ public sealed class CommanderMapView : MonoBehaviour
 
 	private void TryPing(Vector2 screenPoint)
 	{
+		if (crewPings == null) return;
+
 		RectTransform image = map.rectTransform;
 		Rect rect = image.rect;
 		// The map uses a screen-space overlay canvas.
@@ -276,8 +271,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		float range = mapCamera.farClipPlane - mapCamera.nearClipPlane;
 		if (!world.Raycast(ray.origin, ray.direction, out RaycastHit hit, range, groundMask, QueryTriggerInteraction.Ignore)) return;
 
-		targetPing = null;
-		groundPing = hit.point;
+		crewPings.RequestGround(hit.point);
 	}
 
 	private TankTarget GetGoalTarget()
