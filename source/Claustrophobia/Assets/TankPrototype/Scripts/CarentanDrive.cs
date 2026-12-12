@@ -325,7 +325,8 @@ public sealed class CarentanDrive : MonoBehaviour
 		{
 			commanderMap = sceneLink.Interior.CommanderMap;
 			if (commanderMap != null)
-				commanderMap.Bind(this, minimapCamera, player.transform, groundMask, runner, mission.Runner);
+				commanderMap.Bind(this, minimapCamera, player.transform, groundMask, runner, mission.Runner,
+					player.GetComponent<TankPingSync>());
 
 			missionAnnouncement = sceneLink.Interior.Announcement;
 			if (missionAnnouncement != null && mission.Runner != null)
@@ -449,7 +450,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 		PlaceTrialTiger(player, missionStart);
 		loadedLayout = Layout.Mission;
-		if (commanderMap != null) commanderMap.ClearPing();
+		if (player.TryGetComponent(out TankPingSync pings)) pings.Clear();
 		mission.Begin(missionEntry, missionExit, MissionTarget);
 		MissionError = null;
 	}

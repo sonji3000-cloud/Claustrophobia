@@ -1,0 +1,110 @@
+using Fusion;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(NetworkObject), typeof(TankCrewRegistry))]
+public sealed class TankPingSync : NetworkBehaviour
+{
+	public enum Kind { None, Ground, Target }
+
+	public struct PingState : INetworkStruct
+	{
+		public Kind Type;
+		public Vector3 Point;
+		public NetworkId Target;
+	}
+
+	[SerializeField] private LayerMask groundMask;
+
+	[Networked] private PingState CurrentPing { get; set; }
+
+	private TankCrewRegistry crew;
+	private TankTarget cachedTarget;
+
+	private bool IsSpawned => Object != null && Object.IsValid;
+
+	private void Awake() => crew = GetComponent<TankCrewRegistry>();
+
+	public override void Despawned(NetworkRunner runner, bool hasState) => cachedTarget = null;
+
+	internal bool RequestGround(Vector3 point) => Request(new PingState { Type = Kind.Ground, Point = point });
+
+	internal bool RequestTarget(NetworkId target) => Request(new PingState { Type = Kind.Target, Target = target });
+
+	private bool Request(PingState ping)
+	{
+		if (!IsSpawned || !Runner.IsRunning || !crew.CanCommand(Runner.LocalPlayer)) return false;
+
+		RpcInvokeInfo result = RPC_RequestPing(ping);
+		return result.LocalInvokeResult == RpcLocalInvokeResult.Invoked
+			|| result.SendMessageResult == RpcSendMessageResult.Sent;
+	}
+
+	[Rpc(RpcSources.All, RpcTargets.StateAuthority, HostMode = RpcHostMode.SourceIsHostPlayer)]
+	private RpcInvokeInfo RPC_RequestPing(PingState request, RpcInfo info = default)
+	{
+		if (!IsSpawned || !HasStateAuthority || !crew.CanCommand(info.Source)) return default;
+
+		if (request.Type == Kind.Ground && TryGetGroundPoint(request.Point, out Vector3 point))
+			CurrentPing = new PingState { Type = Kind.Ground, Point = point };
+		else if (request.Type == Kind.Target && ResolveTarget(request.Target) != null)
+			CurrentPing = new PingState { Type = Kind.Target, Target = request.Target };
+
+		return default;
+	}
+
+	private bool TryGetGroundPoint(Vector3 requested, out Vector3 point)
+	{
+		point = default;
+		if (!float.IsFinite(requested.x) || !float.IsFinite(requested.y) || !float.IsFinite(requested.z))
+			return false;
+
+		const float tolerance = .5f;
+		PhysicsScene world = gameObject.scene.GetPhysicsScene();
+		if (!world.Raycast(requested + Vector3.up * tolerance, Vector3.down, out RaycastHit hit,
+			tolerance * 2f, groundMask, QueryTriggerInteraction.Ignore)) return false;
+
+		point = hit.point;
+		return true;
+	}
+
+	internal bool TryGetGround(out Vector3 point)
+	{
+		point = default;
+		if (!IsSpawned || CurrentPing.Type != Kind.Ground) return false;
+
+		point = CurrentPing.Point;
+		return true;
+	}
+
+	internal bool TryGetTarget(out TankTarget target)
+	{
+		target = IsSpawned && CurrentPing.Type == Kind.Target ? ResolveTarget(CurrentPing.Target) : null;
+		return target != null;
+	}
+
+	private TankTarget ResolveTarget(NetworkId id)
+	{
+		if (cachedTarget != null && cachedTarget.CanTarget && cachedTarget.Health.Object != null
+			&& cachedTarget.Health.Object.IsValid && cachedTarget.Health.Object.Id == id) return cachedTarget;
+
+		if (!id.IsValid || !Runner.TryFindObject(id, out NetworkObject obj)
+			|| !obj.TryGetComponent(out TankTarget target) || !target.IsEnemy || !target.CanTarget) return null;
+
+		cachedTarget = target;
+		return target;
+	}
+
+	internal void Clear()
+	{
+		if (IsSpawned && HasStateAuthority) CurrentPing = default;
+	}
+
+	public override void FixedUpdateNetwork()
+	{
+		if (!HasStateAuthority || CurrentPing.Type != Kind.Target) return;
+
+		if (ResolveTarget(CurrentPing.Target) == null) Clear();
+	}
+}
