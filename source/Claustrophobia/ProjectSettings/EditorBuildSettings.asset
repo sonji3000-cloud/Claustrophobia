@@ -29,5 +29,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/TankPrototype/Scenes/TempInterior.unity
     guid: 230041d482959a74ca60f7fb42a01afe
+  - enabled: 1
+    path: Assets/TankPrototype/Scenes/Results.unity
+    guid: e0893f617ec6a2749acb7f3f49dd6cb3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

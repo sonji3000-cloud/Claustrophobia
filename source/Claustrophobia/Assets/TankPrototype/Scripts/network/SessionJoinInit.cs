@@ -17,6 +17,8 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private sealed class RetryHost : MonoBehaviour { }
 
 	private const string DefaultRoomName = "MySession";
+	private static readonly ReliableKey ResultKey = ReliableKey.FromInts(0x52455355, 0, 0, 0);
+	private static readonly byte[] resultMessage = { 1 };
 	private static readonly NetworkObjectGuid CrewPlayerGuid = NetworkObjectGuid.Parse("9375fc0e9b7510b4ab57ee31aeb2f740");
 	private static (string Name, bool JoinOnly, string Region) nextRoom;
 
@@ -28,14 +30,18 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private NetworkRunner runner;
 	private TankCrewRegistry crewRegistry;
+	private MissionRunner mission;
 	private TankSceneLink sceneLink;
 	private readonly Dictionary<PlayerRef, NetworkObject> crewPlayers = new(3);
+	private readonly HashSet<PlayerRef> resultPending = new(3);
 	private bool attached;
 	private bool startSucceeded;
 	private bool sceneLoaded;
 	private bool sceneReady;
 	private bool connectedToHost;
 	private bool joinOnly;
+	private bool missionSucceeded;
+	private bool showingResults;
 	private uint version;
 	private Task stopTask;
 	private CancellationTokenSource startCancel;
@@ -65,7 +71,11 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private void Awake()
 	{
 		runner = GetComponent<NetworkRunner>();
-		if (tankControl != null) crewRegistry = tankControl.GetComponent<TankCrewRegistry>();
+		if (tankControl != null)
+		{
+			crewRegistry = tankControl.GetComponent<TankCrewRegistry>();
+			mission = tankControl.GetComponent<MissionRunner>();
+		}
 		if (sceneManager == null) sceneManager = GetComponent<NetworkSceneManagerDefault>();
 		TankSceneLink link = GetComponent<TankSceneLink>();
 		if (link != null && link.Session == this) sceneLink = link;
@@ -280,21 +290,62 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private void QuitGuest(string reason)
 	{
+		Debug.Log($"[HOST DISCONNECTED] Opening results. Reason={reason}", this);
+		ShowResults(reason);
+	}
+
+	private void OnMissionChanged(MissionProgress progress)
+	{
+		if (progress.Status != MissionStatus.Succeeded || missionSucceeded || CurrentState != State.Running
+			|| runner == null || !runner.IsServer) return;
+
+		missionSucceeded = true;
+		if (runner.SessionInfo.IsValid) runner.SessionInfo.IsOpen = false;
+
+		foreach (PlayerRef player in runner.CommittedPlayers)
+			if (player != runner.LocalPlayer) resultPending.Add(player);
+
+		foreach (PlayerRef player in resultPending)
+			runner.SendReliableDataToPlayer(player, ResultKey, resultMessage);
+
+		TryFinishMission();
+	}
+
+	private void TryFinishMission()
+	{
+		if (missionSucceeded && runner != null && runner.IsServer && resultPending.Count == 0)
+			ShowResults(null);
+	}
+
+	private async void ShowResults(string reason)
+	{
+		if (showingResults || !Application.isPlaying) return;
+		showingResults = true;
+		ResultsScreen.Prepare(missionSucceeded, reason);
+
+		// Finish notifying mission listeners before unbinding views and shutting down Fusion.
+		await Task.Yield();
 		EndSession(reason);
-		Debug.Log($"[HOST DISCONNECTED] Closing the guest game. Reason={reason}", this);
-		Application.Quit();
+		await StopSession();
+		if (!Application.isPlaying) return;
+
+		Detach();
+		if (runner != null) Destroy(runner.gameObject);
+		SceneManager.LoadSceneAsync(ResultsScreen.ScenePath, LoadSceneMode.Single);
 	}
 
 	private void Attach()
 	{
 		if (attached || runner == null) return;
 		runner.AddCallbacks(this);
+		if (mission != null) mission.ProgressChanged += OnMissionChanged;
 		attached = true;
 	}
 
 	private void Detach()
 	{
 		if (attached && runner != null) runner.RemoveCallbacks(this);
+		if (attached && mission != null) mission.ProgressChanged -= OnMissionChanged;
 		attached = false;
 	}
 
@@ -358,6 +409,8 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 			if (crewRegistry != null) crewRegistry.Unregister(player);
 			if (crewPlayers.Remove(player, out NetworkObject avatar) && avatar != null && avatar.IsValid && avatar.HasStateAuthority)
 				source.Despawn(avatar);
+			resultPending.Remove(player);
+			TryFinishMission();
 		}
 		Debug.Log($"Player {player} left the session.");
 	}
@@ -382,5 +435,20 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	public void OnObjectEnterAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }
 	public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ArraySegment<byte> data) { }
 	public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
-	public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }
+	public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data)
+	{
+		if (source != runner || !key.Equals(ResultKey) || data.Length != 1 || data[0] != resultMessage[0]
+			|| CurrentState != State.Running) return;
+
+		if (source.IsServer)
+		{
+			if (!missionSucceeded || !resultPending.Remove(player)) return;
+			TryFinishMission();
+		}
+		else
+		{
+			missionSucceeded = true;
+			source.SendReliableDataToServer(ResultKey, resultMessage);
+		}
+	}
 }
