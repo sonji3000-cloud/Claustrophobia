@@ -1,6 +1,11 @@
-# Claustrophobia 졸업작품 제안서 요약
+# Panzer Elite 졸업작품 제안서 요약
 
 **세 사람이 한 대의 티거 전차에 탑승해, 각자 다른 시야와 장비로 카랑탕 임무를 완수하는 1인칭 온라인 협동 게임.**
+
+- **게임 제목** — Panzer Elite
+- **개발 프로젝트명** — Claustrophobia
+- **Canva 프리셋** — [Beige Green and Black Modern Startup Pitch Deck Presentation](https://www.canva.com/templates/EAG5mFqvRn8-beige-green-and-black-modern-startup-pitch-deck-presentation/)
+- **발표 구성** — 목차 없이 14장. 표지 1장, 개인별 준비 현황 1장, 필요성 3장, 접근방법 4장, 이득·경쟁 2장, 부록 3장.
 
 ## 개인별 준비 현황
 
