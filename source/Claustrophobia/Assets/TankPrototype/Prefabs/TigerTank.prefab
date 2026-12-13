@@ -1401,8 +1401,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1708977824027503720}
-  - component: {fileID: 412076416822616770}
-  - component: {fileID: 8541426985932083843}
   - component: {fileID: 7029522851195047435}
   m_Layer: 0
   m_Name: tiger-turret
@@ -1427,7 +1425,41 @@ Transform:
   - {fileID: 55431055342726465}
   - {fileID: 2479745334891604800}
   - {fileID: 1676405879883201506}
+  - {fileID: 6123032392180027312}
   m_Father: {fileID: 6090320426668003946}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6123032392180027311
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6123032392180027312}
+  - component: {fileID: 412076416822616770}
+  - component: {fileID: 8541426985932083843}
+  m_Layer: 0
+  m_Name: Turret Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6123032392180027312
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6123032392180027311}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1708977824027503720}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &412076416822616770
 MeshFilter:
@@ -1435,7 +1467,7 @@ MeshFilter:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2881200027362961170}
+  m_GameObject: {fileID: 6123032392180027311}
   m_Mesh: {fileID: 4300054, guid: f188ad09f663d41daa71ab42a2060a17, type: 3}
 --- !u!23 &8541426985932083843
 MeshRenderer:
@@ -1443,7 +1475,7 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2881200027362961170}
+  m_GameObject: {fileID: 6123032392180027311}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -1973,8 +2005,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4126469546272826245}
-  - component: {fileID: 1275405130412332591}
-  - component: {fileID: 8538161252150387242}
   - component: {fileID: 9072413746429198529}
   m_Layer: 0
   m_Name: tiger-gun
@@ -1997,7 +2027,41 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5786997526973794263}
+  - {fileID: 6123032392180027316}
   m_Father: {fileID: 55431055342726465}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6123032392180027315
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6123032392180027316}
+  - component: {fileID: 1275405130412332591}
+  - component: {fileID: 8538161252150387242}
+  m_Layer: 0
+  m_Name: Barrel Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6123032392180027316
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6123032392180027315}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4126469546272826245}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1275405130412332591
 MeshFilter:
@@ -2005,7 +2069,7 @@ MeshFilter:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4231762611895078578}
+  m_GameObject: {fileID: 6123032392180027315}
   m_Mesh: {fileID: 4300000, guid: 375211bf4f6e4f6459e3ac7ae14bf320, type: 2}
 --- !u!23 &8538161252150387242
 MeshRenderer:
@@ -2013,7 +2077,7 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4231762611895078578}
+  m_GameObject: {fileID: 6123032392180027315}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -3325,8 +3389,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4455784458238815608}
-  - component: {fileID: 873124384988399891}
-  - component: {fileID: 553719340128105838}
   - component: {fileID: 4528128819329703027}
   m_Layer: 0
   m_Name: Gun Mantlet
@@ -3347,8 +3409,42 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6123032392180027314}
   m_Father: {fileID: 55431055342726465}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6123032392180027313
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6123032392180027314}
+  - component: {fileID: 873124384988399891}
+  - component: {fileID: 553719340128105838}
+  m_Layer: 0
+  m_Name: Mantlet Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6123032392180027314
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6123032392180027313}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4455784458238815608}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &873124384988399891
 MeshFilter:
@@ -3356,7 +3452,7 @@ MeshFilter:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6725709037238061827}
+  m_GameObject: {fileID: 6123032392180027313}
   m_Mesh: {fileID: 4300000, guid: b129a223512cbf040900fc7f7b45b14c, type: 2}
 --- !u!23 &553719340128105838
 MeshRenderer:
@@ -3364,7 +3460,7 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6725709037238061827}
+  m_GameObject: {fileID: 6123032392180027313}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1

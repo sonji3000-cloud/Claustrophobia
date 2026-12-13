@@ -1,14 +1,16 @@
 using Fusion;
 using UnityEngine;
 
-// Keep the monitor independent of the simulation transforms. Run after the
-// remote hull correction (0) and before MonitorPing projects the view (30).
+// After the remote hull correction (0), before the marker (20) and MonitorPing (30).
 [DefaultExecutionOrder(10)]
 [DisallowMultipleComponent]
 public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 {
 	[SerializeField] private TankAim aim;
 	[SerializeField] private Camera feed;
+	[SerializeField] private Transform turretModel;
+	[SerializeField] private Transform mantletModel;
+	[SerializeField] private Transform barrelModel;
 
 	private struct Hull
 	{
@@ -19,8 +21,10 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 
 	private struct View : INetworkStruct
 	{
+		// World pose of the turret, with pitch relative to its hinge.
 		public Vector3 Position;
 		public Quaternion Rotation;
+		public float Pitch;
 	}
 
 	[Networked] private View Snapshot { get; set; }
@@ -35,8 +39,9 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 	private bool anchored;
 
 	private Rigidbody body;
-	private Transform view;
+	private Transform view, yawPivot;
 	private Pose mount, hinge, rest;
+	private int displayFrame = -1;
 	private PropertyReader<View> reader;
 	private bool spawned;
 
@@ -45,11 +50,11 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 		body = GetComponent<Rigidbody>();
 		view = feed.transform;
 		Transform pitch = view.parent;
-		Transform yaw = pitch.parent;
+		yawPivot = pitch.parent;
 
 		// Cache the authored offsets before any network pose is applied.
-		mount = new Pose(transform.InverseTransformPoint(yaw.position),
-			Quaternion.Inverse(transform.rotation) * yaw.rotation);
+		mount = new Pose(transform.InverseTransformPoint(yawPivot.position),
+			Quaternion.Inverse(transform.rotation) * yawPivot.rotation);
 		hinge = new Pose(pitch.localPosition, pitch.localRotation);
 		rest = new Pose(view.localPosition, view.localRotation);
 	}
@@ -74,8 +79,9 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 	{
 		return new View
 		{
-			Position = view.parent.TransformPoint(rest.position),
-			Rotation = view.parent.rotation * rest.rotation
+			Position = yawPivot.position,
+			Rotation = yawPivot.rotation,
+			Pitch = aim.CurrentPitch
 		};
 	}
 
@@ -83,7 +89,16 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 	{
 		anchored = false;
 		count = ticks = 0;
+		ResetModels();
+	}
+
+	private void ResetModels()
+	{
+		displayFrame = -1;
 		if (view != null) view.SetLocalPositionAndRotation(rest.position, rest.rotation);
+		if (turretModel != null) turretModel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+		if (mantletModel != null) mantletModel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+		if (barrelModel != null) barrelModel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 	}
 
 	// Read completed steps outside FixedUpdate. MoveRotation can already change
@@ -139,7 +154,9 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 
 				Vector3 pos = Vector3.Lerp(from.Position, to.Position, t);
 				Quaternion rot = Quaternion.Slerp(from.Rotation, to.Rotation, t);
-				pose = ComposeView(pos, rot, yaw, pitch);
+				pose.Position = pos + rot * mount.position;
+				pose.Rotation = rot * mount.rotation * Quaternion.AngleAxis(yaw, Vector3.up);
+				pose.Pitch = pitch;
 				return true;
 			}
 
@@ -148,14 +165,36 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 		return false;
 	}
 
-	private View ComposeView(Vector3 pos, Quaternion rot, float yaw, float pitch)
+	private void ApplyView(View pose)
 	{
-		pos += rot * mount.position;
-		rot *= mount.rotation * Quaternion.AngleAxis(yaw, Vector3.up);
-		pos += rot * hinge.position;
-		rot *= hinge.rotation * Quaternion.AngleAxis(-pitch, Vector3.right);
+		turretModel.SetPositionAndRotation(pose.Position, pose.Rotation);
 
-		return new View { Position = pos + rot * rest.position, Rotation = rot * rest.rotation };
+		Vector3 pos = pose.Position + pose.Rotation * hinge.position;
+		Quaternion rot = pose.Rotation * hinge.rotation * Quaternion.AngleAxis(-pose.Pitch, Vector3.right);
+		view.SetPositionAndRotation(pos + rot * rest.position, rot * rest.rotation);
+
+		// Only the renderer children move. Keep the animated parents and colliders
+		// in simulation space, including the original local recoil animation.
+		PlaceModel(mantletModel, pos, rot);
+		PlaceModel(barrelModel, pos, rot);
+		displayFrame = Time.frameCount;
+	}
+
+	private static void PlaceModel(Transform model, Vector3 pos, Quaternion rot)
+	{
+		Transform source = model.parent;
+		model.SetPositionAndRotation(pos + rot * source.localPosition, rot * source.localRotation);
+	}
+
+	internal bool TryGetDisplayPose(Transform point, out Pose pose)
+	{
+		pose = default;
+		if (displayFrame != Time.frameCount || point == null || point.parent != barrelModel.parent)
+			return false;
+
+		pose.position = barrelModel.TransformPoint(point.localPosition);
+		pose.rotation = barrelModel.rotation * point.localRotation;
+		return true;
 	}
 
 	private static bool IsCut(Vector3 a, Vector3 b, Quaternion from, Quaternion to)
@@ -179,7 +218,7 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 			RecordHull(Time.fixedTimeAsDouble);
 			if (!TrySample(now, tickTime, out pose))
 			{
-				view.SetLocalPositionAndRotation(rest.position, rest.rotation);
+				ResetModels();
 				return;
 			}
 		}
@@ -187,7 +226,7 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 		{
 			if (!TryGetSnapshotsBuffers(out var from, out var to, out float alpha))
 			{
-				view.SetLocalPositionAndRotation(rest.position, rest.rotation);
+				ResetModels();
 				return;
 			}
 
@@ -195,8 +234,9 @@ public sealed class TankViewSync : NetworkBehaviour, IAfterTick
 			if (IsCut(a.Position, b.Position, a.Rotation, b.Rotation)) alpha = 1f;
 			pose.Position = Vector3.Lerp(a.Position, b.Position, alpha);
 			pose.Rotation = Quaternion.Slerp(a.Rotation, b.Rotation, alpha);
+			pose.Pitch = Mathf.Lerp(a.Pitch, b.Pitch, alpha);
 		}
 
-		view.SetPositionAndRotation(pose.Position, pose.Rotation);
+		ApplyView(pose);
 	}
 }

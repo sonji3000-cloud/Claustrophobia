@@ -2631,6 +2631,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TankViewSync
   aim: {fileID: 1304813834}
   feed: {fileID: 1304813833}
+  turretModel: {fileID: 1304813878}
+  mantletModel: {fileID: 1304813879}
+  barrelModel: {fileID: 1304813880}
+--- !u!4 &1304813878 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6123032392180027312, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
+  m_PrefabInstance: {fileID: 1304813830}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1304813879 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6123032392180027314, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
+  m_PrefabInstance: {fileID: 1304813830}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1304813880 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6123032392180027316, guid: 61592077183ef7c4988bd6d370a34139, type: 3}
+  m_PrefabInstance: {fileID: 1304813830}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1304813847
 MonoBehaviour:
   m_ObjectHideFlags: 0

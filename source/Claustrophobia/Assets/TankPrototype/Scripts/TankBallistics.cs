@@ -70,6 +70,7 @@ public struct TankImpactComparison
     public bool Comparable, SameCollider, Passed;
 }
 
+[DefaultExecutionOrder(20)]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TankGun))]
 public sealed class TankBallistics : MonoBehaviour
@@ -88,6 +89,7 @@ public sealed class TankBallistics : MonoBehaviour
     [SerializeField] private LineRenderer ring;
 
     private TankGun gun;
+	private TankViewSync view;
     private float nextRefresh;
     private readonly RaycastHit[] hits = new RaycastHit[64];
     private readonly Collider[] overlaps = new Collider[64];
@@ -103,7 +105,13 @@ public sealed class TankBallistics : MonoBehaviour
     private static readonly ProfilerMarker predictMarker = new ProfilerMarker("TankBallistics.Predict");
     private static readonly ProfilerMarker refreshMarker = new ProfilerMarker("TankBallistics.Refresh");
 
-    private void Awake() { gun = GetComponent<TankGun>(); HideMarker(); }
+	private void Awake()
+	{
+		gun = GetComponent<TankGun>();
+		view = GetComponent<TankViewSync>();
+		HideMarker();
+	}
+
     private void OnDisable() { Current = new TankPrediction { State = TankPredictionState.Disabled, Reason = "Prediction disabled" }; HideMarker(); }
     private void OnDestroy() { HideMarker(); }
     private void LateUpdate()
@@ -112,12 +120,21 @@ public sealed class TankBallistics : MonoBehaviour
 
         if (!autoRefresh) return;
         if (!PredictionEnabled) { Current = new TankPrediction { State = TankPredictionState.Disabled, Reason = "Prediction disabled" }; HideMarker(); return; }
+		if (view != null && ShowMarker && marker != null && !gun.ShouldHideImpactMarker
+			&& view.TryGetDisplayPose(gun.Muzzle, out Pose pose))
+		{
+			Refresh(pose);
+			return;
+		}
+
         if (Time.time < nextRefresh) return;
         // Do not replay missed refreshes after a long frame.
         nextRefresh = Time.time + Mathf.Max(.001f, UpdateInterval);
         Refresh();
     }
-    public void Refresh()
+	public void Refresh() => Refresh(null);
+
+	private void Refresh(Pose? display)
     {
         using (refreshMarker.Auto())
         {
@@ -126,6 +143,18 @@ public sealed class TankBallistics : MonoBehaviour
             { Current = new TankPrediction { State = TankPredictionState.Disabled, Reason = "Prediction disabled" }; HideMarker(); return; }
             if (!gun.TryGetShotConditions(out TankShotConditions conditions, out string reason))
             { Current = new TankPrediction { State = TankPredictionState.Invalid, Reason = reason }; HideMarker(); return; }
+			// The monitor uses a copy. Simulation and explicit Refresh() still use
+			// the original transform, independent of the latest rendered frame.
+			if (display.HasValue)
+			{
+				Pose pose = display.Value;
+				Quaternion delta = pose.rotation * Quaternion.Inverse(conditions.Rotation);
+				conditions.Center = pose.position + delta * (conditions.Center - conditions.Position);
+				conditions.Position = pose.position;
+				conditions.Rotation = pose.rotation;
+				conditions.Velocity = delta * conditions.Velocity;
+			}
+
             CurrentConditions = conditions;
             Current = Predict(conditions, gun.OwnerColliders);
             UpdateMarker();
