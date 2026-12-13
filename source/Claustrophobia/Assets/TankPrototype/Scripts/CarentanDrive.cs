@@ -164,6 +164,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	private NetworkTransform playerMotion;
 	private Rigidbody playerBody;
 	private CarentanMission mission;
+	private TankGun playerGun;
 	private CommanderMapView commanderMap;
 	private MissionAnnouncement missionAnnouncement;
 	private readonly HashSet<Rigidbody> registeredTanks = new();
@@ -297,6 +298,11 @@ public sealed class CarentanDrive : MonoBehaviour
 #endif
 	}
 
+	private void Start()
+	{
+		if (IsMission) GameRecord.Current.SetMissions(missionEntryText, missionTargetText, missionReturnText);
+	}
+
 	private void OnEnable()
 	{
 		if (sceneLink == null) return;
@@ -323,6 +329,9 @@ public sealed class CarentanDrive : MonoBehaviour
 		TankControl player = sceneLink.Session.tankControl;
 		if (IsMission && player != null && player.TryGetComponent(out mission))
 		{
+			if (runner != null && runner.IsServer && playerGun == null && player.TryGetComponent(out playerGun))
+				playerGun.ImpactTraced += OnPlayerImpact;
+
 			commanderMap = sceneLink.Interior.CommanderMap;
 			if (commanderMap != null)
 				commanderMap.Bind(this, minimapCamera, player.transform, groundMask, runner, mission.Runner,
@@ -1094,8 +1103,18 @@ public sealed class CarentanDrive : MonoBehaviour
 		}
 	}
 
+	private void OnPlayerImpact(TankGun gun, TankProjectile.Impact impact)
+	{
+		if (impact.DamageOutcome != TankHealth.DamageOutcome.Applied || impact.Before <= 0f || impact.After > 0f
+			|| impact.Health == null || !impact.Health.CompareTag(TankTarget.EnemyTag)) return;
+
+		mission.Runner.RecordKill();
+	}
+
 	private void UnbindMissionViews()
 	{
+		if (playerGun != null) playerGun.ImpactTraced -= OnPlayerImpact;
+		playerGun = null;
 		if (commanderMap != null) commanderMap.Unbind();
 		commanderMap = null;
 		if (missionAnnouncement != null) missionAnnouncement.Unbind();

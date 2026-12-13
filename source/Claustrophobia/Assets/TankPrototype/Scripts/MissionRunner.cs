@@ -9,6 +9,13 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 	[Networked, OnChangedRender(nameof(OnProgressChanged))]
 	private MissionProgress NetworkProgress { get; set; }
 
+	[Networked, OnChangedRender(nameof(CacheRecord))]
+	private int PlaySeconds { get; set; }
+
+	[Networked, OnChangedRender(nameof(CacheRecord))]
+	private int DestroyedTanks { get; set; }
+
+	private double startedAt;
 	private MissionRule rule;
 	private int[] conditions = Array.Empty<int>();
 
@@ -21,7 +28,7 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 	public override void Spawned()
 	{
 		IsSpawned = true;
-		ProgressChanged?.Invoke(NetworkProgress);
+		OnProgressChanged();
 	}
 
 	public override void Despawned(NetworkRunner runner, bool hasState)
@@ -36,13 +43,23 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 		if (!CanWrite || NetworkProgress.Status != MissionStatus.Preparing) return false;
 
 		rule = next;
+		startedAt = Runner.SimulationTime;
 		Apply(rule.Begin());
 		return true;
+	}
+
+	internal void RecordKill()
+	{
+		if (CanWrite && NetworkProgress.Status == MissionStatus.Active) DestroyedTanks++;
 	}
 
 	void IAfterTick.AfterTick()
 	{
 		if (!CanWrite || !Runner.IsForward || conditions.Length == 0) return;
+
+		// Only the host advances the clock, even while clients wait for a timeout.
+		int seconds = (int)(Runner.SimulationTime - startedAt);
+		if (PlaySeconds != seconds) PlaySeconds = seconds;
 
 		MissionProgress current = NetworkProgress;
 		rule.Sample();
@@ -65,7 +82,13 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 		NetworkProgress = progress;
 	}
 
-	private void OnProgressChanged() => ProgressChanged?.Invoke(NetworkProgress);
+	private void CacheRecord() => GameRecord.Current.Capture(PlaySeconds, NetworkProgress, DestroyedTanks);
+
+	private void OnProgressChanged()
+	{
+		CacheRecord();
+		ProgressChanged?.Invoke(NetworkProgress);
+	}
 
 #if UNITY_EDITOR
 	internal bool SetTrialProgress(MissionRule source, MissionProgress progress)

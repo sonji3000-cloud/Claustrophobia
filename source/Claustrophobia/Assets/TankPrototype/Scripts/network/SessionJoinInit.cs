@@ -18,7 +18,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private const string DefaultRoomName = "MySession";
 	private static readonly ReliableKey ResultKey = ReliableKey.FromInts(0x52455355, 0, 0, 0);
-	private static readonly byte[] resultMessage = { 1 };
+	private static readonly byte[] resultAck = { 1 };
 	private static readonly NetworkObjectGuid CrewPlayerGuid = NetworkObjectGuid.Parse("9375fc0e9b7510b4ab57ee31aeb2f740");
 	private static (string Name, bool JoinOnly, string Region) nextRoom;
 
@@ -40,7 +40,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	private bool sceneReady;
 	private bool connectedToHost;
 	private bool joinOnly;
-	private bool missionSucceeded;
+	private bool resultSent;
 	private bool showingResults;
 	private uint version;
 	private Task stopTask;
@@ -70,6 +70,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private void Awake()
 	{
+		GameRecord.Reset();
 		runner = GetComponent<NetworkRunner>();
 		if (tankControl != null)
 		{
@@ -296,24 +297,25 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 
 	private void OnMissionChanged(MissionProgress progress)
 	{
-		if (progress.Status != MissionStatus.Succeeded || missionSucceeded || CurrentState != State.Running
+		if (progress.Status != MissionStatus.Succeeded || resultSent || CurrentState != State.Running
 			|| runner == null || !runner.IsServer) return;
 
-		missionSucceeded = true;
+		resultSent = true;
 		if (runner.SessionInfo.IsValid) runner.SessionInfo.IsOpen = false;
 
 		foreach (PlayerRef player in runner.CommittedPlayers)
 			if (player != runner.LocalPlayer) resultPending.Add(player);
 
+		byte[] result = GameRecord.Current.WriteResult();
 		foreach (PlayerRef player in resultPending)
-			runner.SendReliableDataToPlayer(player, ResultKey, resultMessage);
+			runner.SendReliableDataToPlayer(player, ResultKey, result);
 
 		TryFinishMission();
 	}
 
 	private void TryFinishMission()
 	{
-		if (missionSucceeded && runner != null && runner.IsServer && resultPending.Count == 0)
+		if (resultSent && runner != null && runner.IsServer && resultPending.Count == 0)
 			ShowResults(null);
 	}
 
@@ -321,7 +323,7 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	{
 		if (showingResults || !Application.isPlaying) return;
 		showingResults = true;
-		ResultsScreen.Prepare(missionSucceeded, reason);
+		ResultsScreen.Prepare(GameRecord.Current.Succeeded, reason);
 
 		// Finish notifying mission listeners before unbinding views and shutting down Fusion.
 		await Task.Yield();
@@ -437,18 +439,17 @@ public class SessionJoinInit : MonoBehaviour, INetworkRunnerCallbacks
 	public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
 	public void OnReliableDataReceived(NetworkRunner source, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data)
 	{
-		if (source != runner || !key.Equals(ResultKey) || data.Length != 1 || data[0] != resultMessage[0]
-			|| CurrentState != State.Running) return;
+		if (source != runner || !key.Equals(ResultKey)
+			|| (CurrentState != State.Running && CurrentState != State.Starting)) return;
 
 		if (source.IsServer)
 		{
-			if (!missionSucceeded || !resultPending.Remove(player)) return;
+			if (!resultSent || !data.SequenceEqual(resultAck) || !resultPending.Remove(player)) return;
 			TryFinishMission();
 		}
-		else
+		else if (GameRecord.Current.TryReadResult(data))
 		{
-			missionSucceeded = true;
-			source.SendReliableDataToServer(ResultKey, resultMessage);
+			source.SendReliableDataToServer(ResultKey, resultAck);
 		}
 	}
 }
