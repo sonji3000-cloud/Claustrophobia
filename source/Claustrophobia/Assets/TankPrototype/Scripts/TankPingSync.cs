@@ -32,6 +32,8 @@ public sealed class TankPingSync : NetworkBehaviour
 
 	internal bool RequestTarget(NetworkId target) => Request(new PingState { Type = Kind.Target, Target = target });
 
+	internal bool RequestClear() => Request(new PingState { Type = Kind.None });
+
 	private bool Request(PingState ping)
 	{
 		if (!IsSpawned || !Runner.IsRunning || !crew.CanCommand(Runner.LocalPlayer)) return false;
@@ -46,7 +48,9 @@ public sealed class TankPingSync : NetworkBehaviour
 	{
 		if (!IsSpawned || !HasStateAuthority || !crew.CanCommand(info.Source)) return default;
 
-		if (request.Type == Kind.Ground && TryGetGroundPoint(request.Point, out Vector3 point))
+		if (request.Type == Kind.None)
+			Clear();
+		else if (request.Type == Kind.Ground && TryGetGroundPoint(request.Point, out Vector3 point))
 			CurrentPing = new PingState { Type = Kind.Ground, Point = point };
 		else if (request.Type == Kind.Target && ResolveTarget(request.Target) != null)
 			CurrentPing = new PingState { Type = Kind.Target, Target = request.Target };

@@ -2324,7 +2324,7 @@ GameObject:
   - component: {fileID: 875117177403142833}
   - component: {fileID: 8723197520153961626}
   m_Layer: 0
-  m_Name: Close shortcut
+  m_Name: Map shortcuts
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2345,7 +2345,7 @@ RectTransform:
   m_Father: {fileID: 6201721446354734976}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.69, y: 0.072}
-  m_AnchorMax: {x: 0.954, y: 0.132}
+  m_AnchorMax: {x: 0.954, y: 0.222}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -2389,8 +2389,8 @@ MonoBehaviour:
     m_RichText: 1
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
-    m_LineSpacing: 1
-  m_Text: Space / Esc    CLOSE
+    m_LineSpacing: 1.3
+  m_Text: "LMB    PING\nRMB    CLEAR PING\nSpace / Esc    CLOSE"
 --- !u!1 &7371332288686579308
 GameObject:
   m_ObjectHideFlags: 0

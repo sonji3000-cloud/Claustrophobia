@@ -97,7 +97,7 @@ public sealed class CommanderMapView : MonoBehaviour
 		mapCamera = null;
 		runner = null;
 		tiger = null;
-		map.texture = null;
+		if (map != null) map.texture = null;
 		if (board != null)
 		{
 			board.gameObject.SetActive(false);
@@ -197,12 +197,7 @@ public sealed class CommanderMapView : MonoBehaviour
 			point = drive.MissionTarget.transform.position;
 		SetMarker(goalMarker, rect, hasGoal, point);
 
-		if (IsOpen)
-		{
-			Mouse mouse = Mouse.current;
-			if (Application.isFocused && mouse != null && mouse.leftButton.wasPressedThisFrame)
-				TryPing(mouse.position.ReadValue());
-		}
+		if (IsOpen) ReadPing();
 
 		if (pingMarker != null)
 		{
@@ -251,15 +246,26 @@ public sealed class CommanderMapView : MonoBehaviour
 		return true;
 	}
 
-	private void TryPing(Vector2 screenPoint)
+	private void ReadPing()
 	{
-		if (crewPings == null) return;
+		Mouse mouse = Mouse.current;
+		if (!Application.isFocused || mouse == null || crewPings == null) return;
 
+		bool clear = mouse.rightButton.wasPressedThisFrame;
+		if (!clear && !mouse.leftButton.wasPressedThisFrame) return;
+
+		Vector2 screenPoint = mouse.position.ReadValue();
 		RectTransform image = map.rectTransform;
 		Rect rect = image.rect;
 		// The map uses a screen-space overlay canvas.
 		if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(image, screenPoint, null, out Vector2 local)
 			|| !rect.Contains(local)) return;
+
+		if (clear)
+		{
+			crewPings.RequestClear();
+			return;
+		}
 
 		TankTarget target = goal.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(goal, screenPoint)
 			? GetGoalTarget() : FindEnemy(local, rect);
