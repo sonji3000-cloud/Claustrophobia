@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 
@@ -16,8 +17,8 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 	private int DestroyedTanks { get; set; }
 
 	private double startedAt;
-	private MissionRule rule;
-	private int[] conditions = Array.Empty<int>();
+	private Dictionary<int, Mission[]> stages;
+	private Mission[] active = Array.Empty<Mission>();
 
 	public bool IsSpawned { get; private set; }
 	public MissionProgress Progress => IsSpawned ? NetworkProgress : default;
@@ -34,17 +35,17 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 	public override void Despawned(NetworkRunner runner, bool hasState)
 	{
 		IsSpawned = false;
-		rule = null;
-		conditions = Array.Empty<int>();
+		stages = null;
+		active = Array.Empty<Mission>();
 	}
 
-	internal bool Begin(MissionRule next)
+	internal bool Begin(int firstStep, Dictionary<int, Mission[]> missions)
 	{
 		if (!CanWrite || NetworkProgress.Status != MissionStatus.Preparing) return false;
 
-		rule = next;
+		stages = missions;
 		startedAt = Runner.SimulationTime;
-		Apply(rule.Begin());
+		Apply(new MissionProgress(MissionStatus.Active, firstStep));
 		return true;
 	}
 
@@ -55,30 +56,29 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 
 	void IAfterTick.AfterTick()
 	{
-		if (!CanWrite || !Runner.IsForward || conditions.Length == 0) return;
+		if (!CanWrite || !Runner.IsForward || active.Length == 0) return;
 
 		// Only the host advances the clock, even while clients wait for a timeout.
 		int seconds = (int)(Runner.SimulationTime - startedAt);
 		if (PlaySeconds != seconds) PlaySeconds = seconds;
 
 		MissionProgress current = NetworkProgress;
-		rule.Sample();
-
-		foreach (int condition in conditions)
+		foreach (Mission mission in active)
 		{
-			MissionProgress next = rule.Check(condition, current);
-			if (next.Status == current.Status && next.Step == current.Step
-				&& next.Completed == current.Completed) continue;
+			if (!mission.IsCompleted()) continue;
 
-			Apply(next);
+			MissionStatus status = mission.Outcome;
+			int step = status == MissionStatus.Active ? mission.NextStep : current.Step;
+			Apply(new MissionProgress(status, step, current.Completed | mission.Objective));
 			break;
 		}
 	}
 
 	private void Apply(MissionProgress progress)
 	{
-		conditions = progress.Status == MissionStatus.Active
-			? rule.GetConditions(progress.Step) : Array.Empty<int>();
+		active = progress.Status == MissionStatus.Active ? stages[progress.Step] : Array.Empty<Mission>();
+		foreach (Mission mission in active) mission.OnEnter();
+
 		NetworkProgress = progress;
 	}
 
@@ -91,9 +91,9 @@ public sealed class MissionRunner : NetworkBehaviour, IAfterTick
 	}
 
 #if UNITY_EDITOR
-	internal bool SetTrialProgress(MissionRule source, MissionProgress progress)
+	internal bool SetTrialProgress(MissionProgress progress)
 	{
-		if (!CanWrite || rule != source || NetworkProgress.Status != MissionStatus.Active) return false;
+		if (!CanWrite || NetworkProgress.Status != MissionStatus.Active) return false;
 
 		Apply(progress);
 		return true;
