@@ -18,6 +18,8 @@ public sealed class StreetProp : MonoBehaviour
 
 	private Rigidbody body;
 	private StreetPropLifetime lifetime;
+	private StreetPropSync sync;
+	private int slot;
 	private Rigidbody pushingTank;
 	private double lastPush = double.NegativeInfinity;
 	private float pushedFor;
@@ -29,15 +31,38 @@ public sealed class StreetProp : MonoBehaviour
 		TryGetComponent(out lifetime);
 	}
 
-	private void OnCollisionEnter(Collision collision) => CheckImpact(collision);
-	private void OnCollisionStay(Collision collision) => CheckImpact(collision);
-
-	private void CheckImpact(Collision collision)
+	internal void Bind(StreetPropSync owner, int index)
 	{
-		if (changed || collision.contactCount == 0) return;
+		sync = owner;
+		slot = index;
+	}
+
+	internal Rigidbody Body => body;
+	internal bool IsCrate => response == Response.Splinter;
+	internal bool Changed => changed;
+
+	internal void MakeProxy()
+	{
+		body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+		body.interpolation = RigidbodyInterpolation.None;
+		body.isKinematic = true;
+	}
+
+	private void OnCollisionEnter(Collision collision) => CheckImpact(collision, true);
+	private void OnCollisionStay(Collision collision) => CheckImpact(collision, false);
+
+	private void CheckImpact(Collision collision, bool entered)
+	{
+		if (changed || (sync != null && !sync.IsHost)) return;
 
 		Rigidbody tank = collision.rigidbody;
 		if (tank == null || tank.isKinematic || !tank.TryGetComponent(out TankMotor motor)) return;
+
+		// A gentle touch can start the timer before the tank pushes the prop over.
+		if (entered && lifetime != null && lifetime.StartTimer(motor))
+			sync?.Report(slot, Vector3.zero);
+
+		if (collision.contactCount == 0) return;
 
 		ContactPoint contact = collision.GetContact(0);
 		Vector3 toward = Vector3.ProjectOnPlane(contact.point - tank.worldCenterOfMass, Vector3.up);
@@ -48,11 +73,27 @@ public sealed class StreetProp : MonoBehaviour
 		float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, dir));
 		if (speed < impactSpeed && (!body.isKinematic || !IsPushed(tank, motor, dir))) return;
 
+		float launchSpeed = Mathf.Clamp(speed, 1.15f, 3f);
+		sync?.Report(slot, dir * launchSpeed);
+		ApplyImpact(dir, launchSpeed, true);
+	}
+
+	internal void ShowImpact(Vector2 launch, float elapsed, bool initial)
+	{
+		if (lifetime != null && !lifetime.RestoreTimer(elapsed)) return;
+		if (launch == Vector2.zero) return;
+
+		Vector3 velocity = new Vector3(launch.x, 0f, launch.y);
+		ApplyImpact(velocity.normalized, velocity.magnitude, !initial);
+	}
+
+	private void ApplyImpact(Vector3 dir, float speed, bool scatter)
+	{
 		changed = true;
 		switch (response)
 		{
 			case Response.Splinter:
-				Splinter(dir);
+				Splinter(dir, scatter);
 				break;
 			case Response.Dent:
 				mesh.sharedMesh = damagedMesh;
@@ -64,7 +105,7 @@ public sealed class StreetProp : MonoBehaviour
 				SwapCollider();
 				body.isKinematic = false;
 				body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-				body.linearVelocity = dir * Mathf.Clamp(speed, 1.15f, 3f);
+				body.linearVelocity = dir * speed;
 				body.angularVelocity = Vector3.Cross(Vector3.up, dir) * 1.7f;
 				break;
 		}
@@ -96,7 +137,7 @@ public sealed class StreetProp : MonoBehaviour
 		if (releasedCollider != null) releasedCollider.enabled = true;
 	}
 
-	private void Splinter(Vector3 dir)
+	private void Splinter(Vector3 dir, bool showPieces)
 	{
 		Vector3 velocity = body.linearVelocity;
 		Vector3 center = body.worldCenterOfMass;
@@ -104,6 +145,7 @@ public sealed class StreetProp : MonoBehaviour
 		SwapCollider();
 		body.detectCollisions = false;
 		body.isKinematic = true;
+		if (!showPieces) return;
 
 		Transform parent = transform.parent;
 		foreach (Rigidbody fragment in fragments)

@@ -11,17 +11,31 @@ public sealed class StreetPropLifetime : MonoBehaviour
 	private bool hit;
 	private bool passThrough;
 
-	private void OnCollisionEnter(Collision collision)
+	internal bool StartTimer(TankMotor motor)
 	{
-		if (hit || !isActiveAndEnabled || drive == null) return;
+		if (hit || !isActiveAndEnabled || drive == null) return false;
 
-		var tank = collision.rigidbody;
-		if (tank == null || !tank.TryGetComponent(out TankMotor motor) || tank.isKinematic) return;
-
-		hit = true;
 		drive.RegisterTank(motor.gameObject);
-		Invoke(nameof(OpenToTanks), passAfter);
-		Destroy(gameObject, Mathf.Max(passAfter, removeAfter));
+		return RestoreTimer(0f);
+	}
+
+	internal bool RestoreTimer(float elapsed)
+	{
+		if (hit) return true;
+		hit = true;
+
+		float remaining = Mathf.Max(passAfter, removeAfter) - elapsed;
+		if (remaining <= 0f)
+		{
+			gameObject.SetActive(false);
+			Destroy(gameObject);
+			return false;
+		}
+
+		if (elapsed >= passAfter) OpenToTanks();
+		else Invoke(nameof(OpenToTanks), passAfter - elapsed);
+		Destroy(gameObject, remaining);
+		return true;
 	}
 
 	private void OpenToTanks()

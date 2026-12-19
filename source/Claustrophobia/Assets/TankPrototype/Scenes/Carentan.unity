@@ -51592,6 +51592,195 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 1024
+--- !u!1 &2013332098
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2013332101}
+  - component: {fileID: 2013332100}
+  - component: {fileID: 2013332099}
+  m_Layer: 0
+  m_Name: Street Prop Sync
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2013332099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013332098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b86512e3ce71a3e4f8b98b2a77eecb1c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::StreetPropSync
+  drive: {fileID: 1302798521}
+  moving:
+  - {fileID: 22267044}
+  - {fileID: 34539231}
+  - {fileID: 248472365}
+  - {fileID: 273294438}
+  - {fileID: 489130003}
+  - {fileID: 591843298}
+  - {fileID: 622137024}
+  - {fileID: 641443644}
+  - {fileID: 731888625}
+  - {fileID: 864017471}
+  - {fileID: 1023441925}
+  - {fileID: 1173421007}
+  - {fileID: 1180457366}
+  - {fileID: 1185502099}
+  - {fileID: 1317105393}
+  - {fileID: 1659939280}
+  - {fileID: 1905483562}
+  - {fileID: 2058018544}
+  - {fileID: 2119299749}
+  obstacles:
+  - {fileID: 6896124}
+  - {fileID: 10073713}
+  - {fileID: 19597577}
+  - {fileID: 75332022}
+  - {fileID: 77719614}
+  - {fileID: 80152732}
+  - {fileID: 119836987}
+  - {fileID: 128466512}
+  - {fileID: 130585847}
+  - {fileID: 132508435}
+  - {fileID: 134190536}
+  - {fileID: 145457489}
+  - {fileID: 224090573}
+  - {fileID: 288184755}
+  - {fileID: 298265318}
+  - {fileID: 308300670}
+  - {fileID: 311284570}
+  - {fileID: 315105588}
+  - {fileID: 318130745}
+  - {fileID: 329505554}
+  - {fileID: 339225984}
+  - {fileID: 339414625}
+  - {fileID: 372250097}
+  - {fileID: 377138361}
+  - {fileID: 377636988}
+  - {fileID: 410966342}
+  - {fileID: 417540830}
+  - {fileID: 430103080}
+  - {fileID: 445594799}
+  - {fileID: 459666768}
+  - {fileID: 478655343}
+  - {fileID: 509157116}
+  - {fileID: 543338099}
+  - {fileID: 545022664}
+  - {fileID: 660246781}
+  - {fileID: 684164033}
+  - {fileID: 763568890}
+  - {fileID: 786502700}
+  - {fileID: 808036752}
+  - {fileID: 813813877}
+  - {fileID: 825738762}
+  - {fileID: 832407814}
+  - {fileID: 852070590}
+  - {fileID: 872305874}
+  - {fileID: 901601784}
+  - {fileID: 929595648}
+  - {fileID: 973627824}
+  - {fileID: 983730124}
+  - {fileID: 987883555}
+  - {fileID: 1053145308}
+  - {fileID: 1058064038}
+  - {fileID: 1081093661}
+  - {fileID: 1093551637}
+  - {fileID: 1104763134}
+  - {fileID: 1106440564}
+  - {fileID: 1114047795}
+  - {fileID: 1130282008}
+  - {fileID: 1171033710}
+  - {fileID: 1193013597}
+  - {fileID: 1199739297}
+  - {fileID: 1206992342}
+  - {fileID: 1271732746}
+  - {fileID: 1287288519}
+  - {fileID: 1299424859}
+  - {fileID: 1311147536}
+  - {fileID: 1315119314}
+  - {fileID: 1319497943}
+  - {fileID: 1323364665}
+  - {fileID: 1359275535}
+  - {fileID: 1374239889}
+  - {fileID: 1397508011}
+  - {fileID: 1398298056}
+  - {fileID: 1450566216}
+  - {fileID: 1470714884}
+  - {fileID: 1531586919}
+  - {fileID: 1568256690}
+  - {fileID: 1578283479}
+  - {fileID: 1621545594}
+  - {fileID: 1622022371}
+  - {fileID: 1665239389}
+  - {fileID: 1666066706}
+  - {fileID: 1697861434}
+  - {fileID: 1707260473}
+  - {fileID: 1716307601}
+  - {fileID: 1748262837}
+  - {fileID: 1771937089}
+  - {fileID: 1790883972}
+  - {fileID: 1791312431}
+  - {fileID: 1810375132}
+  - {fileID: 1851037522}
+  - {fileID: 1860875561}
+  - {fileID: 1868154370}
+  - {fileID: 1926123096}
+  - {fileID: 1959149797}
+  - {fileID: 2002144358}
+  - {fileID: 2012354563}
+  - {fileID: 2014717233}
+  - {fileID: 2055470401}
+  - {fileID: 2071668198}
+  - {fileID: 2121285207}
+  - {fileID: 2123744241}
+  - {fileID: 2127342583}
+--- !u!114 &2013332100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013332098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 600456541
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262146
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 2013332099}
+  ForceRemoteRenderTimeframe: 0
+--- !u!4 &2013332101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2013332098}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -51608,3 +51797,4 @@ SceneRoots:
   - {fileID: 802104001}
   - {fileID: 802105001}
   - {fileID: 1088744002}
+  - {fileID: 2013332101}
