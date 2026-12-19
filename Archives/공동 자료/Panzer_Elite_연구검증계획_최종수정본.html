@@ -1,0 +1,482 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Panzer Elite | 지휘관형 AI 연구 검증 계획과 디펜스</title><style>*{box-sizing:border-box}
+:root{--ink:#1c292a;--mut:#526164;--line:#d5dedb;--paper:#fff;--paper2:#f5f7f5;--green:#075f55;--light:#e5f3ee;--warm:#934324;--sand:#fff4e9;--a:#a24c2d;--b:#096a60;--rail:268px;--size:17px;--mono:ui-monospace,Consolas,monospace}
+html{scroll-padding-top:32px;background:var(--paper);text-size-adjust:100%;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:var(--size);line-height:1.84;letter-spacing:-.021em;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px}
+a:hover{color:var(--warm)}button,input,select{font:inherit;letter-spacing:inherit;color:inherit}button{background:white;cursor:pointer;border:1px solid var(--line);padding:.45em .95em;border-radius:6px;font-size:.88em;font-weight:650;line-height:1.5}
+button:hover{border-color:var(--green);color:var(--green)}button[aria-pressed=true],.primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#044b43;color:#fff}
+:focus-visible{outline:3px solid #d9863d;outline-offset:4px}
+::selection{background:#c9e9e0}
+.skip{position:fixed;top:-300px;left:10px;z-index:80;padding:12px;background:white}.skip:focus{top:10px}
+#readProgress{position:fixed;z-index:31;left:0;top:0;height:3px;background:#138779;width:0;pointer-events:none}
+.rail{position:fixed;top:0;bottom:0;left:0;width:var(--rail);overflow:auto;overscroll-behavior:contain;background:#f5f6f3;border-right:1px solid #e1e6e3;display:flex;flex-direction:column;padding:32px 18px 21px;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding:0 10px;margin:0 0 35px;text-decoration:none;color:var(--ink);line-height:1.45}
+.brand b{font-size:16px;font-family:Arial,sans-serif;letter-spacing:.09em;font-weight:800}.brand small{display:block;color:var(--mut);font-size:12px;font-weight:500;letter-spacing:0}
+.brand svg{flex:none}.eyebrow,.kicker,.cap,.railhead,.no,.ref{font-weight:750;letter-spacing:.05em;font-size:13px;line-height:1.6}.railhead,.eyebrow{color:var(--mut)}.railhead{display:block;margin:0 12px 9px;font-size:12px}
+.rail nav>a,.subs a{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:#3e4a4a;padding:9px 12px;font-size:15px;line-height:1.5;border-radius:6px;font-weight:580}
+.rail nav>a i{font:600 13px var(--mono);color:#657371;font-style:normal}
+.rail nav>a:hover,.subs a:hover{color:#12483e;background:#e9eeeb}
+.rail nav>a.active{color:white;background:#184b43;font-weight:700}.rail nav>a.active i{color:#bfe3d7}
+.subs{padding:4px 0 8px 25px}.subs a{font-size:13px;padding:4px 10px;color:var(--mut);font-weight:500}.subs a.current{text-decoration:underline;text-decoration-thickness:1px;color:var(--green);font-weight:bold}
+.rail .divide{height:1px;background:var(--line);margin:16px 10px}.railbtm{margin-top:auto;padding:23px 10px 0}.buttons{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.railbtm button{font-size:13px;padding:7px 10px}.railbtm small{display:block;font-size:12px;color:var(--mut);margin-top:10px}
+.mob{display:none}.layout{margin-left:var(--rail)}
+main{margin:0 auto;width:min(100% - 112px,920px);padding:0 0 50px}
+.topbar{padding:29px 0 21px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px}
+.topbar b{font:700 12px var(--mono);letter-spacing:.12em}.topbar a,.ctalink{font-weight:700;text-decoration:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:center;margin:38px 0 26px}
+h1,h2,h3,h4{line-height:1.4;letter-spacing:-.04em;margin:0;font-weight:750;text-wrap:pretty}
+h1{font-size:clamp(36px,3.55vw,54px);line-height:1.22;letter-spacing:-.063em;margin:14px 0 20px;font-weight:820}
+.hero p{font-size:1.1em;line-height:1.68;font-weight:520;color:#394d4b}.hero .eyebrow{color:var(--green)}
+.map{margin:0;align-self:center;overflow:hidden;border-radius:8px;background:#eef3ee}
+.map svg{display:block;width:100%;height:auto}.map figcaption{text-align:center;font-size:12px;color:var(--mut);background:#f5f7f4;padding:5px 8px}
+.heroactions{display:flex;gap:11px;flex-wrap:wrap;margin-top:21px}.heroactions a{padding:9px 16px;font-size:15px;font-weight:650;line-height:1.5;text-decoration:none;border-radius:5px;border:1px solid #b9c8c3}
+.heroactions .primary{color:#fff;border-color:var(--green)}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line);padding:17px 0;gap:0}
+.path a{padding:0 17px;text-decoration:none;color:var(--ink);font-weight:640;line-height:1.55;font-size:.94em;border-left:1px solid var(--line)}
+.path a:first-child{padding-left:0;border:0}.path a:last-child{padding-right:0}.path a:hover{text-decoration:underline}
+.path a span{display:block;font-size:12px;letter-spacing:.025em;color:var(--green);font-weight:750;margin-bottom:6px}
+p{margin:0 0 .98em}p:last-child{margin-bottom:0}strong,b{font-weight:710}
+.subtle,.fine,figcaption{font-size:.85em;color:var(--mut);line-height:1.7}
+.fine{margin:12px 0 0}.fine b{color:var(--ink)}
+.chapter{margin-top:82px;border-top:2px solid #263c38;padding-top:22px}
+.chapter:first-of-type{margin-top:52px}
+.headline{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px}
+.no{font:700 14px var(--mono);color:var(--green);letter-spacing:.075em}.ref{font-size:12px;color:var(--mut);letter-spacing:.035em}
+h2{font-size:clamp(28px,2.5vw,37px);line-height:1.36;margin-bottom:16px}
+.lead{font-size:1.07em;line-height:1.82;margin:0 0 25px;color:#314343}
+h3{margin:45px 0 14px;font-size:1.36em;line-height:1.52}
+h3 .index{font-family:var(--mono);font-size:.72em;letter-spacing:0;color:var(--green);margin-right:11px}
+h4{font-size:1.05em;margin:26px 0 10px}
+ul,ol{padding-left:1.38em;margin:.55em 0 1em}li{margin:.36em 0;padding-left:.14em}li::marker{color:var(--green);font-weight:700}
+.note,.answerline{background:#f2f6f3;border-left:3px solid var(--green);padding:17px 20px;margin:21px 0;border-radius:0 5px 5px 0;line-height:1.75}
+.note>strong:first-child,.answerline>strong:first-child{display:block;color:var(--green);font-size:.89em;margin:0 0 5px}
+.note.warm{border-color:var(--a);background:#fcf5ef}.note.warm>strong:first-child{color:var(--warm)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin:20px 0}
+.split>div{padding:19px 21px;background:var(--paper2);border-radius:7px;font-size:.96em}
+.split h4{margin:0 0 8px}.split .a{border-top:3px solid var(--a)}.split .b{border-top:3px solid var(--b)}.a h4,.ac{color:var(--a)}.b h4,.bc{color:var(--b)}
+.jump{display:flex;gap:9px 19px;flex-wrap:wrap;margin:21px 0 31px}.jump a{font-size:.88em;font-weight:620}
+.tbl{margin:18px 0 22px;overflow:auto;max-width:100%;border-top:1.5px solid #56716c}
+table{width:100%;border-collapse:collapse;line-height:1.68;font-size:.93em;text-align:left;letter-spacing:-.017em}
+caption{text-align:left;padding:10px 12px;font-weight:700;color:var(--green);font-size:.9em}
+td,th{padding:12px 14px;border-bottom:1px solid #dce2e0;vertical-align:top}
+th{background:#f1f4f2;color:#384847;font-size:.93em;font-weight:700}
+td:first-child{font-weight:650}td small{display:block;font-size:.91em;color:var(--mut)}
+table tr:hover td{background-color:#f6faf8}.compare td:nth-child(2),.compare td:nth-child(3){font-weight:620}
+.compare th:nth-child(2){color:var(--a)}.compare th:nth-child(3){color:var(--b)}
+.judge th:nth-last-child(-n+3),.judge td:nth-last-child(-n+3){text-align:center;font-size:.92em;min-width:61px}
+td.yes{color:var(--green);background:#edf6f2;font-weight:750}td.none{color:#586462}
+.steps{padding:0;list-style:none;counter-reset:st;margin:18px 0 20px}
+.steps li{counter-increment:st;position:relative;margin:0;padding:0 0 18px 45px}
+.steps li:last-child{padding-bottom:0}.steps li::before{content:counter(st);position:absolute;top:2px;left:0;width:28px;height:28px;text-align:center;background:#e4efe9;color:var(--green);font:bold 15px/28px var(--mono);border-radius:50%}
+.steps li:not(:last-child)::after{position:absolute;content:'';width:1px;top:34px;bottom:2px;left:14px;background:#c2d7d0}
+.steps li b{display:block}.scene{margin:20px 0 23px;background:#f6f8f6;border-radius:8px;padding:20px 23px}
+.cap,.kicker{display:block;color:var(--green);margin-bottom:9px;letter-spacing:.025em}
+.speech{display:grid;gap:8px 14px;grid-template-columns:52px 55px 1fr;padding:11px 0;align-items:baseline;font-size:.96em}
+.speech+.speech{border-top:1px solid #dde6e2}.speech time{font:600 14px var(--mono);color:var(--mut)}.speech b{font-size:.93em}.speech small{display:block;color:var(--mut);font-size:.9em}
+details{margin:13px 0;border:1px solid var(--line);border-radius:7px;background:white}
+summary{display:flex;gap:10px;align-items:baseline;font-weight:680;line-height:1.58;cursor:pointer;list-style:none;padding:15px 18px;font-size:.98em}
+summary::-webkit-details-marker{display:none}summary:hover{background:#f7faf8}summary::after{content:'＋';font:600 17px var(--mono);color:var(--green);margin-left:auto;flex-shrink:0}
+details[open]>summary::after{content:'−'}details[open]>summary{color:var(--green)}
+.det{padding:0 19px 19px;font-size:.95em}.det .tbl{margin-bottom:12px}
+.try{margin:33px 0 14px;padding-top:16px;border-top:1px dashed #a8b9b4}.try .kicker{color:#536a64;font-size:13px;margin:0}.qa{margin:11px 0;background:#fbfcfb}.qa .tag{font:700 13px var(--mono);background:#dfeee7;color:#155950;border-radius:4px;letter-spacing:0;padding:4px 7px;white-space:nowrap}
+.qa .det{padding:0 21px 18px}.det .follow{color:#455451;font-size:.95em;border-top:1px solid var(--line);padding-top:11px;margin:12px 0 0}
+.formula{margin:16px 0 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#f3f6f4;padding:17px 19px;font-size:.94em;font-weight:630;justify-content:center;line-height:1.6}
+.frac{display:inline-flex;flex-direction:column;text-align:center;max-width:100%;vertical-align:middle;gap:5px;min-width:130px}.frac>span:first-child{border-bottom:1px solid #536665;padding:0 6px 5px}.frac>span:last-child{color:#355750}
+.formula b{color:var(--green)}
+.lab{padding:22px;border:1px solid #c4d4ce;border-radius:9px;margin:21px 0 28px}.lab .buttons{margin:14px 0}.lab h4{margin:0}
+.lab .fine{margin:12px 0 0}
+.strip{margin:18px 0}.lane{margin-top:17px}.lanetop{display:flex;justify-content:space-between;align-items:baseline;font-size:.9em;font-weight:680;margin-bottom:6px}.lanetop small{font-size:.84em;color:var(--mut);font-weight:500}
+.track{position:relative;display:flex;height:44px;border-radius:4px;overflow:hidden;background:#f0f1ef;isolation:isolate}
+.part{display:flex;align-items:center;justify-content:center;line-height:1.1;color:#465456;font-size:14px;font-weight:750;background:#edf0ee;position:relative}
+.part.fight{color:#fff;background:#536763}.part.gap{background:#d6e9e2;color:#074e47}
+.part.overlap{background:repeating-linear-gradient(135deg,#8f3c1e,#8f3c1e 5px,#b9633b 5px,#b9633b 9px);color:#fff}
+.track .window{display:none;position:absolute;height:100%;background:#ffc76f2b;border:3px solid #ecb246;z-index:3}
+.strip[data-view=gap] .fight,.strip[data-view=overlap] .fight:not(.overlap),.strip[data-view=overlap] .gap,.strip[data-view=rest] .fight,.strip[data-view=rest] .gap{opacity:.34}
+.strip[data-view=gap] .part.gap{background:#127461;color:white}.strip[data-view=rest] .track .window{display:block}
+.scale{display:flex;justify-content:space-between;color:var(--mut);font:12px/1.45 var(--mono);margin-top:6px}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:.79em;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}.sw{display:inline-block;width:12px;height:12px;background:#536763;border-radius:2px}.sw.g{background:#d6e9e2;border:1px solid #9ec5b8}.sw.o{background:repeating-linear-gradient(135deg,#8f3c1e,#8f3c1e 2px,#c4744c 2px,#c4744c 4px)}.sw.w{border:2px solid #c88b29;background:transparent}
+.explain{font-size:.94em;line-height:1.7;background:#eff5f1;color:#254c43;padding:14px 17px;border-radius:5px;margin:14px 0 0}
+.calcmatrix{display:grid;grid-template-columns:minmax(115px,1.6fr) repeat(2,minmax(75px,1fr));align-items:center;margin:16px 0 2px;gap:9px 14px}
+.calcmatrix label,.calcmatrix>span,.calcmatrix strong{font-size:.88em;line-height:1.5;font-weight:640}
+.calcmatrix input{max-width:100%;width:100%;padding:6px 9px;border:1px solid #a1b3ae;border-radius:5px;background:white;font-weight:650;line-height:1.5}
+.calcmatrix input[aria-invalid=true]{background:#fff1ec;border-color:#a6411e}
+.calcmatrix output{font-weight:700;color:var(--green);font-size:1em}
+.calcmatrix .sep{grid-column:1/-1;height:1px;background:var(--line);margin:6px 0}
+.lab.err .explain{background:#fff1e8;color:#8a391b}
+.chartdesc{font-size:.86em;line-height:1.7}
+.review{background:#f5f8f6;border:1px solid var(--line);padding:22px;border-radius:8px;margin:23px 0 26px}.review h3{margin:9px 0;font-size:1.22em}.review .buttons{margin-top:17px}.review .det{font-size:.98em}.review .det p{margin-bottom:10px}
+.drill-mode{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}.drill-mode button{font-size:.84em;padding:.45em .85em}
+.director-table th:first-child{width:19%}.director-table th:nth-child(2){width:38%}.score-table th:first-child{width:34%}.score-table th:last-child{width:19%}
+.team-questions th:first-child{width:33%}.team-questions th,.team-questions td{line-height:1.75}
+#coordination .speech time{font-family:inherit;font-size:.84em;font-weight:650;white-space:nowrap}
+@media(min-width:721px){#coordination .speech{grid-template-columns:74px 60px 1fr}}
+@media(max-width:720px){#coordination .speech{grid-template-columns:68px auto}.team-questions thead{position:absolute;height:1px;width:1px;overflow:hidden;clip-path:inset(50%)}.team-questions,.team-questions tbody,.team-questions tr,.team-questions td{display:block;width:100%}.team-questions td:first-child{border:0;padding:13px 5px 2px}.team-questions td+td{padding:5px 5px 13px}.team-questions td:first-child a{font-size:1.05em}}
+footer{margin-top:43px;border-top:1px solid var(--line);padding-top:19px;font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}.printonly{display:none}
+@media(min-width:1550px){:root{--rail:296px}main{width:min(100% - 160px,963px)}}
+@media(max-width:1220px){:root{--rail:230px}main{width:calc(100% - 68px)}.rail{padding-inline:11px}.rail nav>a{gap:8px;font-size:14px}.hero{gap:18px}h1{font-size:38px}.hero p{font-size:1em}}
+@media(max-width:985px){.hero{grid-template-columns:1.1fr 1fr}html{scroll-padding-top:82px}.layout{margin:0}.rail{display:none}main{width:min(100% - 64px,860px)}.mob{position:sticky;top:0;display:flex;background:#f5f6f3;z-index:15;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:11px 24px}.mob select{border:1px solid #c8d1cd;background:white;border-radius:5px;min-width:0;width:100%;max-width:410px;font-size:15px;font-weight:600;padding:7px}.mob button{flex-shrink:0;font-size:14px;margin-left:auto}.mob b{font:700 13px var(--mono);color:var(--green);white-space:nowrap}.chapter{margin-top:68px}h1{font-size:clamp(32px,4.5vw,40px)}}
+@media(max-width:720px){:root{--size:16px}main{width:calc(100% - 38px)}.hero{grid-template-columns:1fr;gap:21px;margin:25px 0 22px}.hero .map{max-width:460px;justify-self:center;width:100%}.hero h1{font-size:38px}.hero p{max-width:31em}.heroactions{margin-top:14px}.topbar{padding:18px 0 14px}.path{grid-template-columns:1fr;gap:10px;padding:14px 0}.path a{padding:0;border:0;display:flex;gap:12px;align-items:baseline}.path a span{min-width:84px;margin-bottom:0}.chapter:first-of-type{margin-top:38px}.chapter{margin-top:55px;padding-top:16px}.no{font-size:12px}.ref{font-size:11px}h2{font-size:26px}h3{font-size:1.26em;margin-top:34px}.split{grid-template-columns:1fr;gap:10px}.mob{padding:9px 16px}.mob b{font-size:12px}.mob select{max-width:none}.note,.scene,.lab,.split>div,.review{padding:14px}.tbl{margin:14px 0 19px}td,th{padding:10px 9px}table{font-size:.9em;line-height:1.57}table.wide{min-width:560px}table.mid{min-width:446px}.tbl:has(.wide)::before,.tbl:has(.mid)::before{content:'표를 좌우로 밀어서 볼 수 있습니다.';display:block;position:sticky;left:0;color:var(--mut);font-size:12px;padding:5px 0}.speech{grid-template-columns:44px auto;gap:2px 11px}.speech div{grid-column:1/-1}.speech time{font-size:13px}.formula{gap:9px;padding:14px 8px}.formula b{flex-basis:100%;text-align:center}.formula .frac{max-width:80%}.track{height:37px}.part{font-size:11px}.part.tiny{font-size:0}.calcmatrix{gap:8px;grid-template-columns:minmax(98px,1.5fr) repeat(2,minmax(59px,1fr))}.calcmatrix input{font-size:16px;padding:7px 4px}.calcmatrix output{font-size:.92em}summary{padding:13px;gap:7px}.det,.qa .det{padding:0 13px 15px}.jump{gap:6px 13px}.explain{padding:11px}.lab .buttons button{padding:.4em .6em}}
+@media(max-width:390px){.mob b{display:none}.hero h1{font-size:34px}.heroactions a{font-size:14px;padding:8px 11px}.no{letter-spacing:0}.legend{gap:5px 10px}}
+@page{size:A4;margin:16mm 15mm 18mm}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}html,body{font-size:10.6pt!important;line-height:1.6}main{width:100%;padding:0}.layout{margin:0}.rail,.topbar,.mob,.heroactions,.jump,.buttons,.review,.noprint,#readProgress,.skip,.path{display:none!important}.printonly{display:block}.hero{margin:0 0 15px;grid-template-columns:1.2fr 1fr}h1{font-size:27pt}h2{font-size:20pt}h3{font-size:14pt;margin:21px 0 9px}h4{margin:14px 0 6px}.chapter{margin-top:0;padding-top:12px;break-before:page}.chapter:first-of-type{break-before:auto;margin-top:26px}.headline,h2,h3,h4,summary,caption,thead,.kicker{break-after:avoid}.tbl{overflow:visible}td,th{padding:6px 8px}.qa,.scene,.note,.lab,.formula,tr,.steps li,.speech,.split{break-inside:avoid}summary::after{display:none}details>summary{padding:9px 12px}.det,.qa .det{padding:0 12px 12px}.part{opacity:1!important}.track .window{display:none!important}.lab{padding:14px}.lab .explain{margin-top:9px}.split{grid-template-columns:1fr 1fr}a{color:inherit;text-decoration:none}.calcmatrix input{padding:2px 6px}.map figcaption{font-size:8pt}footer{font-size:9pt}.tbl::before{display:none!important}}@media(max-width:720px){.judge td:first-child{min-width:105px}.tbl:has(.mid),.tbl:has(.wide){scrollbar-width:thin}.subtle,.fine,.chartdesc{font-size:.9em}.map svg{max-height:270px}.mob{min-height:58px}.lab .buttons button{font-size:14px}p{line-height:1.8}}@media screen and (max-height:860px) and (min-width:986px){.rail{padding-top:18px}.rail .brand{margin-bottom:18px}.rail nav>a{padding-block:7px}.subs a{padding-block:3px}.rail .divide{margin-block:10px}.railbtm{padding-top:14px}} @media print{.tbl,.split>div{max-width:100%}details::details-content{display:block;content-visibility:visible;height:auto}thead{display:table-header-group}} </style></head>
+<body id="top"><a class="skip" href="#start">본문으로 이동</a><div id="readProgress"></div>
+<aside class="rail"><a class="brand" href="#top"><svg width="39" height="43" viewBox="0 0 40 44" aria-hidden="true"><path fill="#134f46" d="M1 2h38v28L20 43 1 30Z"/><g fill="none" stroke="#fff" stroke-width="2.6"><path d="M8 22l12-7 12 7M8 29l12-7 12 7"/><path d="M20 6v8"/></g></svg><span><b>PANZER ELITE</b><small>연구 검증 계획 · 팀원용</small></span></a>
+<span class="railhead">목차</span><nav aria-label="문서 목차"><a href="#start"><i>01</i>연구의 출발점</a><a href="#ai"><i>02</i>지휘관형 AI</a><div class="subs"><a href="#command">디렉터 AI와의 차이</a><a href="#scores">압박도와 개입 필요도</a><a href="#orders">수색·지원·퇴각</a><a href="#tuning">개입 시점 결정</a></div><a href="#expect"><i>03</i>기대 효과</a><a href="#test"><i>04</i>비교 실험</a><a href="#logs"><i>05</i>교전 흐름</a><div class="subs"><a href="#count">팀 교전 집계</a><a href="#time">5분 기록 비교</a><a href="#recovery">재정비 기회</a></div><a href="#play"><i>06</i>플레이 경험</a><div class="subs"><a href="#pressure">전투 압박과 긴장감</a><a href="#coop">협동 행동과 설문</a><a href="#choice">공동 의사결정</a><a href="#cases">다섯 장면 판정 실습</a><a href="#room">논의할 여유</a><a href="#fatigue">반복 의향과 피로</a></div><a href="#result"><i>07</i>해석과 진행 계획</a><div class="divide"></div><a href="#practice"><i>A</i>디펜스 연습</a><a href="#survey"><i>B</i>설문과 판정표</a></nav>
+<div class="railbtm"><div class="buttons"><button data-zoom aria-pressed="false">큰 글씨</button><button onclick="window.print()">인쇄</button></div><small>발표안 v6 · 팀 논의 반영</small></div></aside>
+<div class="mob"><b>PE / 연구</b><select id="mobNav" aria-label="원하는 장으로 이동"><option value="top">처음으로</option><option value="start">01　연구의 출발점</option><option value="ai">02　지휘관형 AI</option><option value="command">　↳ 디렉터 AI와의 차이</option><option value="scores">　↳ 압박도와 개입 필요도</option><option value="orders">　↳ 수색·지원·퇴각</option><option value="tuning">　↳ 개입 시점 결정</option><option value="expect">03　기대 효과</option><option value="test">04　비교 실험</option><option value="logs">05　교전 흐름</option><option value="count">　↳ 팀 교전 집계</option><option value="time">　↳ 5분 기록 비교</option><option value="recovery">　↳ 재정비 기회</option><option value="play">06　플레이 경험</option><option value="pressure">　↳ 전투 압박과 긴장감</option><option value="coop">　↳ 협동 행동과 설문</option><option value="choice">　↳ 공동 의사결정</option><option value="cases">　↳ 다섯 장면 판정 실습</option><option value="room">　↳ 논의할 여유</option><option value="fatigue">　↳ 반복 의향과 피로</option><option value="result">07　해석과 진행 계획</option><option value="practice">A　디펜스 연습</option><option value="survey">B　설문과 판정표</option></select><button data-zoom aria-pressed="false">큰 글씨</button></div>
+<div class="layout"><main>
+<div class="topbar"><b>PANZER ELITE　/　VR</b><a href="#practice">디펜스 바로 연습하기 ↘</a></div>
+<header class="hero">
+<div><div class="eyebrow">3인 협동 전차 게임　·　제안 발표 가이드</div>
+<h1>지휘관형 AI<br>연구 검증 계획</h1>
+<p>적이 합류하는 시점이 달라지면, 세 승무원은 서로의 정보를 활용해 다음 행동을 함께 결정할 수 있을까?</p>
+<div class="heroactions"><a class="primary" href="#start">처음부터 읽기 ↓</a><a href="#logs">5분 기록 비교하기</a></div></div>
+<figure class="map">
+<svg viewBox="0 0 410 290" role="img" aria-label="전차가 교차로에서 우측의 적을 발견해 정지 사격과 우회 중 선택할 수 있는 가상 전투 장면">
+<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" fill="none" stroke="#d8dfd8" stroke-width="1.2"/></pattern><g id="veh"><rect x="-15" y="-20" width="30" height="40" rx="4" fill="currentColor"/><path d="M-11 -17V17M11 -17V17" stroke="#fff" stroke-opacity=".65" stroke-width="1.5" stroke-dasharray="3 2"/><circle r="8" fill="#f5f6f0"/><circle r="5" fill="currentColor"/><path d="M0 0V-31" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></g><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5 0 10Z" fill="#13695d"/></marker></defs>
+<rect width="410" height="290" fill="#eaf0e9"/><rect width="410" height="290" fill="url(#grid)"/>
+<path d="M161 304V115Q161 98 175 98H420M161 98V-10M-6 190H161M54 190V10" stroke="#fffefa" stroke-width="42" fill="none"/>
+<g stroke="#b4c2b7" fill="#cdd6cc" stroke-width="1.3"><path d="M-3 22H23V144H-3M86 -4H125V69H86ZM84 118H125V157H84ZM-4 224H55V276H-4ZM77 224H128V301H77ZM191 0H238V53H191ZM255 -3H311V53H255ZM192 132H286V185H192ZM226 203H277V286H226ZM314 135H397V175H314ZM303 205H418V270H303Z"/></g>
+<path d="M161 189H62Q54 189 54 180V51" fill="none" stroke="#13695d" stroke-dasharray="7 5" stroke-width="3.3" marker-end="url(#arrow)"/>
+<path d="M161 215V110Q161 97 174 97H335" stroke="#a24c2d" stroke-width="2.5" stroke-dasharray="3 5" fill="none"/>
+<g transform="translate(161 221)" color="#085f54"><circle r="28" fill="#17675b" opacity=".12"/><use href="#veh"/></g><g transform="translate(337 98) rotate(-90)" color="#a24c2d"><use href="#veh"/></g>
+<circle cx="337" cy="98" r="29" fill="none" stroke="#a24c2d" stroke-width="1.3"/><g font-size="14" font-weight="700"><g fill="#174f46"><rect x="24" y="17" width="60" height="26" rx="5" fill="#fff"/><text x="54" y="35" text-anchor="middle">우회</text><text x="161" y="269" text-anchor="middle">아군</text></g><g fill="#8b4126"><text x="339" y="56" text-anchor="middle">적 발견</text><text x="227" y="87" text-anchor="middle">정지 사격</text></g></g></svg>
+<figcaption>조우 상황 예시　·　같은 적을 보고도 선택은 갈린다</figcaption></figure></header>
+<div class="path"><a href="#ai"><span>01–03　연구 원리</span>왜 적의 합류를 조절할까?</a><a href="#test"><span>04–06　측정 방법</span>두 판에서 무엇을 비교할까?</a><a href="#result"><span>07　결과 해석</span>무엇까지 말할 수 있을까?</a></div>
+<p class="fine"><b>읽기 전에</b>　제안 단계의 연구 계획이다. 시간·설문 점수·비율의 계산 사례는 모두 가상 기록이다. 발표안과 함께 읽을 때는 각 장의 PPT 쪽수를 참고한다.</p>
+<section id="start" class="chapter" aria-labelledby="heading1"><div class="headline"><span class="no">01　연구의 출발점</span><span class="ref">PPT 3·4·9쪽</span></div><h2 id="heading1">어떤 순간에 세 사람의 호흡이 맞을까?</h2><p class="lead">전차장이 “오른쪽!”이라고 외쳐도 포수의 조준경에는 건물만 보일 수 있다. 조종수가 차체를 조금 옮겨야 포수의 시야에 적이 들어온다. 이때 세 사람은 같은 전차를 타고도 서로 다른 문제를 풀고 있다.</p>
+<div class="scene"><span class="cap">가상 장면 01　·　교차로에서 적을 발견했다</span><div class="speech"><time>02:10</time><b>전차장</b><div>“오른쪽 건물 뒤에 적 있다.”<small>잠망경으로 찾은 위치에 핑을 찍는다.</small></div></div><div class="speech"><time>02:13</time><b>조종수</b><div>“앞으로 가면 맞을 것 같은데?”<small>차체를 멈추고 포수가 사격할 수 있는 각도를 만든다.</small></div></div><div class="speech"><time>02:16</time><b>포수</b><div>“오른쪽으로 포탑 돌릴게.”<small>전차장이 표시한 방향으로 포탑을 돌린다.</small></div></div><div class="speech"><time>02:19</time><b>전차장</b><div>“여기서 잡고 가자.”<small>이 제안에 동의했는지는 아직 확인되지 않았다.</small></div></div></div>
+<p>전차장은 주변을 넓게 볼 수 있지만 차체를 직접 옮길 수 없다. 조종수는 전방을 보며 차체를 움직이고, 포수는 좁은 조준경으로 표적을 찾는다. 처음에는 방향을 설명하는 말이 엇갈린다. 익숙해지면서 짧은 교신만으로 위치와 조준이 맞아떨어지는 순간이 이 게임에서 기대하는 재미다.</p>
+<div class="note" id="seated"><strong>이 장면을 VR에서 어떻게 구현할까?</strong>PC 시제품에서는 키보드와 마우스로 전차를 조작한다. VR에서는 조종수가 손을 뻗어 레버를 당기고, 포수가 포탄을 집어 장전하고, 전차장이 고개를 돌려 주변을 살피게 할 계획이다. 좁은 차내에서 서로 자리를 옮기다 보면 동료의 시야를 가리거나 장치를 다루는 데 방해가 될 수 있다. 각자 좌석에 앉아 고개와 손을 자유롭게 움직이며 한 대를 함께 운용하는 감각을 살리려 한다.</div>
+<h3><span class="index">1.1</span>이런 장면이 잘 나오지 않는 두 가지 이유</h3>
+<div class="split"><div><h4>너무 오래 적을 만나지 못한다</h4>선택한 경로가 적의 순찰 구역을 비껴간다. 조종수는 운전하고 전차장은 길을 찾지만, 포수는 동료의 보고에 맞춰 주포를 운용할 계기가 줄어든다.</div><div><h4>한 전투가 끝나기도 전에 적이 합류한다</h4>포수는 계속 사격하고 조종수는 공격을 피하느라 바쁘다. 다음 임무로 직행할지, 진지에서 물자를 보충할지 이야기하려던 순간에 다시 피격된다.</div></div>
+<p><b>VR에서는 전투가 몰릴 때의 부담도 고려했다.</b> 헤드셋을 쓰고 고개와 팔을 움직이는 시간이 길어지면 몸이 피로해질 수 있다. 여기에 계속 표적을 찾고 포격을 피해야 하는 부담까지 겹치면, 팀이 다음 행동을 정할 여유도 줄어든다. 격전 뒤에는 숨을 돌릴 틈을 주면서, 이동이 길어질 때는 포수가 다시 참여할 기회를 만들고 싶었다.</p>
+<p>한 판의 진행 예시는 출발, 두 개의 메인 임무, 탈출이다. 임무 위치와 팀이 고른 경로에 따라 마주치는 적이 달라진다. 개별 적 전차가 각자 순찰과 공격을 제대로 수행해도, 다른 전차까지 포함해 팀이 겪은 전투의 흐름은 크게 달라질 수 있다.</p>
+<p>예를 들어 큰길의 적을 줄여 연속 교전을 막아도, 뒷길로 우회한 팀의 긴 공백은 그대로일 수 있다. 같은 교차로에 들어와도 한 팀은 방금 격전을 치렀고 다른 팀은 처음으로 적을 만난다. 적을 어디에 배치할지 정한 뒤에도 <b>다른 전차를 지금 합류시킬지</b> 판단할 이유가 여기에 있다.</p>
+<div class="note"><strong>연구 질문</strong>지휘관형 AI를 적용하면 교전 흐름과 플레이어의 긴장감, 협동 및 공동 의사결정 경험은 어떻게 달라지는가?</div>
+<p><b>이 질문을 두 단계로 확인한다.</b> 먼저 적의 수색과 합류 시점을 바꿨을 때 전투가 한꺼번에 몰리는 정도를 잰다. 이어서 같은 구간에 승무원이 실제로 무슨 말을 주고받고 어떤 행동을 했는지, 스스로 어떻게 느꼈는지 확인한다.</p>
+<details><summary>게임의 재미와 연구 범위는 어디에서 구분할까?</summary><div class="det"><p>“처음에는 좌충우돌하다 점차 호흡을 맞춘다”는 기획에서 기대하는 경험이다. 두 판 비교는 팀의 장기적인 성장을 입증하기에 짧다. 이번에는 각 조건에서 동료의 정보가 행동과 선택에 실제로 반영된 정도를 비교한다.</p><p>일반 플레이에서는 시작 지점과 임무를 무작위 배정하는 기획이지만, 연구에서는 한 팀의 두 판에 같은 출발지와 임무를 배정한다. 약 20~30분도 발표의 진행 예시다. 실험의 시간제한으로 사용하지 않는다.</p></div></details>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q01" class="qa"><summary><span class="tag">01</span><span>다른 AI도 많은데 왜 지휘관형 AI를 쓰나요?</span></summary><div class="det"><p>VR로 오래 플레이하면 몸이 지칠 수 있는데, 그 상태에서 교전까지 쉬지 않고 이어지면 부담이 너무 커질 수 있습니다. 반대로 적을 오래 못 만나면 포수는 할 일이 줄어듭니다. 각 전차가 자기 시야만 보고 움직이면 플레이어가 직전에 겪은 전투까지 고려해 지원 시점을 정하기 어렵습니다. 그래서 여러 전차의 교전 기록을 함께 보고, 격전 뒤에는 지원을 늦추고 공백이 길 때는 수색을 넓히는 지휘관형 AI를 설계했습니다.</p><p class="follow"><b>적을 줄이면 되지 않나요?</b> 전체 수를 줄이면 이미 적을 만나기 어려운 경로까지 더 조용해질 수 있습니다. 임무와 동선에 따라 필요한 개입이 달라집니다.</p><p class="follow"><b>그러면 신체 피로가 줄어드는 것도 검증하나요?</b> 신체적 부담은 이 설계를 시작한 이유입니다. 두 조건 모두 VR에서 진행하고, 교전 기록과 논의할 여유를 비교합니다. 판 전후의 <a href="#fatigue">정신적 피로 변화</a>는 보조 지표로만 봅니다.</p></div></details></div></section>
+<section id="ai" class="chapter" aria-labelledby="heading2"><div class="headline"><span class="no">02　지휘관형 AI</span><span class="ref">PPT 9·10쪽</span></div><h2 id="heading2">어떤 상황에서 수색하고, 언제 물러날까?</h2><p class="lead">교전이 끝난 지 똑같이 20초가 지났다. 한 팀은 순찰 전차 한 대와 잠깐 마주쳤고, 다른 팀은 세 방향에서 한참 포격을 받았다. 지금은 둘 다 조용하다. 다음 적을 보내는 시점도 같아야 할까?</p>
+<h3 id="command"><span class="index">2.1</span>한 대가 판단할 일과 여러 대를 조율할 일</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="담당 비교"><table class="mid"><thead><tr><th scope="col">담당</th><th scope="col">판단할 내용</th><th scope="col">실행 예시</th></tr></thead><tbody><tr><td>개별 전차 AI</td><td>내가 플레이어를 발견했는가? 지금 사격할 수 있는가?</td><td>접근하거나 멈춰서 사격한다. 시야를 놓치면 마지막 목격 지점을 수색한다.</td></tr><tr><td>지휘관형 AI</td><td>팀이 직전에 어떤 전투를 겪었는가? 다른 적이 지금 합류해야 하는가?</td><td>수색할 곳과 지원 대상을 정한다. 과도한 압박이 이어지면 증원을 막고 일부 병력을 물린다.</td></tr></tbody></table></div>
+<h4>기존 디렉터 AI와 무엇이 다를까?</h4>
+<p>설계할 때 <i>Left 4 Dead</i>의 디렉터를 참고했다. 두 방식의 공통점은 플레이어가 겪은 전투에 따라 다음 공세의 시점을 조절한다는 점이다. 우리 게임에서는 세 사람이 한 대를 움직인다. 같은 공격을 받아도 한 사람은 차체를 숨기고 싶고, 다른 사람은 한 발만 더 쏘고 싶을 수 있다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="Left 4 Dead 디렉터와 Panzer Elite 지휘관형 AI 비교"><table class="wide director-table"><thead><tr><th scope="col">구분</th><th scope="col">Left 4 Dead의 디렉터</th><th scope="col">Panzer Elite의 지휘관형 AI 설계</th></tr></thead><tbody><tr><td>무엇을 기준으로 삼나?</td><td>생존자마다 피해와 행동 불능 등의 사건으로 긴장도를 추정한다. 네 명 중 가장 높은 값을 기준으로 삼는다.</td><td>세 명이 함께 탄 전차가 몇 대와, 몇 방향에서, 얼마나 오래 교전했는지 본다. 지금 쏠 수 있거나 방금 쏜 적도 구분한다.</td></tr><tr><td>무엇을 바꾸나?</td><td>긴장이 높아지고 가라앉는 단계에 따라 감염자 무리 등 새로 등장할 위협의 규모와 시점을 조절한다.</td><td>맵에 있는 적 전차 중 어느 전차를 수색에 보낼지, 어느 길을 살필지, 언제 합류시킬지 정한다.</td></tr><tr><td>이미 싸우고 있다면?</td><td>공세를 줄인 구간에도 이미 등장한 특수 감염자는 공격할 수 있다. 보스 조우는 이 조절의 대상에서 빠진다.</td><td>먼저 추가 합류를 막는다. 그래도 압박이 계속되면 일부 전차에 퇴각을 지시한다. 실제 이동과 사격은 개별 AI가 수행한다.</td></tr></tbody></table></div>
+<p class="fine">참고 자료　<a href="https://cdn.akamai.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf#page=79" target="_blank" rel="noopener noreferrer" title="Valve · The AI Systems of Left 4 Dead, 79~82쪽 (PDF, 새 창)">Valve · Mike Booth, <i>The AI Systems of Left 4 Dead</i>, 79~82쪽 (PDF)</a> · 표의 오른쪽은 우리 팀의 설계안이다.</p>
+<div class="note"><strong>왜 ‘지휘관형’이라고 부를까?</strong>기존 디렉터의 전투 흐름 조절 방식을 전차 부대의 명령 체계에 맞춰 적용했다. 예를 들어 한 대가 교차로에서 플레이어를 놓쳤을 때, 지휘관은 다른 전차에 옆길 수색을 맡길 수 있다. 이때 세 승무원이 표적 정보를 주고받고 정지 사격과 우회 중 하나를 함께 고를 기회가 달라지는지 확인한다.</div>
+<p>비교 실험에서는 <a href="#test">우리 게임의 개별 전차 AI를 동일하게 유지하고 상위 명령의 유무만 바꾼다</a>. 따라서 이 실험으로 설명할 수 있는 것은 우리 게임에서 지휘관의 개입이 가져온 변화다.</p>
+<h3 id="scores"><span class="index">2.2</span>같은 20초를 왜 다르게 볼까?</h3>
+<p><b>전투 압박도(P)</b>는 지금 팀이 받는 위협의 크기다. 적이 세 대라도 좁은 골목에서 맨 앞 한 대만 쏠 수 있다면 정면에 집중하면 된다. 세 방향에서 동시에 쏜다면 어느 쪽부터 막을지 정해야 한다. 그래서 교전 중인 적의 수, 사격 가능 여부, 공격 방향을 함께 본다.</p>
+<p>교전이 끝나면 두 팀 모두 압박도가 낮아진다. 그래서 지휘관은 최근 교전 이력을 바탕으로 <b>다시 적을 보낼 필요가 얼마나 큰지</b>도 판단한다. 이 값이 <b>개입 필요도(I)</b>다. 평소에는 적을 만나지 않는 동안 올라가고, 전투가 이어지면 내려간다.</p>
+<div class="split"><div><h4>공백이 길어지면 수색을 넓힌다</h4>가벼운 교전 뒤 이동만 이어지면 포수는 주포를 쓸 기회가 줄어든다. 개입 필요도가 높아지면 마지막 목격지 주변에서 아직 살피지 않은 길을 수색하도록 한다.</div><div><h4>격전 뒤에는 다음 합류를 미룬다</h4>격전 뒤의 20초는 포수가 장전하고 세 사람이 보급을 의논할 시간일 수도 있다. 이때는 개입 필요도를 잠시 올리지 않고 새 수색과 지원을 미룬다.</div></div>
+<p><b>아직 전투가 끝나지 않았다면?</b> 한 대가 팀을 발견했을 때 개입 필요도가 높고 현재 압박이 낮으면 지원을 보낼 수 있다. 이미 공격이 몰렸다면 증원을 막는다. 그래도 압박이 계속되면 현재 공격 중인 전차 일부에 퇴각을 지시한다.</p>
+<details id="ai-calc"><summary>계산식 보기　·　압박도, 개입 필요도와 가중치 예시</summary><div class="det">
+<p>아래는 팀에서 논의한 초기안이다. 가중치와 시간 기준은 플레이 테스트에서 조정한다.</p>
+<div class="formula"><b>전투 압박도 P</b><span style="text-align:center"><span style="display:inline-block">0.6 × 규모</span> <span style="display:inline-block">+ 0.3 × 사격</span> <span style="display:inline-block">+ 0.1 × 방면</span></span></div>
+<p><b>규모</b>는 교전 중인 적 전차 수를, <b>사격</b>은 그중 지금 쏠 수 있거나 최근 3초 안에 쏜 전차 수를 각각 4로 나눈 값이다. <b>방면</b>은 서로 다른 공격 방향 수에서 1을 빼고 3으로 나눈다. 세 값은 각각 0~1로 제한한다.</p>
+<div class="formula"><b>새 개입 필요도 I</b><span style="text-align:center">이전 I <span style="display:inline-block">+ 초당 변화량 × 경과 시간(초)</span></span></div>
+<p>두 팀 모두 교전 직후 I가 0이고 이후 20초 동안 적을 만나지 않았다고 하자. 가벼운 교전 뒤에는 초당 0.02씩 올라 <b style="display:inline-block">0.02 × 20 = 0.4</b>가 된다. 격전 뒤 20초 동안 개입을 보류했다면 같은 시점에도 <b>0</b>이다. I도 0~1로 제한한다.</p>
+<div class="formula"><b>추가 합류 평가값</b><span>I × (1 − P)</span></div>
+<p>두 팀 모두 지금 P가 0이라면 합류 점수는 각각 0.4와 0이다. 그사이 다른 적이 합류해 P가 커지면 점수가 내려간다. 이 점수는 지원을 보낼 우선순위를 나타낸다.</p>
+<h4>같은 세 대라도 사격 여건이 다르면?</h4>
+<p>두 장면 모두 개입 필요도(I)를 0.60으로 두고 현재 위협만 바꿔 보자. 아래 계산에서는 중간값을 그대로 쓰고 결과만 소수점 셋째 자리까지 표시했다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="적 전차 세 대의 사격 여건에 따른 계산 예시"><table class="wide score-table"><thead><tr><th scope="col">교전 상황</th><th scope="col">압박도 P 계산</th><th scope="col">합류 점수</th></tr></thead><tbody><tr><td>한 방향에서 한 대만 사격 가능</td><td>0.6 × ¾ + 0.3 × ¼ + 0.1 × 0 = <b>0.525</b></td><td><b>0.285</b></td></tr><tr><td>세 방향에서 세 대 모두 사격 가능</td><td>0.6 × ¾ + 0.3 × ¾ + 0.1 × ⅔ ≈ <b>0.742</b></td><td><b>0.155</b></td></tr></tbody></table></div>
+<p>첫 장면은 골목 뒤의 두 대가 최근 3초간 사격하지 못한 경우다. 두 번째 장면은 당장 피해야 할 방향이 늘어 지원 우선순위가 낮아진다. <b>0.285는 지원 확률 28.5%를 뜻하지 않는다.</b> 실제로 움직일 수 있는 전차가 있어야 명령을 내릴 수 있다.</p>
+<h4>왜 4로 나누고, 0.6·0.3·0.1을 곱할까?</h4>
+<p>교전 중인 적이 네 대면 규모가 1이 된다. 그중 한 대만 사격 조건을 충족하면 사격 항목은 0.25다. 4는 각 항목의 점수가 최대가 되는 기준이다. 더 많은 적이 있어도 해당 항목에서는 네 대와 다섯 대의 차이를 반영하지 못한다. 사격 직후 잠시 장전 중인 적도 위협에 포함하려고 최근 3초를 함께 본다. 지금 쏠 수 있고 3초 안에 쏜 전차도 한 번만 센다.</p>
+<p>교전 규모에 가장 큰 비중을 두고, 실제 사격 위협과 여러 방향에 대응해야 하는 부담을 차례로 반영한 초기 가정이다. 예비 실험에서 골목에 몰린 여러 대보다 양쪽에서 쏘는 두 대가 더 버거웠다는 응답이 반복되면, 해당 장면의 사격 기록과 영상을 확인한 뒤 가중치와 상한을 다시 검토한다.</p>
+</div></details>
+<h3 id="orders"><span class="index">2.3</span>수색을 지시하면 바로 교전이 시작될까?</h3>
+<ol class="steps"><li><b>지휘관이 전차와 임무를 고른다</b>방어에 남아야 하거나 이미 지원하러 가는 전차는 제외한다. 평소에는 가능한 수색·지원·재배치 명령에 점수를 매겨 우선순위를 정한다(Utility AI). 과도한 압박이 이어지면 점수와 관계없이 퇴각을 우선한다.</li>
+<li><b>개별 전차가 명령을 수행한다</b>수색 명령을 받은 전차는 순찰을 멈추고 지정된 구역으로 간다. 플레이어를 발견하면 교전으로 전환한다. 이런 상태 전환은 개별 전차의 상태 머신(FSM)이 맡는다.</li>
+<li><b>실제로 적을 만났는지 확인한다</b>수색 명령을 내리고 25초 뒤에야 새 교전이 시작됐다면 그 25초도 포수가 기다린 시간이다. 팀이 우회해 적과 마주치지 않았다면 그 선택을 존중한다. 지휘관은 팀의 숨은 위치를 적에게 알려 주지 않고 수색 결과를 보고 다음에 살필 곳을 고른다.</li></ol>
+<details id="natural"><summary>적이 내 위치를 아는 것 같거나 매번 같은 길로 오면?</summary><div class="det">
+<p><b>가상 장면</b>　적이 교차로에서 우리 전차를 놓쳤다. 그 뒤 우리가 뒷골목으로 빠져도 적이 마지막으로 확인한 곳은 교차로다. 옆길을 살피러 온 전차가 반대쪽으로 지나가면 교전 없이 수색을 마칠 수 있다. 적이 아직 우리 전차를 발견하지 못했다면 순찰 구역과 아직 살피지 않은 길을 후보로 둔다.</p>
+<p><b>명령이 나온 이유를 확인한다.</b> 마지막 관측 지점, 수색한 길, 임무를 맡길 수 있는 전차, 명령과 실제 이동 경로를 함께 남긴다. 명령 뒤에 적을 만나지 못했다면 플레이어가 우회했는지, 전차가 길에 막혀 도착하지 못했는지 구분한다. 재접촉하지 못한 수색에도 임의의 교전 시작 시각을 넣지 않는다.</p>
+<p><b>예비 실험에서 점검할 설계안</b>　비슷한 점수의 경로가 여러 개면 최근에 수색한 길의 우선순위를 낮춰 본다. 증원을 막아도 압박이 계속되면 후퇴할 길이 있는 전차부터 물리는 방안을 시험한다. 같은 간격의 합류나 유리한 적이 일제히 등을 돌리는 장면이 반복되는지 영상과 명령 기록을 맞춰 본다.</p>
+</div></details>
+<h3 id="tuning"><span class="index">2.4</span>몇 초를 기다릴지는 어떻게 정할까?</h3>
+<p>지휘관은 전투 기록만으로 포수가 지루했는지, 세 사람이 보급을 의논하고 있었는지 알 수 없다. 그래서 구간별로 개입 시점을 정해 플레이 테스트를 한다. 로그에서 <a href="#recovery">재정비할 시간이 얼마나 있었는지</a> 확인하고, 그때의 음성과 행동을 함께 살핀다. 승무원에게도 <a href="#room">논의할 여유가 충분했는지</a> 묻는다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="테스트에서 본 장면 비교"><table class="mid"><thead><tr><th scope="col">테스트 장면 예시</th><th scope="col">플레이어의 말</th><th scope="col">다음 테스트에서 바꿔 볼 것</th></tr></thead><tbody><tr><td>접근 중 긴 미접촉</td><td>“포수로서 할 일이 거의 없었어요.”</td><td>수색 우선순위가 올라가는 시점을 앞당겨 본다.</td></tr><tr><td>강한 교전 직후 다시 피격</td><td>“장전하느라 다음 길은 정하지도 못했어요.”</td><td>새 수색과 지원을 더 늦추고 논의가 덜 끊기는지 본다.</td></tr><tr><td>탈출 지점의 연속 교전</td><td>“마지막에 밀려오는 느낌이 좋았어요.”</td><td>긴장감과 수행 가능성을 함께 보고 기존 설정 유지도 검토한다.</td></tr></tbody></table></div>
+<h4>AI가 기다린 시간과 팀이 기다린 시간은 어떻게 다를까?</h4>
+<p>예를 들어 0초에 팀 교전이 끝나고 15초에 수색을 지시했다. 전차가 이동하는 동안 25초가 더 지나 40초에 팀이 처음 적을 알아챘고, 적은 그 뒤에 발포했다. <b>명령까지는 15초, 실제 교전 공백은 40초</b>다. 긴 공백의 원인이 명령 시점인지 이동 거리인지 구분해야 다음 설정을 바꿀 수 있다.</p>
+<p>플레이 중 AI는 게임에 기록되는 탐지·사격·추적 상태를 쓴다. 실험 후에는 음성과 영상까지 대조해 <a href="#count">승무원이 실제로 적을 인지한 시점</a>과 <a href="#room">논의를 마친 시점</a>을 따로 판정한다. 이때 확인한 대화 내용을 실시간 AI가 알고 있었다고 가정하지 않는다.</p>
+<div class="note warm"><strong>발표에서 시간을 물어본다면</strong>발표안의 10초와 40초, 이 장의 20초는 상황에 따라 판단이 어떻게 달라지는지 보여 주는 예시다. 구간별 테스트로 설정을 조정한 뒤 본실험 전에 설정과 판정 기준을 고정한다. 조정에 쓴 기록은 본실험 결과와 분리한다.</div>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q02" class="qa"><summary><span class="tag">02</span><span>지휘관형 AI는 무엇을 보고 어떻게 명령하나요?</span></summary><div class="det"><p>지금 얼마나 공격받고 있는지와 직전에 어떤 전투를 겪었는지를 함께 봅니다. 적을 오래 못 만났다면 포수가 다시 참여할 기회를 만들기 위해 수색을 넓힙니다. 반대로 격전 직후에는 장전하고 다음 행동을 정할 여유가 필요해 새 지원을 미룹니다. 추가 합류를 막아도 공격이 계속 몰리면 일부 전차에 퇴각을 지시합니다.</p><p class="follow"><b>적이 두 대면 바로 퇴각하나요?</b> 두 대는 중첩을 집계하는 기준입니다. 실제 명령에는 사격 가능성, 공격 방향과 압박이 이어진 시간까지 반영할 계획입니다.</p><p class="follow"><b>적을 보내면 플레이어 위치를 알려 주는 셈 아닌가요?</b> 마지막으로 목격한 교차로 근처를 수색하라고만 지시합니다. 그사이 팀이 우회했다면 적이 못 찾고 지나갈 수도 있습니다. <a href="#natural">수색이 빗나간 예시 보기</a></p></div></details></div></section>
+<section id="expect" class="chapter" aria-labelledby="heading3"><div class="headline"><span class="no">03　기대 효과</span><span class="ref">PPT 11쪽</span></div><h2 id="heading3">AI의 개입이 협동으로 이어질까?</h2><p class="lead">적이 물러났다는 사실로 알 수 있는 것은 공격이 줄었다는 데까지다. 그 사이 세 사람이 지도를 펴고 다음 길을 결정했는지는 다른 기록이 필요하다.</p>
+<h3><span class="index">3.1</span>한 가지 가설을 끝까지 따라가 보자</h3>
+<p>첫 임무를 마치고 다음 목적지까지 가는 동안 포수가 오래 기다린다고 하자. 지휘관형 AI가 마지막 관측지 주변에 수색을 지시하면 적과 접촉할 계기가 생길 수 있다. 전차장이 위치를 알려주고, 조종수와 포수가 보고에 맞춰 움직일 기회도 생긴다.</p>
+<p>먼저 <b>가장 긴 교전 공백이 줄었는지</b> 확인한다. 다음으로 <b>정보 공유에 실제 행동이 뒤따른 상황이 늘었는지</b> 살핀다. 접촉은 빨라졌는데 포수가 여전히 팀에 기여하지 못했다고 응답하면 그 차이도 결과에 남긴다.</p>
+<details id="roles"><summary>세 명 모두 계속 재미있게 할 수 있을까?</summary><div class="det">
+<p>역할마다 바쁜 순간이 다르다. 적과 마주치지 않는 이동 구간에서는 조종수가 운전하고 전차장이 길을 찾는 동안 포수의 할 일이 줄어든다. 긴 정지 사격에서는 포수와 전차장이 표적을 바꾸는 동안 조종수가 기다릴 수 있다.</p>
+<p>그래서 전투가 줄거나 늘었다는 기록과 함께, <b>각자 팀에 기여했다고 느낀 순간</b>을 살핀다. 포수가 “장전이 끝났으니 왼쪽 적부터 잡자”고 제안하거나 조종수가 “이 각도면 차체가 노출된다”고 알려 팀이 위치를 바꿨다면, 사격 횟수로는 드러나지 않는 기여다. 같은 역할을 맡은 사람의 두 판을 비교하고 <a href="#coopForm">개인 기여 응답</a>과 실제 장면을 맞춰 본다.</p>
+</div></details>
+<div class="tbl" tabindex="0" role="region" aria-label="상황과 AI의 개입 비교"><table class="mid"><thead><tr><th scope="col">상황과 AI의 개입</th><th scope="col">13쪽에서 예상하는 변화</th><th scope="col">14쪽에서 확인할 경험</th></tr></thead><tbody><tr><td>오래 만나지 못한 적의 수색 확대</td><td>최장 공백이 줄고 새로운 교전 기회가 달라진다.</td><td>적 위치 보고가 대응으로 이어졌는가? 긴장감이 너무 부족하지 않았는가?</td></tr><tr><td>적의 추가 합류 제한과 일부 퇴각</td><td>최장 연속 교전과 중첩 시간 비율이 감소한다.</td><td>과도한 긴장이나 정신적 부담이 완화됐는가?</td></tr><tr><td>강한 교전 직후 수색·지원 보류</td><td>조기 재교전이 줄고 비교전 시간 확보율이 높아진다.</td><td>논의를 끝낼 수 있었는가? 동료 정보가 다음 선택에 반영됐는가?</td></tr></tbody></table></div>
+<div class="note"><strong>결과가 엇갈릴 수도 있다</strong>공백은 줄었는데 논의가 더 자주 끊긴다면 수색이 지나쳤을 수 있다. 어느 지표가 어떤 방향으로 바뀌었는지 나눠 설명한다. 이 표의 변화는 본실험에서 확인할 가설이다.</div>
+</section>
+<section id="test" class="chapter" aria-labelledby="heading4"><div class="headline"><span class="no">04　비교 실험</span><span class="ref">PPT 12쪽</span></div><h2 id="heading4">같은 세 사람이 두 판을 하는 이유</h2><p class="lead">팀마다 전차 운용 실력과 서로의 말을 알아듣는 정도가 다르다. 같은 팀이 같은 역할로 두 조건을 모두 경험하면 그 팀 안에서 무엇이 바뀌었는지 살펴볼 수 있다.</p>
+<div class="split"><div class="a"><h4>A　개별 전차 AI</h4>각 전차가 자신의 관측과 순찰 규칙에 따라 수색하고 교전한다. 비교를 위해 전투 압박도는 B와 같은 방식으로 기록한다.</div><div class="b"><h4>B　지휘관형 AI 추가</h4>A와 동일한 개별 전차 AI에 상위 명령을 추가한다. 명령을 내린 이유와 실제 실행 결과도 기록한다.</div></div>
+<h3><span class="index">4.1</span>실험에 참여한 한 팀을 따라가 보자</h3>
+<ol class="steps"><li><b>동의를 받고 역할을 연습한다</b>영상과 음성을 수집하는 범위를 설명하고 동의를 받는다. 같은 세 사람이 전차장·조종수·포수를 한 역할씩 맡아 조작에 익숙해질 시간을 갖는다.</li><li><b>첫 판을 시작한다</b>직전 정신적 피로를 개인별로 기록한다. 각 판은 시간제한 없이 탈출 성공 또는 전차 파괴로 끝난다.</li><li><b>같이 복기하기 전에 각자 응답한다</b>판 직후 피로를 기록하고, 경험한 임무 구간을 떠올려 긴장감과 논의할 여유를 평가한다. 판 전체의 협동 경험과 반복 플레이 의향도 묻는다.</li><li><b>휴식 후 같은 역할로 두 번째 판을 진행한다</b>피로를 다시 측정하고 다른 AI 조건으로 진행한다. 끝나면 첫 판과 같은 방식으로 응답한다.</li><li><b>근거가 모호한 장면만 개별적으로 확인한다</b>두 판을 마친 뒤 필요한 장면을 보여주고 당시 무엇을 알고 있었는지, 왜 그 행동을 택했는지 먼저 묻는다. 답을 당시 기록과 대조한다.</li></ol>
+<h3><span class="index">4.2</span>동일하게 유지하는 것과 자유롭게 두는 것</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="구분 비교"><table class=""><thead><tr><th scope="col">구분</th><th scope="col">두 판에 적용하는 기준</th></tr></thead><tbody><tr><td>같게 유지</td><td>같은 팀과 역할, VR 장비, 맵, 출발지, 메인 임무, 탈출 지점, 적 초기 배치, 기본 난이도, 개별 전차 AI.</td></tr><tr><td>팀이 선택</td><td>이동 경로, 서브 임무 수행 여부, 전투 방식. 선택 자체가 연구 대상이라 실제 동선과 결과를 남긴다.</td></tr><tr><td>두 판 모두 수집</td><td>게임 로그, 전투 압박, 동의받은 영상과 음성, 개인 설문. B에서는 지휘관의 명령과 결과를 추가한다.</td></tr></tbody></table></div>
+<p>같은 맵을 다시 하면 길을 기억할 수 있다. 본실험 목표인 <b>3인 4팀 이상, 최소 12명·8판</b>에서 네 팀이 참여한다면 아래처럼 순서를 나눈다. 순서 효과가 남아 있는지는 결과를 볼 때 다시 확인한다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="팀 비교"><table class=""><thead><tr><th scope="col">팀</th><th scope="col">첫 번째 판</th><th scope="col">두 번째 판</th></tr></thead><tbody><tr><td>1·2팀</td><td>A　개별 AI</td><td>B　지휘관형 AI 추가</td></tr><tr><td>3·4팀</td><td>B　지휘관형 AI 추가</td><td>A　개별 AI</td></tr></tbody></table></div>
+<h3><span class="index">4.3</span>한쪽에서 일찍 패배했다면?</h3>
+<p>첫 임무 뒤 A에서 전차가 파괴되고, B에서만 두 번째 임무를 마쳤다고 가정하자. A의 패배와 소요 시간은 결과에 남긴다. 두 판의 <b>구간별 체감</b>은 양쪽 모두 완료한 첫 임무 구간부터 비교하고 일부만 진행한 구간은 표시한다. 도달하지 못한 탈출 구간에는 0점을 주지 않는다.</p>
+<details><summary>실험을 중단한 경우와 설정 조정에 사용한 판</summary><div class="det"><p>기기 오류, 연결 문제, 참가자의 중단 요청은 게임 속 패배와 구분해 사유와 기록 범위를 표시한다. 기록 누락으로 같은 기준을 적용하기 어려운 항목은 직접 비교를 보류한다.</p><p>개발 중 테스트와 4월 예비 실험은 조정과 측정 점검에 쓴다. 5월 비교 실험의 A/B 결과와 합치지 않는다. 인원과 일정은 모집·개발 목표다.</p></div></details>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q04" class="qa"><summary><span class="tag">04</span><span>같은 팀이 두 번 하면 두 번째 판이 유리하지 않나요?</span></summary><div class="det"><p>같은 세 사람이 같은 좌석과 장비로 두 조건을 플레이합니다. 순서를 A부터 하는 팀과 B부터 하는 팀으로 고르게 나눠 숙련 효과가 한쪽에 몰리는 것을 줄입니다. 두 판의 차이를 팀별로 보고, 순서에 따라 차이가 달라지는지도 살핍니다.</p><p class="follow"><b>이동 경로까지 같아야 하지 않나요?</b> 경로 선택은 관찰하려는 공동 판단의 일부입니다. 같은 출발지·임무·적 배치에서 선택을 열어 두고 실제 경로와 도달 구간을 함께 기록합니다.</p></div></details></div></section>
+<section id="logs" class="chapter" aria-labelledby="heading5"><div class="headline"><span class="no">05　교전 흐름</span><span class="ref">PPT 13쪽</span></div><h2 id="heading5">같은 5분, 같은 전투 시간, 다른 흐름</h2><p class="lead">두 판 모두 5분 동안 세 번 싸웠고 총 전투 시간도 180초였다. 한 판에서는 장전이 끝나기도 전에 다시 공격받고, 그 뒤에는 한참을 기다렸다. 이 차이를 숫자로 어떻게 보여줄까?</p><div class="jump"><a href="#count">팀 교전 집계</a><a href="#time">5분 기록 비교</a><a href="#recovery">재정비 기회</a></div>
+<h3 id="count"><span class="index">5.1</span>적 전차가 세 대라도 팀 교전은 두 번일 수 있다</h3>
+<p>발표 13쪽 그림에 시간을 붙여 보자. 아래는 A의 첫 160초다. 적 전차별 기록을 먼저 남기고, 시간이 겹치거나 한쪽이 끝나는 순간 다른 쪽이 시작되면 하나의 팀 교전으로 합친다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="시간 비교"><table class=""><thead><tr><th scope="col">시간</th><th scope="col">적 전차별 기록</th><th scope="col">팀이 겪은 상황</th></tr></thead><tbody><tr><td>20~50초</td><td>1번과 교전</td><td>첫 번째 교전 시작</td></tr><tr><td>50~80초</td><td>1번과 2번 동시 교전</td><td>2번 합류. 중첩 30초를 별도로 기록</td></tr><tr><td>80~110초</td><td>2번과 계속 교전</td><td>110초에 마지막 적의 공격이 끝남</td></tr><tr><td>110~120초</td><td>교전 상대 없음</td><td>다시 싸우기 전 공백 10초</td></tr><tr><td>120~160초</td><td>3번과 교전</td><td>두 번째 교전 40초</td></tr></tbody></table></div>
+<p>첫 전투는 20초부터 110초까지 이어져 <b>90초</b>다. 적이 합류해도 전투는 계속됐다. 120초에 새로운 교전이 시작된 것은 확인할 수 있지만, 앞선 10초 동안 재장전과 논의를 마쳤는지는 행동 기록을 봐야 한다.</p>
+<details><summary>어디부터 어디까지 싸운 것으로 볼까? 시작·종료 판정안</summary><div class="det"><p><b>시작</b>　승무원이 적을 인지한 시각과 적이 먼저 발포한 시각 중 이른 쪽을 쓴다. 음성·영상·핑을 조작 로그와 대조한다.</p><p><b>유지</b>　같은 추적 중 건물 뒤로 잠시 사라졌다 다시 나타나면 같은 교전이다. 중첩 중에 세 대가 겹친 한 초도 중첩 시간 1초다.</p><p><b>종료</b>　적별로 파괴, 추적 종료, 퇴각에 따른 공격 중단 시각을 기록한다. 마지막 상대가 교전을 끝내면 팀 교전도 닫는다.</p><p>퇴각 명령과 실제 공격 중단은 분리한다. 비행 중이던 포탄은 발사 당시 교전에 연결하고, 명중만으로 새 교전을 열지 않는 안이다. 추적 상실 유예 시간과 세부 종료 기준은 본실험 전에 정한다.</p></div></details>
+<h3 id="time"><span class="index">5.2</span>5분 전체를 보면 평균에서 사라진 차이가 보인다</h3>
+<p>두 판 모두 20초에 첫 전투를 시작하고 280초에 마지막 전투를 마친다. 막대 안의 숫자는 각 구간의 길이(초)다. 빗금은 전투 중 두 대 이상을 동시에 상대했던 부분이다.</p>
+<div class="lab" id="chart"><span class="kicker">가상 기록　·　관찰 시간 300초</span><h4>지표를 선택해 해당 시간을 확인해 보자</h4>
+<div class="buttons" role="group" aria-label="교전 시간 강조 구간 선택"><button data-mode="all" aria-pressed="true">전체</button><button data-mode="gap" aria-pressed="false">공백</button><button data-mode="overlap" aria-pressed="false">중첩</button><button data-mode="rest" aria-pressed="false">첫 전투 직후</button></div>
+<div class="strip" data-view="all">
+<div class="lane"><div class="lanetop"><b class="ac">A　개별 전차 AI</b><small>교전 90초 · 40초 · 50초</small></div><div class="track" aria-label="교전 90초 · 40초 · 50초"><span class="part edge " style="width:6.666666666666667%" title="양 끝 비교전 20초">20</span><span class="part fight " style="width:10%" title="단독 교전 30초">30</span><span class="part fight overlap " style="width:10%" title="중첩 30초">30</span><span class="part fight " style="width:10%" title="단독 교전 30초">30</span><span class="part gap tiny" style="width:3.3333333333333335%" title="공백 10초">10</span><span class="part fight " style="width:13.333333333333334%" title="단독 교전 40초">40</span><span class="part gap " style="width:23.333333333333332%" title="공백 70초">70</span><span class="part fight " style="width:16.666666666666668%" title="단독 교전 50초">50</span><span class="part edge " style="width:6.666666666666667%" title="양 끝 비교전 20초">20</span><span class="window" style="left:36.666666666666664%;width:10%"></span></div><div class="scale" aria-hidden="true"><span>0</span><span>60</span><span>120</span><span>180</span><span>240</span><span>300초</span></div></div>
+<div class="lane"><div class="lanetop"><b class="bc">B　지휘관형 AI 추가</b><small>교전 70초 · 55초 · 55초</small></div><div class="track" aria-label="교전 70초 · 55초 · 55초"><span class="part edge " style="width:6.666666666666667%" title="양 끝 비교전 20초">20</span><span class="part fight " style="width:10%" title="단독 교전 30초">30</span><span class="part fight overlap tiny" style="width:3.3333333333333335%" title="중첩 10초">10</span><span class="part fight " style="width:10%" title="단독 교전 30초">30</span><span class="part gap " style="width:11.666666666666666%" title="공백 35초">35</span><span class="part fight " style="width:18.333333333333332%" title="단독 교전 55초">55</span><span class="part gap " style="width:15%" title="공백 45초">45</span><span class="part fight " style="width:18.333333333333332%" title="단독 교전 55초">55</span><span class="part edge " style="width:6.666666666666667%" title="양 끝 비교전 20초">20</span><span class="window" style="left:30%;width:10%"></span></div><div class="scale" aria-hidden="true"><span>0</span><span>60</span><span>120</span><span>180</span><span>240</span><span>300초</span></div></div>
+</div>
+<div class="legend"><span><i class="sw"></i>한 대와 교전</span><span><i class="sw o"></i>중첩</span><span><i class="sw g"></i>교전 사이 공백</span><span><i class="sw w"></i>직후 30초 선택 시</span></div>
+<div class="explain" aria-live="polite" id="chartMsg">총 교전 시간은 모두 180초다. A는 첫 전투에 90초가 몰렸고, B에서는 가장 긴 전투가 70초다.</div>
+<p class="fine">처음과 마지막의 회색 20초씩은 따로 표시한다. 다음 교전이 없는 마지막 구간을 교전 간격 통계에 넣지 않는다.</p></div>
+<div class="tbl" tabindex="0" role="region" aria-label="집계한 값 비교"><table class="compare mid"><thead><tr><th scope="col">집계한 값</th><th scope="col">실험 A</th><th scope="col">실험 B</th></tr></thead><tbody><tr><td>팀 교전 시각</td><td>20~110초, 120~160초, 230~280초</td><td>20~90초, 125~180초, 225~280초</td></tr><tr><td>교전 사이의 공백</td><td>10초, 70초</td><td>35초, 45초</td></tr><tr><td>평균 / 최장 공백</td><td>40초 / 70초</td><td>40초 / 45초</td></tr><tr><td>공백의 표준편차</td><td>30초</td><td>5초</td></tr><tr><td>분당 팀 교전 시작</td><td>3회 ÷ 5분 = 0.6회</td><td>3회 ÷ 5분 = 0.6회</td></tr><tr><td>최장 연속 교전</td><td>90초</td><td>70초</td></tr><tr><td>중첩 시간 비율</td><td>30초 ÷ 300초 = 10%</td><td>10초 ÷ 300초 ≈ 3.3%</td></tr></tbody></table></div>
+<h4>공백과 빈도　·　평균으로 충분하지 않은 이유</h4>
+<p>두 조건의 평균은 40초다. 하지만 A의 10초와 70초는 평균에서 각각 30초씩 떨어지고, B의 35초와 45초는 5초씩 떨어진다. 이 예시는 그 판의 두 간격 전체를 대상으로 표준편차를 구했다. 가장 긴 공백은 포수가 유독 오래 대기했을 장면을 찾는 데 쓴다.</p>
+<p>판마다 길이가 다르므로 팀 교전 시작 횟수를 실제 관찰 시간(분)으로 나눈다. 적별 합류는 별도로 남긴다. 간격이 한 번도 없으면 평균과 최댓값을 계산하지 않는다. 아예 접촉이 없던 판과 한 번의 긴 전투가 이어진 판도 구분한다.</p>
+<h4>지속과 중첩　·　전투가 얼마나 몰렸을까?</h4>
+<p>가장 길었던 한 번의 전투는 팀이 쉬지 못한 시간을 보여준다. 중첩 비율의 분모는 <b>전체 관찰 시간 300초</b>다. 두 판의 전투량이 같아도 여러 방향에 동시 대응해야 했던 시간이 달라질 수 있다.</p>
+<div class="note"><strong>간격을 규칙적으로 만드는 것이 목표일까?</strong>매번 40초마다 적이 나타나면 편차는 0이지만 패턴을 쉽게 알아챌 수도 있다. 긴 공백과 지나친 집중이 완화됐는지, 긴장감과 판단의 여지가 살아 있는지를 함께 본다.</div>
+<h3 id="recovery"><span class="index">5.3</span>공백이 있었다면 재정비할 수 있었을까?</h3>
+<p>앞의 5분 기록에 두 가지 가정을 더하자. 계산 연습에서만 최소 재정비 시간을 <b>20초</b>로 놓고, 각 판의 첫 교전을 강한 교전으로 가정해 끝난 직후 <b>30초</b>를 관찰한다. 두 숫자의 용도가 다르다.</p>
+<h4>① 전체 교전 사이에서 너무 빨리 다시 싸운 비율</h4>
+<div class="formula"><b>조기 재교전 비율 =</b><span class="frac"><span>최소 재정비 시간보다 짧은 간격 수</span><span>전체 교전 간격 수</span></span><span>× 100</span></div>
+<p>A는 10초와 70초 중 10초가 기준보다 짧아 <b>1/2 = 50%</b>다. B는 35초와 45초 모두 기준보다 길어 <b>0/2 = 0%</b>다. 간격이 없으면 산출할 수 없다.</p>
+<h4>② 특히 강한 교전 직후에 실제로 확보한 시간</h4>
+<div class="formula"><b>비교전 시간 확보율 =</b><span class="frac"><span>관찰 구간 중 실제로 싸우지 않은 시간</span><span>강한 교전 직후의 관찰 구간 길이</span></span><span>× 100</span></div>
+<div class="tbl" tabindex="0" role="region" aria-label="첫 교전 직후 비교"><table class="compare"><thead><tr><th scope="col">첫 교전 직후</th><th scope="col">실험 A</th><th scope="col">실험 B</th></tr></thead><tbody><tr><td>관찰 구간</td><td>110~140초</td><td>90~120초</td></tr><tr><td>다음 교전 시작</td><td>120초</td><td>125초</td></tr><tr><td>확보한 시간</td><td>10초 ÷ 30초 ≈ 33.3%</td><td>30초 ÷ 30초 = 100%</td></tr></tbody></table></div>
+<p>첫 번째 비율은 전체 간격 중 짧은 간격의 빈도이고, 두 번째는 큰 전투 직후에 실제로 비어 있던 시간의 몫이다. 같은 구간에서 잠깐 다시 싸우고 끝났다면 싸운 시간만 빼고 센다.</p>
+<div class="note warm"><strong>본실험 전에 정할 것</strong>재장전·상태 점검·논의를 완료한 시각과 중단된 사례를 보고 최소 재정비 시간을 정한다. 강한 교전의 압박 기준과 직후 관찰 길이도 정한다. 판이 일찍 끝나거나 관찰 구간이 겹치면 표시하고 두 조건에 동일한 규칙을 적용한다.</div>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q03" class="qa"><summary><span class="tag">03</span><span>교전 간격을 어떻게 조절하고 수치로 검증하나요?</span></summary><div class="det"><p>적을 오래 못 만났을 때는 수색을 넓히고, 격전 뒤에는 새 지원을 미룹니다. 수색 명령을 내려도 적이 도착하기까지 시간이 걸려서, 이전 교전이 끝난 뒤 실제로 다음 교전이 시작될 때까지를 잽니다. 예비 실험에서 구간별로 장전과 논의를 마쳤는지, 시간은 충분했는지 확인한 뒤 기준을 고정합니다. 본실험에서는 두 조건의 최장 공백과 조기 재교전 비율, 논의가 끊긴 비율을 함께 비교합니다.</p><p class="follow"><b>왜 평균만 보면 안 되나요?</b> 10초와 70초, 35초와 45초는 각각 평균 40초입니다. 첫 번째 조합에서만 10초 만에 재교전하고 뒤에는 오래 기다리게 됩니다.</p><p class="follow"><b>몇 초가 적당한가요?</b> 같은 20초라도 격전 직후인지, 길을 따라 이동만 하던 중인지에 따라 의미가 다릅니다. <a href="#tuning">구간별 테스트</a>에서 개입 설정을 조정하고, 재정비에 필요한 최소 시간과 강한 교전 뒤의 관찰 시간은 각각 따로 정합니다.</p></div></details></div></section>
+<section id="play" class="chapter" aria-labelledby="heading6"><div class="headline"><span class="no">06　플레이 경험</span><span class="ref">PPT 14쪽</span></div><h2 id="heading6">확보한 시간에 팀은 무엇을 했을까?</h2><p class="lead">두 판에서 전투가 똑같이 180초였어도, 다음 경로를 논의하거나 동료가 알려 준 위험을 피할 기회는 달랐을 수 있다. 이제 전투 기록에 같은 시간대의 목소리와 조작을 맞춰 본다.</p><div class="jump"><a href="#pressure">전투 압박과 긴장감</a><a href="#coop">협동 행동과 설문</a><a href="#choice">공동 의사결정</a><a href="#cases">다섯 장면 판정 실습</a><a href="#room">논의할 여유</a><a href="#fatigue">반복 의향과 피로</a></div>
+<h3 id="method"><span class="index">6.1</span>먼저 장면을 찾고, 그때의 대화를 듣는다</h3>
+<p>“오른쪽!”이라는 말을 녹음에서 먼저 찾으면 말없이 경로를 선택한 장면을 놓친다. 반대로 사격이나 이동처럼 결과가 남은 로그부터 찾으면 아무도 대응하지 않은 장면이 빠진다. 그래서 <b>무언가를 할 수 있었던 상황</b>에서 출발한다.</p>
+<ol class="steps"><li><b>로그에서 후보를 모은다</b>임무 시작·완료, 적과의 조우, 추가 합류, 경로를 정할 시점 등을 표시한다. 반응이 없거나 기존 경로를 유지한 경우도 살핀다.</li><li><b>그때 무슨 선택이 가능했는지 확인한다</b>영상과 게임 상태를 보며 승무원이 상황을 인지했는지, 실행 가능한 선택이 두 가지 이상이었는지 적는다.</li><li><b>같은 시간의 음성·핑을 실제 조작과 대조한다</b>누가 무엇을 먼저 알렸는지, 동료가 그 말에 맞춰 차체를 돌리거나 사격했는지, 의견을 주고받은 내용대로 실행했는지 확인한다.</li><li><b>장면별로 판정한다</b>협동 행동, 합의 후 실행, 동료 정보의 기여를 나누어 표시한다. 근거가 모호하면 두 판을 마친 후 관련 승무원에게 따로 물어본다.</li></ol>
+<h3 id="pressure"><span class="index">6.2</span>긴장감이 강하면 좋을까, 약하면 좋을까?</h3>
+<p>실험 A와 B 모두 같은 방식으로 전투 압박의 평균·최댓값과 높은 압박이 지속된 시간을 구한다. 같은 승무원이 두 판 모두 경험한 임무 구간에서 긴장감의 <b>강도</b>와 <b>적절성</b>을 각각 7점으로 응답한다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="한 승무원의 둘째 임무 구간 비교"><table class="compare"><thead><tr><th scope="col">한 승무원의 둘째 임무 구간</th><th scope="col">실험 A</th><th scope="col">실험 B</th></tr></thead><tbody><tr><td>높은 압박이 지속된 시간</td><td>65초</td><td>25초</td></tr><tr><td>얼마나 긴장했는가?</td><td>6점</td><td>6점</td></tr><tr><td>그 정도가 알맞았는가?</td><td>7점 · 과도했다</td><td>4점 · 적절했다</td></tr></tbody></table></div>
+<p>긴장감은 강한 채로 유지됐지만 과도하다는 느낌은 줄었다. 반대로 적절성이 4점에서 1점으로 바뀌면 긴장감이 부족해졌을 수 있다. 한 명의 1점과 다른 사람의 7점을 평균 내서 “4점이니 적절하다”고 판단하지 않는다.</p>
+<h3 id="coop"><span class="index">6.3</span>협동은 여러 명이 반응해도 상황별로 한 건</h3>
+<p>첫 장의 교차로를 다시 보자. 조종수는 전차장의 보고를 듣고 차체를 조절했고, 포수는 같은 적을 조준했다. 두 명이 각자 행동했어도 <b>오른쪽의 적에 함께 대응한 상황 한 건</b>으로 남긴다. 역할별로 정답 행동을 미리 지정할 필요는 없다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="관찰한 장면 비교"><table class=""><thead><tr><th scope="col">같은 상황에서 관찰한 내용</th><th scope="col">협동 행동 판정</th></tr></thead><tbody><tr><td>전차장이 같은 적을 세 번 보고했다. 조종수는 멈추고 포수는 해당 적을 조준했다.</td><td>한 건. 반복 발화와 여러 사람의 대응을 하나로 묶는다.</td></tr><tr><td>포수가 이미 조준하던 적을 전차장이 뒤늦게 보고했다.</td><td>조준만으로 그 보고를 활용했다고 볼 근거가 부족하다.</td></tr><tr><td>적의 사선이 열린다는 보고를 듣고 조종수가 “그럼 여기서 기다릴게”라며 정지를 유지했다.</td><td>보고에 따라 유지한 판단이 확인되면 한 건. 움직임의 크기로 판정하지 않는다.</td></tr><tr><td>새 적이 합류하면서 어느 표적을 먼저 공격할지 다시 판단해야 했다.</td><td>새 판단이 필요한 독립된 상황인지 확인하고 다음 장면으로 구분한다.</td></tr></tbody></table></div>
+<div class="note"><strong>이번 팀 논의에서 정리한 집계 방식</strong>조우와 임무 진행에서 실제로 선택할 수 있었던 상황들을 공통으로 모은다. 각 상황에서 동료의 구체적 정보가 다른 승무원의 실제 대응으로 이어졌으면 협동 한 건이다. 누가 몇 번 말했고 몇 명이 움직였는지는 근거로 남긴다.</div>
+<div class="formula"><b>선택 상황 중 협동 행동 발생 비율 =</b><span class="frac"><span>동료의 정보가 실제 대응으로 이어진 선택 상황 수</span><span>전체 선택 상황 수</span></span><span>× 100</span></div>
+<p>가령 A에서 10번 중 6번, B에서 20번 중 12번 협동했다면 양쪽 모두 60%다. B에서는 협동 장면을 두 배로 많이 경험했지만, 기회당 협동이 더 자주 일어났다고 말할 수는 없다. 그래서 <b>전체 상황 수와 인정 건수, 비율</b>을 같이 보인다.</p>
+<details><summary>선택이 불가능한 상황에도 협동은 생길 수 있지 않나요?</summary><div class="det"><p>퇴로가 막혀 사격 외에는 가능한 대응이 없다고 하자. 전차장이 적을 지목하고 그에 맞춰 포수가 사격했다면 협동의 근거는 남는다. 이 장면은 별도 관찰 메모로 보존하고 공통 선택 상황을 기준으로 계산하는 세 비율에서는 분자와 분모 양쪽에서 제외한다.</p><p>발표 14쪽의 ‘기회 대비 실행률’을 이번 자료에서는 선택 상황 단위로 구체화했다. 협동 행동 전체의 횟수와 선택 상황에 한정한 건수를 섞지 않는다.</p></div></details>
+<h4>행동을 확인했는데 협동 설문도 필요한 이유</h4>
+<p>포수는 전차장의 보고를 매번 활용해도 “결정은 늘 전차장이 해서 내 의견이 반영된 느낌은 없었다”고 답할 수 있다. 그래서 판 직후 각 승무원에게 <b>정보 전달, 타인 정보 활용, 역할 간 의존, 공동 판단, 개인 기여</b>를 5점씩 따로 묻는다. 문항마다 무엇이 달라졌는지 확인한다. <a href="#coopForm">문항 보기</a></p>
+<div class="scene" id="coordination"><span class="cap">가상 장면 02　·　핑을 찍었는데도 왜 놓쳤을까?</span>
+<div class="speech"><time>첫 교전</time><b>포수</b><div>“잠깐, 건물에 가려서 안 보여.”<small>전차장이 핑을 찍었다. 포수가 조준하는 사이 조종수가 교차로를 지나쳐 사격 기회를 놓쳤다.</small></div></div>
+<div class="speech"><time>다음 교전</time><b>포수</b><div>“지금 보여. 한 발 쏠 때까지 세워 줘.”<small>멈춰서 쏠 수도 있고 그대로 지나갈 수도 있다.</small></div></div>
+<div class="speech"><time>응답</time><b>조종수</b><div>“멈췄어. 쏘면 바로 빠질게.”<small>포수가 사격한 뒤 차체를 건물 뒤로 옮긴다.</small></div></div></div>
+<p>핑으로는 표적 위치를 공유할 수 있어도 포수가 언제 쏠 수 있는지까지 알기 어렵다. 임무를 마치고 탈출하는 동안 이런 상황을 여러 번 만나면, 한번 놓친 기회를 다음에는 어떻게 살릴지 팀 안에서 맞춰 볼 수 있다. 두 번째 장면에서 확인할 수 있는 협동의 근거는 <b>포수의 보고를 듣고 조종수가 멈췄다는 것</b>이다.</p>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q05" class="qa"><summary><span class="tag">05</span><span>처음엔 손발이 안 맞던 팀이 협동하게 된다는 보장이 있나요?</span></summary><div class="det"><p>임무를 수행하고 탈출하는 동안 팀이 여러 차례 적과 마주치도록 설계했습니다. 세 명이 호흡을 맞추지 못하면 그만큼 임무를 끝내기가 어려워집니다. 예를 들어 포수가 조준하는 동안 조종수가 교차로를 그냥 지나치면 적을 놓칩니다. 다음 교전에서는 포수가 “지금 보여, 한 발만 쏘고 가자”고 먼저 말하고 조종수가 잠깐 멈춰 줄 수 있습니다. 이런 상황을 여러 번 겪으며 서로 타이밍을 익히는 게 저희가 기대하는 재미입니다.</p><p class="follow"><b>대화가 늘면 협동도 늘었나요?</b> 같은 적을 여러 번 외쳐도 한 상황으로 묶습니다. 그 정보를 듣고 차체 방향이나 조준이 실제로 바뀌었는지 확인합니다.</p><p class="follow"><b>두 판으로 팀워크가 늘었다고 말할 수 있나요?</b> 두 조건에서 동료의 보고가 대응으로 이어진 비율과 각자 기여했다고 느낀 정도를 비교할 수 있습니다. 장기적으로 협동 실력이 늘었는지는 별도로 확인해야 합니다.</p></div></details></div>
+<h3 id="choice"><span class="index">6.4</span>적을 조준했다면 함께 싸우기로 결정한 걸까?</h3>
+<p>조준은 전차장의 보고에 대응한 증거가 될 수 있다. 하지만 팀이 교전과 우회 중 어느 쪽을 선택했는지, 함께 합의했는지를 확인하려면 그 뒤를 더 들어야 한다.</p>
+<div class="scene"><span class="cap">가상 장면 01의 뒷부분　·　합의와 실행을 확인할 수 있다면</span><div class="speech"><time>02:19</time><b>전차장</b><div>“여기서 잡고 가자.”<small>정지 사격을 제안했다.</small></div></div><div class="speech"><time>02:21</time><b>조종수</b><div>“그래. 앞에 나가면 그대로 맞을 거야. 여기 세울게.”<small>제안을 수용하고 정지를 유지했다.</small></div></div><div class="speech"><time>02:24</time><b>포수</b><div>“여기서 쏠게.”<small>정지한 위치에서 해당 적에게 사격했다.</small></div></div></div>
+<p>실제로 우회할 길이 있었고 제안에 동의한 뒤 정지 사격했다면 공동 결정 한 건이다. 앞서 나온 위험 보고가 그 선택의 근거였는지까지 확인해야 동료 정보 활용으로도 센다. 보고가 앞에 나온 사실만으로 근거를 확정하지 않는다.</p>
+<h4>분모부터 찾는다　·　어떤 상황을 한 건으로 볼까?</h4>
+<div class="tbl" tabindex="0" role="region" aria-label="선택이 발생한 계기 비교"><table class=""><thead><tr><th scope="col">선택이 발생한 계기</th><th scope="col">실제로 가능한 선택의 예</th></tr></thead><tbody><tr><td>적과의 조우</td><td>교전 또는 우회, 현재 위치에서 사격 또는 접근, 추가 적이 나타난 뒤 기존 표적 유지 또는 변경.</td></tr><tr><td>임무 진행</td><td>다음 임무 직행 또는 진지를 경유해 물자 회수, 실제 이용 가능한 두 탈출 경로 중 한쪽 선택.</td></tr></tbody></table></div>
+<p>한 명 이상이 상황을 인지했고 실제로 두 가지 이상이 가능해야 한다. 같은 결정을 놓고 여러 번 이야기해도 한 건이다. 조우 때문에 임무 경로를 바꿨다면 두 계기가 겹쳐도 같은 결정은 한 번만 센다. 단순 조준 보정이나 선택할 틈 없이 파괴된 경우는 제외한다.</p>
+<h4>① 교수님이 제시한 기준　·　합의가 실제 선택에 반영됐는가?</h4>
+<div class="formula"><b>공동 의사결정 비율 =</b><span class="frac"><span>팀원 간 합의가 실제 선택에 반영된 상황 수</span><span>전체 선택 상황 수</span></span><span>× 100</span></div>
+<p>전체 선택 상황에는 말없이 고른 경우도 들어간다. 그중 두 명 이상이 제안과 수용을 거쳐 정한 행동을 실제로 실행한 상황을 센다. 상황이 바뀐 뒤에도 기존 계획을 유지하자고 합의하고 그대로 했다면 인정한다.</p>
+<h4>② 팀이 구체화한 지표　·　누군가 알려 준 정보가 결정에 쓰였는가?</h4>
+<div class="formula"><b>동료 정보 활용 공동 결정 비율 =</b><span class="frac"><span>① 중 결정 전 동료의 정보가 실제 판단 근거였던 상황 수</span><span>전체 선택 상황 수</span></span><span>× 100</span></div>
+<p>두 번째 수식의 분자는 첫 번째에서 인정한 상황 중 일부다. 두 비율의 분모는 같다. 왜 이 구분이 필요한지, 세 팀 모두 진지를 방문한 장면으로 살펴보자.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="진지에 도착하기 전 대화 비교"><table class="wide"><thead><tr><th scope="col">진지에 도착하기 전 대화</th><th scope="col">① 합의·실행</th><th scope="col">② 정보 활용</th><th scope="col">판정 이유</th></tr></thead><tbody><tr><td>“진지에도 들를까?”<br>“그래.”</td><td class="yes">인정</td><td class="none">—</td><td>합의하고 실행했다. 어떤 정보가 근거였는지는 드러나지 않는다.</td></tr><tr><td>“지도 보니 다음 목적지로 가는 길이야.”<br>“그럼 들렀다 가자.”</td><td class="yes">인정</td><td class="yes">인정</td><td>결정 전에 지도를 보고 알린 위치 정보가 수용의 이유가 됐다.</td></tr><tr><td>“들렀다 가자.” “그래.”<br>그 뒤에 “가는 길이네.”</td><td class="yes">인정</td><td class="none">—</td><td>이미 결정한 뒤에 나온 정보다. 앞선 선택의 근거로 세지 않는다.</td></tr></tbody></table></div>
+<details><summary>말을 안 했거나 핑만 보인 장면은 어떻게 할까?</summary><div class="det"><p><b>사전 합의</b>　“이번 전투가 끝나면 진지에 들르자.” “좋아.” 이후 말없이 이동해도 같은 결정을 한 건으로 인정한다. 합의할 때 한 번, 이동할 때 한 번으로 나누지 않는다.</p><p><b>핑과 비언어적 행동</b>　핑 방향으로 이미 움직이고 있었을 수도 있다. 제안 전후의 진행 방향과 수용 근거를 확인한다. 고개를 움직인 것만으로 동의를 추정하지 않는다.</p><p><b>모호할 때</b>　관련 승무원에게 개별적으로 “그때 왜 그 길을 택했나요?”, “그 시점에 어떤 정보를 알고 있었나요?”라고 묻는다. 당사자의 설명을 동시간대의 기록과 맞춰 본다.</p><p><b>끝까지 불명확할 때</b>　선택 기회만 확실하면 분모에 남기고 합의 불명 건수를 밝힌다. 정보의 기여만 불명이면 ①만 인정한다. 선택지 자체가 불확실하면 미판정으로 따로 살핀다. 전체 기회가 0건이면 비율을 구하지 않는다.</p></div></details>
+<h3 id="cases"><span class="index">6.5</span>다섯 장면을 직접 판정해 보자</h3>
+<p>다음 다섯 상황에서 모두 실제로 가능한 대안이 둘 이상이었다고 가정한다. 각 장면에서 <b>정보에 대응했는지, 합의 후 실행했는지, 그 합의에 동료 정보가 쓰였는지</b> 차례대로 판단해 보자.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="장면 비교"><table class=""><thead><tr><th scope="col">장면</th><th scope="col">기록에서 확인한 행동과 대화</th></tr></thead><tbody><tr><td>1　적 발견</td><td>위치 보고에 차체를 맞추고 포수가 조준했다. 교전과 우회 중 무엇을 할지 합의한 근거는 없다.</td></tr><tr><td>2　추가 적 합류</td><td>포수가 “왼쪽 적이 먼저 쏠 수 있어”라고 알렸다. 함께 공격 우선순위를 바꾸기로 하고 그 적을 먼저 공격했다.</td></tr><tr><td>3　첫 임무 완료</td><td>“다음 임무로 바로 갈까?” “그래.” 직행했다. 별도로 전달한 상황 정보는 없었다.</td></tr><tr><td>4　보급 판단</td><td>포탄이 부족하다는 보고를 듣고 물자 회수를 위해 진지에 들르기로 합의한 뒤 방문했다.</td></tr><tr><td>5　탈출 경로</td><td>조종수가 혼자 경로를 골랐다고 확인했다. 동료의 정보나 합의는 확인되지 않았다.</td></tr></tbody></table></div>
+<details><summary>다섯 장면의 판정과 계산 펼치기</summary><div class="det"><div class="tbl" tabindex="0" role="region" aria-label="상황 비교"><table class="judge mid"><thead><tr><th scope="col">상황</th><th scope="col">협동 행동</th><th scope="col">① 합의·실행</th><th scope="col">② 정보 활용</th></tr></thead><tbody><tr><td>1　적 발견</td><td class="yes">인정</td><td class="none">—</td><td class="none">—</td></tr><tr><td>2　추가 적 합류</td><td class="yes">인정</td><td class="yes">인정</td><td class="yes">인정</td></tr><tr><td>3　첫 임무 완료</td><td class="none">—</td><td class="yes">인정</td><td class="none">—</td></tr><tr><td>4　보급 판단</td><td class="yes">인정</td><td class="yes">인정</td><td class="yes">인정</td></tr><tr><td>5　탈출 경로</td><td class="none">—</td><td class="none">—</td><td class="none">—</td></tr><tr><td>결과</td><td>3/5 · 60%</td><td>3/5 · 60%</td><td>2/5 · 40%</td></tr></tbody></table></div><p>1번과 3번을 나란히 보자. 1번은 보고에 대응했지만 함께 결정했다는 근거가 없다. 3번은 함께 정했지만 별도의 구체적 상황 정보에 대응했다는 근거가 없다. 두 비율이 각각 60%로 같아도 해당 장면은 다르다.</p></div></details>
+<div class="lab" id="calculator"><span class="kicker">계산 연습　·　두 조건의 전체 선택 수는 달라도 된다</span><h4>합의 비율이 같아도 정보의 기여는 달라질까?</h4>
+<p class="fine">처음 보이는 숫자는 팀장용 가상 사례다. 아래 건수를 바꿔 두 비율을 비교해 보자. 정보 활용 건수는 합의·실행 건수 이하여야 한다.</p>
+<div class="calcmatrix">
+<span>상황 수</span><strong class="ac">실험 A</strong><strong class="bc">실험 B</strong>
+<span>전체 선택</span><input type="number" inputmode="numeric" min="0" step="1" value="10" id="inA0" aria-label="실험 A 전체 선택 건수"><input type="number" inputmode="numeric" min="0" step="1" value="10" id="inB0" aria-label="실험 B 전체 선택 건수"><span>합의 후 실행</span><input type="number" inputmode="numeric" min="0" step="1" value="7" id="inA1" aria-label="실험 A 합의 후 실행 건수"><input type="number" inputmode="numeric" min="0" step="1" value="7" id="inB1" aria-label="실험 B 합의 후 실행 건수"><span>그중 정보 활용</span><input type="number" inputmode="numeric" min="0" step="1" value="2" id="inA2" aria-label="실험 A 그중 정보 활용 건수"><input type="number" inputmode="numeric" min="0" step="1" value="5" id="inB2" aria-label="실험 B 그중 정보 활용 건수">
+<div class="sep"></div><span>① 합의·실행</span><output id="a1">70%</output><output id="b1">70%</output><span>② 정보 활용</span><output id="a2">20%</output><output id="b2">50%</output></div>
+<div class="explain" id="calcMsg" role="status">①은 모두 70%다. ②는 20%에서 50%로 30%p 높아진다.</div><div class="buttons"><button id="calcReset">처음 예시로</button><button id="loadFive">A에 다섯 장면 적용</button></div>
+<p class="fine">예를 들어 B의 ②는 5/10이다. 5/7은 ‘합의한 일곱 건 중 몇 건인가’라는 다른 질문에 답한다. 입력값은 저장하지 않는다.</p></div>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q06" class="qa"><summary><span class="tag">06</span><span>무엇을 공동 의사결정 한 건으로 인정하나요?</span></summary><div class="det"><p>조우나 임무 진행 중 실제 선택지가 둘 이상인 장면을 먼저 찾습니다. 그중 두 명 이상이 합의하고 실행한 상황의 비율을 구합니다. 결정 전에 동료가 전한 구체적 정보가 선택의 근거로 확인된 상황도 같은 전체 선택 수로 나누어 봅니다.</p><p class="follow"><b>말없이 움직이면 어떻게 하나요?</b> 사전 합의와 실행이 맞으면 한 번 인정합니다. 핑만 남으면 앞뒤 상황을 살피고 필요한 경우 당사자에게 따로 묻습니다. 끝내 합의가 불분명하면 분모에 남기고 불명 건수를 표시합니다.</p></div></details></div>
+<h3 id="room"><span class="index">6.6</span>논의할 여유는 시간을 재는 것만으로 알 수 없다</h3>
+<p>13쪽에서 계산한 공백은 누군가가 다음 행동을 의논할 수 있었을 시간을 보여준다. 14쪽에서는 <b>그 시간을 팀이 어떻게 썼고, 각자가 충분하다고 느꼈는지</b>를 함께 살펴본다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="별도의 가상 장면 비교"><table class="compare mid"><thead><tr><th scope="col">별도의 가상 장면</th><th scope="col">실험 A</th><th scope="col">실험 B</th></tr></thead><tbody><tr><td>주어진 시간</td><td>교전 공백 30초</td><td>교전 공백 30초</td></tr><tr><td>실제로 한 일</td><td>상태 점검과 장전에 25초를 썼다. 길을 정하는 도중 다시 공격받았다.</td><td>10초 만에 점검을 끝내고 물자를 보충하기로 결정했다.</td></tr><tr><td>같은 승무원의 구간 응답</td><td>2점 · 부족했다</td><td>6점 · 충분했다</td></tr></tbody></table></div>
+<div class="note"><strong>판을 마친 후, 경험한 구간별로 묻는다</strong>“이 구간에서 다른 승무원과 다음 행동을 논의할 여유가 충분했다.”　1점은 전혀 그렇지 않다, 7점은 매우 그렇다. 논의할 필요가 없었다면 ‘해당 없음’을 고른다.</div>
+<div class="formula"><b>논의 중단 비율 =</b><span class="frac"><span>재교전으로 결론을 내리지 못한 논의 수</span><span>실제로 시작한 논의 수</span></span><span>× 100</span></div>
+<p>시작한 논의 5건 중 3건이 재교전으로 끊겼다면 60%다. 논의를 시작하지 못했다면 중단 비율의 분모에 들어가지 않는다. 논의가 필요했지만 시작할 시간조차 없었을 수 있어 그때의 구간 설문이 중요하다. 시작한 논의가 0건이면 비율은 산출하지 않는다.</p>
+<p>공백이 15초에서 35초로 늘어도 같은 사람의 여유 응답이 3점에 머물렀다면, 그 구간에서 바빴던 이유를 기록과 대조한다. 긴 공백 전부를 재정비로 간주하지 않는다. 구간 전체에 대한 응답을 특정 한 번의 교전에 대한 평가로 단정하지도 않는다.</p>
+<h3 id="fatigue"><span class="index">6.7</span>다시 하고 싶은가? 얼마나 지쳤는가?</h3>
+<div class="split"><div><h4>반복 플레이 의향</h4>각 판 직후 같은 방식으로 다시 플레이하고 싶은 정도를 7점으로 묻고 이유를 받는다. 예상하지 못한 적의 등장 때문인지, 동료와 맞춰 가는 과정 때문인지 응답을 살핀다. 이후 실제 재방문 여부는 이 실험에서 확인하지 않는다.</div><div><h4>정신적 피로　·　보조 지표</h4>매 판 직후 점수에서 그 판 직전 점수를 뺀다. 가상 점수가 A에서 2→6, B에서 3→5라면 증가량은 각각 4점과 2점이다. 같은 구간의 압박·중첩과 교전 관련 피로 응답도 함께 본다.</div></div>
+<p class="subtle">피로 척도와 세부 문항은 점검 후 정한다. 판 전체의 정신적 피로 변화로 특정 전투 직후의 회복량을 추정할 수 없다. VR 착용에 따른 시각 부담과 전투 대응 부담도 구분해서 설명한다.</p>
+</section>
+<section id="result" class="chapter" aria-labelledby="heading7"><div class="headline"><span class="no">07　해석과 진행 계획</span><span class="ref">PPT 11·16·17쪽</span></div><h2 id="heading7">어떤 결과까지 설명할 수 있을까?</h2><p class="lead">두 판의 지표가 모두 같은 방향으로 움직인다는 보장은 없다. 발표에서는 먼저 어느 단계까지 변화가 확인됐는지 말하고, 그다음 아직 알 수 없는 부분을 설명한다.</p>
+<h3><span class="index">7.1</span>가설을 판단하는 세 가지 사례</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="가상 결과 비교"><table class="wide"><thead><tr><th scope="col">가상 결과</th><th scope="col">말할 수 있는 내용</th><th scope="col">더 확인할 기록</th></tr></thead><tbody><tr><td>긴 공백이 줄고 협동 행동 비율과 개인 기여 응답도 높아졌다.</td><td>이 팀에서는 기회와 실제 대응, 기여했다는 체감이 함께 변했다.</td><td>다른 팀에서도 같은 방향이었는지, 특정 역할에만 나타났는지 살핀다.</td></tr><tr><td>조기 재교전은 줄었지만 논의 여유는 3점 그대로다.</td><td>재정비할 시간은 늘었지만 이 승무원의 체감은 그대로였다.</td><td>점검이 오래 걸렸는지, 논의를 시작도 못 했는지 해당 구간을 확인한다.</td></tr><tr><td>중첩은 줄었지만 긴장감 적절성이 4점에서 1점으로 떨어졌다.</td><td>한꺼번에 공격받는 부담은 줄었다. 긴장감이 부족해졌을 가능성도 있다.</td><td>반복 의향의 이유와 같은 구간의 적 접촉 여부를 대조한다.</td></tr></tbody></table></div>
+<h3><span class="index">7.2</span>여러 팀의 결과를 합칠 때</h3>
+<p>팀 행동은 그 팀의 A와 B를, 개인 설문은 같은 승무원의 A와 B를 짝지어 본다. 원래 건수와 관찰 시간, 두 값의 차이(B − A)를 남긴다. 예를 들어 합의 비율 50%가 1/2인지 5/10인지도 밝힌다. 팀 단위의 결정 한 건을 세 승무원의 결과로 세 번 복제하지 않는다.</p>
+<p>팀마다 변화 방향이 같은지, A부터 진행한 팀에서만 두드러지는지, 경로나 도달 구간이 달랐는지 확인한다. 일부 팀에서만 나타난 결과는 그 범위 안에서 말한다. 작은 규모로 모든 플레이어의 반응이나 다른 AI보다 우수하다는 결론을 내리기 어렵다.</p>
+<div class="note"><strong>발표에서 결과를 말하는 예시　·　가상 사례</strong>“두 조건에서 합의하고 실행한 비율은 모두 70%였습니다. 다만 동료가 전한 정보가 선택 근거로 확인된 비율은 20%에서 50%로 높아졌습니다. 이 팀에서는 함께 정한 횟수보다 어떤 정보를 바탕으로 정했는지에서 차이가 나타났습니다.”</div>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="q07" class="qa"><summary><span class="tag">07</span><span>결국 적이 덜 공격해서 게임이 쉬워진 것 아닌가요?</span></summary><div class="det"><p>전투가 몰리는 시간이 줄었다는 사실만으로 재미가 좋아졌다고 판단할 수 없습니다. 같은 구간의 긴장감이 적절했는지, 재교전으로 논의가 끊겼는지, 동료 정보가 팀의 결정에 반영됐는지 봅니다. 긴장감이 부족해지거나 협동이 그대로라면 그 결과도 따로 설명합니다.</p><p class="follow"><b>좋아졌다고 판단하는 기준은 무엇인가요?</b> 각 가설에 연결한 변화가 함께 나타나는지 봅니다. 공백이 줄어도 논의가 더 자주 끊겼다면 두 결과가 엇갈렸다고 보고합니다.</p></div></details><details id="qAI+" class="qa"><summary><span class="tag">AI+</span><span>기존 지휘관형 AI보다 효과가 좋다는 근거가 있나요?</span></summary><div class="det"><p>비교 대상은 우리 게임의 동일한 개별 전차 AI입니다. 한 조건에만 상위 명령을 추가해 적의 수색·합류가 어떻게 바뀌고 그 변화가 세 승무원의 협동과 어떤 관련이 있는지 확인합니다. 다른 게임의 지휘관형 AI와 성능 순위를 매기는 실험은 포함하지 않았습니다.</p><p class="follow"><b>기존 디렉터 AI와 어떤 점이 다른가요?</b> <i>Left 4 Dead</i>에서는 생존자별 긴장도를 추정해 공세를 조절합니다. 저희는 세 명이 탄 전차의 교전 이력을 보고, 맵에 있는 적 전차에 수색·지원·퇴각 명령을 내리도록 설계했습니다. <a href="#command">비교표 보기</a></p><p class="follow"><b>그렇다면 우리 연구의 특징은요?</b> 한 전차 안에서 정보와 조작 권한이 나뉘는 상황에 맞춰, 적의 교전 기록을 승무원의 정보 활용과 공동 판단 기록까지 연결해 살펴봅니다.</p></div></details></div>
+<h3><span class="index">7.3</span>시제품에서 확인한 것과 앞으로 검증할 것</h3>
+<p><b>v6 시연 기준</b>　세 대의 PC에서 한 전차의 좌석별 조작과 위치 공유, 카랑탕의 단일 임무 수행을 확인했다. VR에서 여러 임무를 수행하는 두 조건의 연구 결과는 아직 없다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="2027년 일정안 비교"><table class=""><thead><tr><th scope="col">2027년 일정안</th><th scope="col">할 일과 판단 기준</th></tr></thead><tbody><tr><td>1~3월　개발·조정</td><td>착석형 VR, 동작 공유, 임무·맵 확장, 지휘관형 AI와 기록 기능을 개발한다. 구간별 테스트 반응을 보며 개입 설정을 조정한다.</td></tr><tr><td>4월　예비 실험</td><td>3인 2팀, 총 4판을 목표로 한다. 실제 관찰과 기록이 맞는지 점검하고 개입 설정과 교전·선택 판정 기준을 고정한다.</td></tr><tr><td>5월　본실험</td><td>3인 4팀 이상, 최소 8판에서 두 조건을 비교한다. 설정 조정에 쓴 판은 결과에서 분리한다.</td></tr><tr><td>6월　마무리</td><td>결과와 한계를 정리하고 최종 빌드를 점검한다.</td></tr></tbody></table></div>
+<details><summary>세 팀원이 어떤 기록을 연결하는가?　·　PPT 16쪽 분담안</summary><div class="det"><div class="tbl" tabindex="0" role="region" aria-label="담당 비교"><table class=""><thead><tr><th scope="col">담당</th><th scope="col">연구에서 맡을 일</th></tr></thead><tbody><tr><td>송광민</td><td>게임 시간과 임무, 역할별 조작 및 핑, 장전·사격 기록을 수집하고 저장한다.</td></tr><tr><td>김성찬</td><td>지휘관형 AI를 연동하고 압박·교전을 판정한다. 명령이 실제 행동으로 이어졌는지 대조하고 A/B 결과를 분석한다.</td></tr><tr><td>손지원</td><td>임무와 경로 선택 상황을 설계하고 VR 조작을 점검한다. 플레이를 관찰하고 설문을 진행한다.</td></tr></tbody></table></div></div></details>
+</section>
+<section id="practice" class="chapter" aria-labelledby="heading8"><div class="headline"><span class="no">부록 A　디펜스 연습</span><span class="ref">PPT 2~5·8~14쪽</span></div><h2 id="heading8">질문을 듣고 직접 설명해 보기</h2><p class="lead">답변을 보기 전에 실제 장면 하나를 떠올린다. 그 장면에서 무엇을 기록할지, 그 기록으로 어디까지 판단할 수 있을지 순서대로 말해 보자.</p>
+<div class="review" id="drill" hidden><div class="drill-mode" role="group" aria-label="연습할 질문 선택"><button type="button" data-pack="research" aria-pressed="true">연구 질문 7개</button><button type="button" data-pack="team" aria-pressed="false">선배 질문 5개</button></div><span class="kicker" id="quizCount">핵심 7문제</span><h3 id="quizTitle" aria-live="polite" aria-atomic="true"></h3><div class="buttons"><button id="showAnswer" class="primary" aria-expanded="false" aria-controls="quizAnswer">답변 예시 보기</button><button id="prev">이전 질문</button><button id="next">다음 질문</button><button id="mix">순서 섞기</button></div><div id="quizAnswer" hidden></div></div>
+<h3 id="original-questions">선배의 원래 질문 다섯 개로 찾기</h3>
+<p>Q1~Q5는 선배와 연습한 원래 질문 순서다. 본문의 01~07은 연구 내용을 따라가는 순서다. 질문을 누르면 답변 예시가 열리고, 요점에 있는 링크를 누르면 관련 장면과 근거로 이동한다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="선배 질문 다섯 개와 관련 근거"><table class="team-questions"><thead><tr><th scope="col">원래 질문</th><th scope="col">답변의 요점과 근거</th></tr></thead><tbody><tr><td><a href="#q01">Q1　왜 지휘관형 AI인가?</a></td><td>VR을 오래 할 때 쌓이는 피로에 연속 교전의 부담까지 겹치지 않게 하면서 <a href="#roles">포수의 긴 공백</a>도 줄인다. <a href="#command">디렉터 AI와의 차이</a>와 <a href="#qAI+">효과 비교의 범위</a>도 확인한다.</td></tr><tr><td><a href="#qVR1">Q2　왜 VR을 쓰는가?</a></td><td>손을 뻗어 레버와 포탄을 직접 다루며, 동료와 함께 전차를 운용하는 감각을 살린다. <a href="#seated">좌석별 동작 예시</a></td></tr><tr><td><a href="#qVR2">Q3　왜 앉아서 하는가?</a></td><td>좁은 차내에서 서로의 시야와 조작을 방해하지 않도록 <a href="#seated">각자 좌석에서 고개와 손을 움직인다</a>.</td></tr><tr><td><a href="#q05">Q4　팀워크가 좋아진다는 보장이 있나?</a></td><td><a href="#coordination">첫 교전에서 놓친 사격 기회</a>를 다음에 어떻게 살리는지 설명한다. <a href="#coop">협동 행동</a>과 <a href="#q06">합의·정보 활용</a>은 따로 확인한다.</td></tr><tr><td><a href="#q03">Q5　교전 간극을 어떻게 조절하고 검증하나?</a></td><td><a href="#q02">명령을 내리는 기준</a>과 <a href="#ai-calc">계산 예시</a>를 설명한다. <a href="#tuning">실제 접촉 시각</a>, <a href="#recovery">재정비 시간</a>, <a href="#room">논의 중단과 체감</a>을 대조한다.</td></tr></tbody></table></div>
+<div class="jump"><a href="#q04">실험의 공정성</a><a href="#q07">쉬워진 것과 좋아진 것의 차이</a><a href="#natural">인위적인 개입을 피하는 방법</a><a href="#calculator">계산 연습</a></div>
+<div class="try"><span class="kicker">직접 설명해 보기　·　질문을 누르면 답변 예시가 열립니다</span><details id="qVR1" class="qa"><summary><span class="tag">VR1</span><span>이 게임에서 왜 VR을 사용하나요?</span></summary><div class="det"><p>저희가 만들고 싶은 건 동료 두 명과 전차 안에 들어가서 직접 한 대를 움직이는 느낌입니다. 지금 PC 시제품에서는 키보드와 마우스로 조작하는데, VR에서는 조종수가 손을 뻗어 레버를 당기고 포수가 포탄을 집어 장전하도록 만들 계획입니다. 전차장도 고개를 돌려 관측창을 살피면서 동료에게 방향을 알려 줄 수 있습니다.</p><p class="follow"><b>PC보다 더 몰입된다는 근거가 있나요?</b> 현재 PC 시제품은 협동 조작을 확인한 단계입니다. 이번 연구의 두 조건 모두 VR이므로 PC 대비 몰입도 우위는 검증 범위에 없습니다.</p></div></details><details id="qVR2" class="qa"><summary><span class="tag">VR2</span><span>VR인데 왜 자리에 앉아서 움직이도록 제한했나요?</span></summary><div class="det"><p>실제 전차처럼 좁은 내부를 생각하면, 전투 중에 자리를 오가다 동료의 시야를 가리거나 조작을 방해하는 게 오히려 몰입을 깰 수 있습니다. 그래서 각자 맡은 좌석에 앉아서 고개를 돌리고 손을 뻗어 장치를 다루도록 설계했습니다. 포수에게 보이지 않는 쪽은 전차장이 살펴서 알려 줍니다.</p><p class="follow"><b>착석하면 멀미 문제도 해결되나요?</b> 착석만으로 해결됐다고 볼 수 없습니다. 차체 진동이 시점에 전달되는 정도, 지도 판독과 장치 접근성을 VR에서 점검할 계획입니다.</p></div></details></div>
+<div class="note warm"><strong>시연과 연구의 경계</strong>팀원 간 손 동작 공유, 레버 조작과 직접 장전은 VR 확장 계획이다. VR 시점 흔들림과 섬광, 지도 가독성은 개발하면서 확인한다. 이번 AI 비교 실험에서 VR의 효과나 멀미 감소까지 검증한 것으로 설명하지 않는다.</div>
+<h3>심사 관점에 따라 먼저 보여줄 장면</h3>
+<p class="subtle">팀이 예상한 관심사에 맞춘 연습 순서다. 실제 심사 기준으로 확정된 내용은 아니다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="관점 비교"><table class=""><thead><tr><th scope="col">관점</th><th scope="col">어디부터 설명할까?</th></tr></thead><tbody><tr><td>자연스러운 적의 행동</td><td><a href="#natural">수색이 빗나가는 장면</a>에서 시작한다. 적이 관측하지 못한 플레이어 위치를 곧바로 알려 주지 않는 이유와 정해진 시간마다 나타나는 패턴을 피할 이유를 설명한다.</td></tr><tr><td>연구 목표와 지표</td><td><a href='#expect'>개입과 가설</a>에서 지표 한 쌍을 고른다. 긴 공백이 줄어도 포수가 기여했다고 느끼는지는 따로 확인한다.</td></tr><tr><td>플레이와 재미</td><td><a href='#start'>교차로 장면</a>으로 시작한다. 세 좌석의 시야 차이가 왜 대화를 만들고 <a href="#coordination">다음 교전에서 합의가 어떻게 쓰이는지</a> 보여준다.</td></tr></tbody></table></div>
+</section>
+<section id="survey" class="chapter" aria-labelledby="heading9"><div class="headline"><span class="no">부록 B　설문과 판정표</span><span class="ref">PPT 12~14쪽</span></div><h2 id="heading9">한 판이 끝나면 무엇을 남길까?</h2><p class="lead">아래는 팀이 측정 대상을 이해하고 실제 판을 복기할 때 쓰는 초안이다. 설문은 승무원별로, 행동 기록은 상황별로 작성한다. 이 페이지는 응답을 수집하거나 전송하지 않는다.</p>
+<h3><span class="index">B.1</span>각 판 직후, 경험한 임무 구간마다</h3>
+<p>출발부터 첫 임무 완료, 이후 둘째 임무 완료, 그 뒤 탈출까지로 나눈다. 플레이를 중간에 멈추지 않고, 한 판이 끝난 뒤 각 구간을 떠올리며 개별 응답한다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="문항 초안 비교"><table class=""><thead><tr><th scope="col">문항 초안</th><th scope="col">응답 방법</th></tr></thead><tbody><tr><td>이 구간에서 얼마나 긴장했나요?</td><td>1점 전혀 긴장하지 않음 ~ 7점 매우 긴장함</td></tr><tr><td>이 구간의 긴장감은 어느 정도였나요?</td><td>1점 매우 부족함 · 4점 적절함 · 7점 매우 과도함</td></tr><tr><td>다음 행동을 다른 승무원과 논의할 여유가 충분했다.</td><td>1점 전혀 그렇지 않다 ~ 7점 매우 그렇다. 논의할 필요가 없었다면 해당 없음.</td></tr></tbody></table></div>
+<h3 id="coopForm"><span class="index">B.2</span>한 판 전체의 협동 경험</h3>
+<p>각 문항에 1점(전혀 그렇지 않다)부터 5점(매우 그렇다)까지 응답한다. 한 점수로 합치기 전에 어떤 문항의 응답이 달라졌는지 본다.</p>
+<div class="tbl" tabindex="0" role="region" aria-label="측정 항목 비교"><table class=""><thead><tr><th scope="col">측정 항목</th><th scope="col">승무원에게 제시할 문항 초안</th></tr></thead><tbody><tr><td>정보 전달</td><td>내가 파악한 상황을 다른 승무원에게 전달할 수 있었다.</td></tr><tr><td>타인 정보 활용</td><td>다른 승무원이 알려 준 정보를 실제 행동을 결정할 때 활용했다.</td></tr><tr><td>역할 간 의존</td><td>임무를 수행하려면 다른 승무원의 정보와 행동이 필요했다.</td></tr><tr><td>공동 판단</td><td>다른 승무원과 의견을 나누고 다음 행동을 함께 정했다.</td></tr><tr><td>개인 기여</td><td>내가 전달한 정보나 행동이 팀의 결정과 수행에 기여했다고 느꼈다.</td></tr></tbody></table></div>
+<p><b>반복 의향</b>　“방금 경험한 방식으로 다시 한 판 하고 싶다.” 1~7점으로 답하고 그 이유를 자유롭게 남긴다.</p>
+<p><b>정신적 피로</b>　판 직전과 직후 같은 척도로 현재의 정신적 피로를 묻고, 구간별로 전투 상황을 파악하고 대응하며 얼마나 지쳤는지 확인한다. 척도와 총 응답 수는 조정 예정이다.</p>
+<h3><span class="index">B.3</span>장면 하나를 기록하는 예시</h3>
+<div class="tbl" tabindex="0" role="region" aria-label="기록란 비교"><table class=""><thead><tr><th scope="col">기록란</th><th scope="col">가상 기록</th></tr></thead><tbody><tr><td>식별</td><td>2팀 · B 조건 · 두 번째 판 · 첫 임무 이후 · 장면 04</td></tr><tr><td>시점과 대안</td><td>08:10 물자 상태 확인. 다음 임무 직행과 진지 경유 모두 가능.</td></tr><tr><td>결정 전 정보</td><td>08:12 포수가 포탄 부족을 알렸다. 전차장이 “그럼 진지에서 보급하자”고 제안했다.</td></tr><tr><td>수용과 실행</td><td>08:16 조종수 동의. 08:19 진지 방향으로 이동하고 이후 실제 방문했다.</td></tr><tr><td>판정</td><td>전체 선택 1건. 협동 행동, 합의·실행, 동료 정보 활용에 각각 1건 표시. 한 상황이 세 상황으로 늘어나지 않는다.</td></tr><tr><td>불명·누락</td><td>기록 시각을 맞출 수 없거나 판단 근거가 불분명하다면 사유를 적고 필요한 장면만 개별 확인.</td></tr></tbody></table></div>
+<div class="note"><strong>발표 전 마지막 확인</strong>시제품에서 확인한 기능, 앞으로 검증할 가설, 계산을 설명하기 위한 가상 수치를 구분한다. 시간 기준이나 AI 가중치를 물으면 구간별 테스트에서 어떤 기록을 보고 정할지 설명한다.</div>
+<footer><p><b>자료 기준</b>　Panzer Elite 발표안 v6의 2~5·8~14·16~17쪽과 발표자 노트, 연구 검증 계획 v6, 기존 팀장용·항목별 자료와 설문 초안, 팀의 피드백 논의 및 예상 질문 Q1~Q5를 반영했다. 협동은 여러 승무원이 반응해도 같은 상황에서 한 번만 센다. 세 비율에 적용할 공통 선택 상황의 범위는 이번 팀 논의를 바탕으로 정리했다.</p><div class="buttons"><a class="ctalink" href="#top">처음으로 ↑</a>　<a class="ctalink" href="#practice">질문 연습으로 ↑</a>　<button onclick="window.print()">답변 포함 인쇄</button></div></footer>
+</section></main></div>
+<script>
+(function(){
+'use strict';
+const $=q=>document.querySelector(q), all=q=>Array.from(document.querySelectorAll(q));
+function openHash(){
+ const id=decodeURIComponent(location.hash.slice(1)),el=document.getElementById(id);
+ if(!el)return;
+ if(el.tagName==='DETAILS')el.open=true;
+ let cur=el.parentElement;
+ while(cur){if(cur.tagName==='DETAILS')cur.open=true;cur=cur.parentElement;}
+ requestAnimationFrame(()=>el.scrollIntoView({block:'start'}));
+}
+window.addEventListener('hashchange',openHash);
+all('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{if(a.hash===location.hash)openHash()}));
+$('#mobNav').addEventListener('change',function(){if(location.hash==='#'+this.value)openHash();else location.hash=this.value});
+const secs=all('main .chapter'),subs=all('main h3[id]').filter(el=>Array.from($('#mobNav').options).some(o=>o.value===el.id));
+let last=null,pending=false;
+function track(){
+ pending=false;
+ let y=window.innerWidth<=985?142:92;
+ const sec=secs.filter(s=>s.getBoundingClientRect().top<=y).pop();
+ const sub=sec&&subs.filter(s=>s.closest('section')===sec&&s.getBoundingClientRect().top<=y).pop();
+ let id=(sub||sec||{}).id||'top';
+ if(last!==id){
+  all('.rail nav a').forEach(a=>{
+   const target=a.getAttribute('href').slice(1);
+   a.classList.toggle('active',!!sec&&target===sec.id);
+   a.classList.toggle('current',!!sub&&target===sub.id);
+   if(target===id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
+  });
+  if(document.activeElement!==$('#mobNav'))$('#mobNav').value=id;
+  last=id;
+ }
+ $('#readProgress').style.width=Math.max(0,Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)))+'%';
+}
+function queued(){if(!pending){pending=true;requestAnimationFrame(track)}}
+window.addEventListener('scroll',queued,{passive:true});window.addEventListener('resize',queued);
+all('details').forEach(d=>d.addEventListener('toggle',queued));
+all('[data-zoom]').forEach(btn=>btn.onclick=()=>{
+ const on=btn.getAttribute('aria-pressed')!=='true';
+ let anchor=all('h3,h2,p,.lab').find(el=>el.getBoundingClientRect().top>65);
+ let prev=anchor&&anchor.getBoundingClientRect().top;
+ document.documentElement.style.setProperty('--size',on?'20px':'');
+ all('[data-zoom]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'기본 글씨':'큰 글씨'});
+ if(anchor)scrollBy(0,anchor.getBoundingClientRect().top-prev);queued();
+});
+const msg={all:$('#chartMsg').textContent,gap:'A의 공백은 10초와 70초, B는 35초와 45초다. 평균은 모두 40초이지만 가장 긴 공백은 70초와 45초로 다르다.',overlap:'A는 50~80초의 30초, B는 50~60초의 10초가 겹쳤다. 전체 300초를 기준으로 각각 10%와 약 3.3%다.',rest:'금색 테두리가 첫 교전 직후 30초다. A는 110~140초 중 10초, B는 90~120초 중 30초를 교전 없이 보냈다. 각각 약 33.3%와 100%다.'};
+function chart(mode){
+ $('.strip').dataset.view=mode;
+ all('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+ $('#chartMsg').textContent=msg[mode]
+}
+all('[data-mode]').forEach(b=>b.onclick=()=>chart(b.dataset.mode));
+const fmt=n=>String(Math.round(n*10)/10);
+const read=(x,i)=>$('#in'+x+i);
+function update(){
+ let errors=[],values=[];
+ for(let x of ['A','B']){
+   const ins=[0,1,2].map(i=>read(x,i)),[n,s,c]=ins.map(i=>i.valueAsNumber);
+   let err='',bad=ins.find(i=>!Number.isSafeInteger(i.valueAsNumber)||i.valueAsNumber<0);
+   if(bad)err=x+'의 세 칸에 0 이상의 정수를 입력해 주세요.';
+   else if(s>n){err=x+'의 합의·실행은 전체 선택 수 이하여야 합니다.';bad=ins[1]}
+   else if(c>s){err=x+'의 정보 활용은 합의·실행 수 이하여야 합니다.';bad=ins[2]}
+   ins.forEach(i=>i.setAttribute('aria-invalid',String(i===bad)));
+   if(err)errors.push(err);
+   const val=err||n===0?null:[100*s/n,100*c/n];
+   const k=x.toLowerCase();
+   for(let i=0;i<2;i++)$('#'+k+(i+1)).textContent=err?'—':val?fmt(val[i])+'%':'미산출';
+   values.push(val)
+ }
+ $('#calculator').classList.toggle('err',errors.length>0);
+ let m='';
+ if(errors.length)m=errors.join(' ');
+ else if(!values[0]||!values[1])m='선택 상황이 0건인 조건에서는 두 비율을 구할 수 없습니다. 0%와 구분하세요.';
+ else {
+  m=['① 합의·실행','② 정보 활용'].map((l,i)=>{
+    const [a,b]=values.map(v=>v[i]);const diff=Number(fmt(b-a));
+    return l+'　'+fmt(a)+'% → '+fmt(b)+'% ('+(diff===0?'표시 단위에서 차이 없음':(diff>0?'+':'')+diff+'%p')+')';
+  }).join('　 /　 ');
+  if(Math.abs(values[0][0]-values[1][0])<1e-9&&Math.abs(values[0][1]-values[1][1])>1e-9)m+='　합의 비율이 같아도 동료 정보가 선택에 쓰인 비율은 다르다.';
+ }
+ $('#calcMsg').textContent=m;
+}
+all('.calcmatrix input').forEach(i=>i.addEventListener('input',update));
+$('#calcReset').onclick=()=>{all('.calcmatrix input').forEach(i=>i.value=i.defaultValue);update()};
+$('#loadFive').onclick=()=>{[5,3,2].forEach((v,i)=>read('A',i).value=v);update()};
+update();
+const research=all('details.qa').filter(el=>/^q0[1-7]$/.test(el.id)).sort((a,b)=>a.id.localeCompare(b.id));
+const team=all('.team-questions tbody tr').map(row=>document.getElementById(row.querySelector('a').hash.slice(1)));
+let pack='research',order=research.slice(),idx=0;
+all('[data-pack]').forEach(btn=>btn.addEventListener('click',()=>{
+ pack=btn.dataset.pack;
+ order=(pack==='team'?team:research).slice();
+ idx=0;
+ all('[data-pack]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ show();
+}));
+function show(){
+ const el=order[idx],teamPack=pack==='team',n=(teamPack?team:research).indexOf(el)+1;
+ $('#quizCount').textContent=(teamPack?'선배 질문 Q'+n:'연구 질문 0'+n)+'　·　'+(idx+1)+' / '+order.length;
+ $('#quizTitle').textContent=el.querySelector('summary span:last-child').textContent;
+ const ans=$('#quizAnswer');ans.replaceChildren();const div=el.querySelector('.det').cloneNode(true);div.style.padding='16px 0 0';
+ const a=document.createElement('a');a.href='#'+el.id;a.textContent='본문에서 답변 보기 ↗';a.addEventListener('click',()=>{if(a.hash===location.hash)openHash()});div.append(a);ans.append(div);
+ ans.hidden=true;$('#showAnswer').setAttribute('aria-expanded','false');$('#showAnswer').textContent='답변 예시 보기';
+}
+$('#showAnswer').onclick=()=>{const ans=$('#quizAnswer');ans.hidden=!ans.hidden;$('#showAnswer').textContent=ans.hidden?'답변 예시 보기':'다시 가리기';$('#showAnswer').setAttribute('aria-expanded',String(!ans.hidden))};
+$('#next').onclick=()=>{idx=(idx+1)%order.length;show()};$('#prev').onclick=()=>{idx=(idx+order.length-1)%order.length;show()};
+$('#mix').onclick=()=>{const first=order[idx];for(let j=order.length-1;j>0;--j){const k=Math.floor(Math.random()*(j+1));[order[j],order[k]]=[order[k],order[j]]}if(order[0]===first)order.push(order.shift());idx=0;show()};
+$('#drill').hidden=false;show();
+let closed=[],beforeMode='all';
+window.addEventListener('beforeprint',()=>{closed=all('details:not([open])');closed.forEach(d=>d.open=true);beforeMode=$('.strip').dataset.view;chart('all')});
+window.addEventListener('afterprint',()=>{closed.forEach(d=>d.open=false);chart(beforeMode)});
+if(location.hash)openHash();track();
+})();
+</script></body></html>
