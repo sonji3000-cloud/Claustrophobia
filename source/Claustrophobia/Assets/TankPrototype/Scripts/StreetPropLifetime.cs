@@ -1,3 +1,4 @@
+using Fusion;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -8,21 +9,21 @@ public sealed class StreetPropLifetime : MonoBehaviour
 	[SerializeField, Min(0f)] private float passAfter = 1f;
 	[SerializeField, Min(0f)] private float removeAfter = 5f;
 
-	private bool hit;
+	private TickTimer removal;
 	private bool passThrough;
 
-	private void OnCollisionEnter(Collision collision)
+	internal void StartTimer(Rigidbody tank, NetworkRunner runner)
 	{
-		if (hit || !isActiveAndEnabled || drive == null) return;
+		if (removal.IsRunning || !isActiveAndEnabled || drive == null) return;
 
-		var tank = collision.rigidbody;
 		if (tank == null || !tank.TryGetComponent(out TankMotor motor) || tank.isKinematic) return;
 
-		hit = true;
+		removal = TickTimer.CreateFromSeconds(runner, Mathf.Max(passAfter, removeAfter));
 		drive.RegisterTank(motor.gameObject);
 		Invoke(nameof(OpenToTanks), passAfter);
-		Destroy(gameObject, Mathf.Max(passAfter, removeAfter));
 	}
+
+	internal bool ShouldRemove(NetworkRunner runner) => removal.Expired(runner);
 
 	private void OpenToTanks()
 	{
