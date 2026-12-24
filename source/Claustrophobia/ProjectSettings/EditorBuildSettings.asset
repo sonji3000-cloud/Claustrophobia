@@ -34,3 +34,5 @@ EditorBuildSettings:
     guid: e0893f617ec6a2749acb7f3f49dd6cb3
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 78381e9a5486e47489be9d9390e587fe, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: bfec0086db7b8884db2af330df780d92, type: 2}

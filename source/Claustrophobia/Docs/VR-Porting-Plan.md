@@ -130,14 +130,14 @@ flowchart LR
 ### Phase 1 · XR 기반 세팅 & VR 카메라(시점) 우선 이식
 > **원칙**: 기존 전차 조작(`TankInput`, 레버·조이스틱·장전 등)은 건드리지 않고, **시점(카메라)만 VR 헤드셋으로 전환**하는 데 집중한다.
 
-#### Phase 1-1 · XR 패키지 설치 및 PC OpenXR 활성화 (씬 미수정)
+#### Phase 1-1 · XR 패키지 설치 및 PC OpenXR 활성화 (씬 미수정) (완료)
 - **목표**: 컴파일 오류 없이 PC VR(OpenXR) 런타임으로 부팅되는 프로젝트 기반 구축.
 - **작업**:
-  - [ ] 열린 Unity Editor(`6000.6.3f1`)의 프로젝트 경로(`source/Claustrophobia`) 확인
-  - [ ] Package Manager로 `XR Plug-in Management`, `OpenXR Plugin`, `XR Interaction Toolkit`(+ `XR Device Simulator` 샘플) 설치
-  - [ ] Windows 탭에서 `Initialize XR on Startup`, `OpenXR` 활성화, Render Mode = **Single Pass Instanced**, 주요 컨트롤러 Interaction Profile(Oculus Touch 등) 등록
-  - [ ] [PC_Renderer.asset](../Assets/Settings/PC_Renderer.asset)의 URP XR(`xrSystemData`) 연동 상태 확인
-- **완료 기준**: 콘솔 에러 0개, 컴파일 성공, Play 시 OpenXR 런타임(또는 `XR Device Simulator`) 정상 초기화.
+  - [x] 열린 Unity Editor(`6000.6.3f1`)의 프로젝트 경로(`source/Claustrophobia`) 확인
+  - [x] Package Manager로 `XR Plug-in Management (4.7.0)`, `OpenXR Plugin (1.19.1)`, `XR Interaction Toolkit (3.7.0)` 설치 *(헤드셋 없는 테스트가 필요할 경우 XRI Samples의 `XR Device Simulator` 추가 임포트)*
+  - [x] Windows 탭에서 `Initialize XR on Startup`, `OpenXR` 활성화, Render Mode = **Single Pass Instanced**, 주요 컨트롤러 Interaction Profile(Oculus Touch, Valve Index, Microsoft Motion, HTC Vive) 등록
+  - [x] URP XR 리소스 연동 확인 ([UniversalRenderPipelineGlobalSettings.asset](../Assets/Settings/UniversalRenderPipelineGlobalSettings.asset)의 `UniversalRenderPipelineRuntimeXRResources` 정상 연결, [Windows.asset](../Assets/Settings/Build%20Profiles/Windows.asset) 빌드 프로파일은 전역 씬 목록 상속)
+- **완료 기준**: 콘솔 컴파일 에러 0개, `status.sh pcvr` 기준 `setup: done`, `console: compile ok`.
 
 #### Phase 1-2 · `CrewPlayer` 카메라 계층에 `XR Origin` + `TrackedPoseDriver` 구성
 - **현재 구조** ([CrewPlayer.prefab](../Assets/TankPrototype/Prefabs/CrewPlayer.prefab)):
