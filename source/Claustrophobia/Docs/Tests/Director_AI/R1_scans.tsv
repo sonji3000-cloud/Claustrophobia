@@ -1,0 +1,137 @@
+run	tick	elapsed	slot	tank	netId	sensor	blocker	rayMask	visiblePosition	expectedLastAt	expectedLastPos	director	blockerReported	scanAt	lastSeenAt	lastSeenPos	lostAt	found	lost	memory	result
+4441cccc101d40a18d7305e8cd221f64	122	0.016	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.016	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	129	0.125	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.125	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	136	0.234	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.234	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	143	0.344	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.344	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	150	0.453	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.453	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	157	0.563	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.563	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	164	0.672	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.672	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	171	0.781	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		-1.000		Occluded	building-house-middle	0.781	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	178	0.891	3	Sherman D	[Id:1027]	Confirming		7		-1.000		Confirming		0.891	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	185	1.000	3	Sherman D	[Id:1027]	Confirming		7		-1.000		Confirming		1.000	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	192	1.109	3	Sherman D	[Id:1027]	Confirming		7		-1.000		Confirming		1.109	-1.000		-1.000	0	0	False	PASS
+4441cccc101d40a18d7305e8cd221f64	199	1.219	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.219	(-7.000, -0.038, 28.000)	Visible		1.219	1.219	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	206	1.328	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.328	(-7.000, -0.038, 28.000)	Visible		1.328	1.328	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	213	1.438	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.438	(-7.000, -0.038, 28.000)	Visible		1.438	1.438	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	220	1.547	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.547	(-7.000, -0.038, 28.000)	Visible		1.547	1.547	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	227	1.656	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.656	(-7.000, -0.038, 28.000)	Visible		1.656	1.656	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	234	1.766	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.766	(-7.000, -0.038, 28.000)	Visible		1.766	1.766	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	241	1.875	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	1.875	(-7.000, -0.038, 28.000)	Visible		1.875	1.875	(-7.000, -0.038, 28.000)	-1.000	1	0	True	PASS
+4441cccc101d40a18d7305e8cd221f64	248	1.984	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		1.875	(-7.000, -0.038, 28.000)	Occluded	building-house-middle	1.984	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	255	2.094	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		1.875	(-7.000, -0.038, 28.000)	Occluded	building-house-middle	2.094	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	262	2.203	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		1.875	(-7.000, -0.038, 28.000)	Occluded	building-house-middle	2.203	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	269	2.313	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		1.875	(-7.000, -0.038, 28.000)	Occluded	building-house-middle	2.313	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	276	2.422	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		1.875	(-7.000, -0.038, 28.000)	Occluded	building-house-middle	2.422	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	283	2.531	3	Sherman D	[Id:1027]	Visible		7	(-7.000, 0.106, 28.000)	2.531	(-7.000, 0.106, 28.000)	Visible		2.531	2.531	(-7.000, 0.106, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	290	2.641	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.034, 28.000)	2.641	(-7.000, -0.034, 28.000)	Visible		2.641	2.641	(-7.000, -0.034, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	297	2.750	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	2.750	(-7.000, -0.038, 28.000)	Visible		2.750	2.750	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	304	2.859	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	2.859	(-7.000, -0.038, 28.000)	Visible		2.859	2.859	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	311	2.969	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	2.969	(-7.000, -0.038, 28.000)	Visible		2.969	2.969	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	318	3.078	3	Sherman D	[Id:1027]	Visible		7	(-7.000, -0.038, 28.000)	3.078	(-7.000, -0.038, 28.000)	Visible		3.078	3.078	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	325	3.188	3	Sherman D	[Id:1027]	Visible	TankProjectile(Clone)	3	(-7.000, -0.038, 28.000)	3.188	(-7.000, -0.038, 28.000)	Visible	TankProjectile(Clone)	3.188	3.188	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	332	3.297	3	Sherman D	[Id:1027]	Visible	TankProjectile(Clone)	3	(-7.000, -0.038, 28.000)	3.297	(-7.000, -0.038, 28.000)	Visible	TankProjectile(Clone)	3.297	3.297	(-7.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	339	3.406	3	Sherman D	[Id:1027]	Visible		7	(-10.000, 0.150, 28.000)	3.406	(-10.000, 0.150, 28.000)	Visible		3.406	3.406	(-10.000, 0.150, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	346	3.516	3	Sherman D	[Id:1027]	Visible		7	(-10.000, 0.074, 28.000)	3.516	(-10.000, 0.074, 28.000)	Visible		3.516	3.516	(-10.000, 0.074, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	353	3.625	3	Sherman D	[Id:1027]	Visible		7	(-10.000, -0.037, 28.000)	3.625	(-10.000, -0.037, 28.000)	Visible		3.625	3.625	(-10.000, -0.037, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	360	3.734	3	Sherman D	[Id:1027]	Visible		7	(-10.000, -0.038, 28.000)	3.734	(-10.000, -0.038, 28.000)	Visible		3.734	3.734	(-10.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	367	3.844	3	Sherman D	[Id:1027]	Visible		7	(-10.000, -0.038, 28.000)	3.844	(-10.000, -0.038, 28.000)	Visible		3.844	3.844	(-10.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	374	3.953	3	Sherman D	[Id:1027]	Visible		7	(-10.000, -0.038, 28.000)	3.953	(-10.000, -0.038, 28.000)	Visible		3.953	3.953	(-10.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	381	4.063	3	Sherman D	[Id:1027]	Visible		7	(-10.000, -0.038, 28.000)	4.063	(-10.000, -0.038, 28.000)	Visible		4.063	4.063	(-10.000, -0.038, 28.000)	1.984	2	1	True	PASS
+4441cccc101d40a18d7305e8cd221f64	388	4.172	3	Sherman D	[Id:1027]	Occluded	building-house-middle	0		4.063	(-10.000, -0.038, 28.000)	Occluded	building-house-middle	4.172	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	395	4.281	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.281	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	402	4.391	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.391	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	409	4.500	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.500	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	416	4.609	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.609	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	423	4.719	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.719	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	430	4.828	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.828	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	437	4.938	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		4.938	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	444	5.047	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.047	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	451	5.156	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.156	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	458	5.266	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.266	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	465	5.375	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.375	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	472	5.484	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.484	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	479	5.594	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.594	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	486	5.703	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.703	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	493	5.813	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.813	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	500	5.922	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		5.922	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	507	6.031	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.031	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	514	6.141	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.141	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	521	6.250	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.250	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	528	6.359	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.359	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	535	6.469	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.469	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	542	6.578	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.578	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	549	6.688	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.688	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	556	6.797	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.797	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	563	6.906	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		6.906	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	570	7.016	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.016	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	577	7.125	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.125	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	584	7.234	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.234	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	591	7.344	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.344	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	598	7.453	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.453	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	605	7.563	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.563	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	612	7.672	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.672	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	619	7.781	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.781	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	626	7.891	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		7.891	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	633	8.000	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.000	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	640	8.109	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.109	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	647	8.219	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.219	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	654	8.328	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.328	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	661	8.438	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.438	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	668	8.547	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.547	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	675	8.656	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.656	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	682	8.766	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.766	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	689	8.875	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.875	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	696	8.984	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		8.984	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	703	9.094	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.094	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	710	9.203	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.203	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	717	9.313	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.313	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	724	9.422	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.422	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	731	9.531	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.531	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	738	9.641	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.641	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	745	9.750	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.750	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	752	9.859	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.859	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	759	9.969	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		9.969	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	766	10.078	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.078	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	773	10.188	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.188	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	780	10.297	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.297	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	787	10.406	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.406	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	794	10.516	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.516	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	801	10.625	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.625	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	808	10.734	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.734	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	815	10.844	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.844	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	822	10.953	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		10.953	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	829	11.063	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.063	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	836	11.172	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.172	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	843	11.281	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.281	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	850	11.391	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.391	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	857	11.500	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.500	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	864	11.609	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.609	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	871	11.719	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.719	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	878	11.828	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.828	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	885	11.938	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		11.938	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	892	12.047	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.047	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	899	12.156	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.156	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	906	12.266	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.266	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	913	12.375	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.375	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	920	12.484	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.484	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	927	12.594	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.594	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	934	12.703	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.703	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	941	12.813	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.813	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	948	12.922	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		12.922	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	955	13.031	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.031	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	962	13.141	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.141	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	969	13.250	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.250	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	976	13.359	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.359	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	983	13.469	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.469	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	990	13.578	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.578	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	997	13.688	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.688	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	1004	13.797	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.797	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	1011	13.906	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		13.906	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	1018	14.016	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.016	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	True	PASS
+4441cccc101d40a18d7305e8cd221f64	1025	14.125	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.125	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1032	14.234	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.234	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1039	14.344	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.344	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1046	14.453	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.453	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1053	14.563	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.563	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1060	14.672	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.672	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS
+4441cccc101d40a18d7305e8cd221f64	1067	14.781	3	Sherman D	[Id:1027]	OutOfRange		0		4.063	(-10.000, -0.038, 28.000)	OutOfRange		14.781	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	PASS

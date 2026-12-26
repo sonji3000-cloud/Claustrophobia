@@ -1,0 +1,7 @@
+image	run	tick	elapsed	slot	tank	state	blocker	scanAt	lastSeenAt	lastSeenPos	lostAt	found	lost	memory	actualTiger
+01_D_hidden.png	4441cccc101d40a18d7305e8cd221f64	163	0.656	3	Sherman D	Occluded	building-house-middle	0.563	-1.000		-1.000	0	0	False	(-23.000, -0.038, 28.000)
+02_D_visible.png	4441cccc101d40a18d7305e8cd221f64	233	1.750	3	Sherman D	Visible		1.656	1.656	(-7.000, -0.038, 28.000)	-1.000	1	0	True	(-7.000, -0.038, 28.000)
+03_D_occluded.png	4441cccc101d40a18d7305e8cd221f64	262	2.203	3	Sherman D	Occluded	building-house-middle	2.203	1.875	(-7.000, -0.038, 28.000)	1.984	1	1	True	(-23.000, -0.037, 28.000)
+04_D_reacquired.png	4441cccc101d40a18d7305e8cd221f64	324	3.172	3	Sherman D	Visible		3.078	3.078	(-7.000, -0.038, 28.000)	1.984	2	1	True	(-7.000, -0.038, 28.000)
+05_D_tracking.png	4441cccc101d40a18d7305e8cd221f64	372	3.922	3	Sherman D	Visible		3.844	3.844	(-10.000, -0.038, 28.000)	1.984	2	1	True	(-10.000, -0.038, 28.000)
+06_D_memory_expired.png	4441cccc101d40a18d7305e8cd221f64	1057	14.625	3	Sherman D	OutOfRange		14.563	4.063	(-10.000, -0.038, 28.000)	4.172	2	2	False	(-85.000, -0.038, -92.000)
