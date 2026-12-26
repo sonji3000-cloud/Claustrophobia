@@ -1,0 +1,17 @@
+run	tick	seconds	slot	tank	id	sequence	from	to	target	reason	directorTick	directorSince	directorCount	directorFrom	directorState	directorTarget	directorReason	result
+fa3f31be8a62445f8f91b38316d257f5	127	0.000	0	Sherman A	[Id:1027]	1	Idle	Patrol	-	Patrol started	127	0.000	1	Idle	Patrol	-	Patrol started	PASS
+fa3f31be8a62445f8f91b38316d257f5	127	0.000	1	Sherman B	[Id:1028]	1	Idle	Patrol	-	Patrol started	127	0.000	1	Idle	Patrol	-	Patrol started	PASS
+fa3f31be8a62445f8f91b38316d257f5	127	0.000	2	Sherman C	[Id:1029]	1	Idle	Patrol	-	Patrol started	127	0.000	1	Idle	Patrol	-	Patrol started	PASS
+fa3f31be8a62445f8f91b38316d257f5	127	0.000	3	Sherman D	[Id:1030]	1	Idle	Patrol	-	Patrol started	127	0.000	1	Idle	Patrol	-	Patrol started	PASS
+fa3f31be8a62445f8f91b38316d257f5	204	1.203	0	Sherman A	[Id:1027]	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 11.4 m, waypoint 1	204	1.203	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 11.4 m, waypoint 1	PASS
+fa3f31be8a62445f8f91b38316d257f5	239	1.750	0	Sherman A	[Id:1027]	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	239	1.750	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	PASS
+fa3f31be8a62445f8f91b38316d257f5	287	2.500	0	Sherman A	[Id:1027]	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	287	2.500	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	PASS
+fa3f31be8a62445f8f91b38316d257f5	302	2.734	1	Sherman B	[Id:1028]	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 10.4 m, waypoint 1	302	2.734	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 10.4 m, waypoint 1	PASS
+fa3f31be8a62445f8f91b38316d257f5	344	3.391	1	Sherman B	[Id:1028]	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	344	3.391	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	PASS
+fa3f31be8a62445f8f91b38316d257f5	392	4.141	1	Sherman B	[Id:1028]	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	392	4.141	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	PASS
+fa3f31be8a62445f8f91b38316d257f5	407	4.375	2	Sherman C	[Id:1029]	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 12.0 m, waypoint 2	407	4.375	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 12.0 m, waypoint 2	PASS
+fa3f31be8a62445f8f91b38316d257f5	442	4.922	2	Sherman C	[Id:1029]	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	442	4.922	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	PASS
+fa3f31be8a62445f8f91b38316d257f5	490	5.672	2	Sherman C	[Id:1029]	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	490	5.672	4	WaitForSight	MoveToLastSeen	TigerTank	Moving to last seen position	PASS
+fa3f31be8a62445f8f91b38316d257f5	505	5.906	3	Sherman D	[Id:1030]	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 12.6 m, waypoint 1	505	5.906	2	Patrol	StopAndFire	TigerTank	Detected TigerTank at 12.6 m, waypoint 1	PASS
+fa3f31be8a62445f8f91b38316d257f5	540	6.453	3	Sherman D	[Id:1030]	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	540	6.453	3	StopAndFire	WaitForSight	TigerTank	Tracked target no longer visible	PASS
+fa3f31be8a62445f8f91b38316d257f5	566	6.859	0	Sherman A	[Id:1027]	5	MoveToLastSeen	CheckSurroundings	TigerTank	Reached last seen position	566	6.859	5	MoveToLastSeen	CheckSurroundings	TigerTank	Reached last seen position	PASS

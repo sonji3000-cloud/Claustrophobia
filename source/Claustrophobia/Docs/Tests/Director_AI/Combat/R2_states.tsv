@@ -1,0 +1,37 @@
+image	run	tick	seconds	slot	tank	id	sight	sourceState	directorState	directorFrom	directorSince	stateTick	duration	target	count	reason	result
+07_ABCD_initial.png	fa3f31be8a62445f8f91b38316d257f5	166	0.609	0	Sherman A	[Id:1027]	OutOfRange	Patrol	Patrol	Idle	0.000	127	0.609	-	1	Patrol started	PASS
+07_ABCD_initial.png	fa3f31be8a62445f8f91b38316d257f5	166	0.609	1	Sherman B	[Id:1028]	OutOfRange	Patrol	Patrol	Idle	0.000	127	0.609	-	1	Patrol started	PASS
+07_ABCD_initial.png	fa3f31be8a62445f8f91b38316d257f5	166	0.609	2	Sherman C	[Id:1029]	OutOfRange	Patrol	Patrol	Idle	0.000	127	0.609	-	1	Patrol started	PASS
+07_ABCD_initial.png	fa3f31be8a62445f8f91b38316d257f5	166	0.609	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	0.609	-	1	Patrol started	PASS
+08_A_visible.png	fa3f31be8a62445f8f91b38316d257f5	226	1.547	0	Sherman A	[Id:1027]	Visible	StopAndFire	StopAndFire	Patrol	1.203	204	0.344	TigerTank	2	Detected TigerTank at 11.4 m, waypoint 1	PASS
+08_A_visible.png	fa3f31be8a62445f8f91b38316d257f5	226	1.547	1	Sherman B	[Id:1028]	OutOfRange	Patrol	Patrol	Idle	0.000	127	1.547	-	1	Patrol started	PASS
+08_A_visible.png	fa3f31be8a62445f8f91b38316d257f5	226	1.547	2	Sherman C	[Id:1029]	OutOfRange	Patrol	Patrol	Idle	0.000	127	1.547	-	1	Patrol started	PASS
+08_A_visible.png	fa3f31be8a62445f8f91b38316d257f5	226	1.547	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	1.547	-	1	Patrol started	PASS
+09_A_lost.png	fa3f31be8a62445f8f91b38316d257f5	265	2.156	0	Sherman A	[Id:1027]	OutOfRange	WaitForSight	WaitForSight	StopAndFire	1.750	239	0.406	TigerTank	3	Tracked target no longer visible	PASS
+09_A_lost.png	fa3f31be8a62445f8f91b38316d257f5	265	2.156	1	Sherman B	[Id:1028]	OutOfRange	Patrol	Patrol	Idle	0.000	127	2.156	-	1	Patrol started	PASS
+09_A_lost.png	fa3f31be8a62445f8f91b38316d257f5	265	2.156	2	Sherman C	[Id:1029]	OutOfRange	Patrol	Patrol	Idle	0.000	127	2.156	-	1	Patrol started	PASS
+09_A_lost.png	fa3f31be8a62445f8f91b38316d257f5	265	2.156	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	2.156	-	1	Patrol started	PASS
+10_B_visible.png	fa3f31be8a62445f8f91b38316d257f5	326	3.109	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	0.609	TigerTank	4	Moving to last seen position	PASS
+10_B_visible.png	fa3f31be8a62445f8f91b38316d257f5	326	3.109	1	Sherman B	[Id:1028]	Visible	StopAndFire	StopAndFire	Patrol	2.734	302	0.375	TigerTank	2	Detected TigerTank at 10.4 m, waypoint 1	PASS
+10_B_visible.png	fa3f31be8a62445f8f91b38316d257f5	326	3.109	2	Sherman C	[Id:1029]	OutOfRange	Patrol	Patrol	Idle	0.000	127	3.109	-	1	Patrol started	PASS
+10_B_visible.png	fa3f31be8a62445f8f91b38316d257f5	326	3.109	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	3.109	-	1	Patrol started	PASS
+11_B_lost.png	fa3f31be8a62445f8f91b38316d257f5	366	3.734	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	1.234	TigerTank	4	Moving to last seen position	PASS
+11_B_lost.png	fa3f31be8a62445f8f91b38316d257f5	366	3.734	1	Sherman B	[Id:1028]	OutOfRange	WaitForSight	WaitForSight	StopAndFire	3.391	344	0.344	TigerTank	3	Tracked target no longer visible	PASS
+11_B_lost.png	fa3f31be8a62445f8f91b38316d257f5	366	3.734	2	Sherman C	[Id:1029]	OutOfRange	Patrol	Patrol	Idle	0.000	127	3.734	-	1	Patrol started	PASS
+11_B_lost.png	fa3f31be8a62445f8f91b38316d257f5	366	3.734	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	3.734	-	1	Patrol started	PASS
+12_C_visible.png	fa3f31be8a62445f8f91b38316d257f5	426	4.672	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	2.172	TigerTank	4	Moving to last seen position	PASS
+12_C_visible.png	fa3f31be8a62445f8f91b38316d257f5	426	4.672	1	Sherman B	[Id:1028]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	4.141	392	0.531	TigerTank	4	Moving to last seen position	PASS
+12_C_visible.png	fa3f31be8a62445f8f91b38316d257f5	426	4.672	2	Sherman C	[Id:1029]	Visible	StopAndFire	StopAndFire	Patrol	4.375	407	0.297	TigerTank	2	Detected TigerTank at 12.0 m, waypoint 2	PASS
+12_C_visible.png	fa3f31be8a62445f8f91b38316d257f5	426	4.672	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	4.672	-	1	Patrol started	PASS
+13_C_lost.png	fa3f31be8a62445f8f91b38316d257f5	465	5.281	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	2.781	TigerTank	4	Moving to last seen position	PASS
+13_C_lost.png	fa3f31be8a62445f8f91b38316d257f5	465	5.281	1	Sherman B	[Id:1028]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	4.141	392	1.141	TigerTank	4	Moving to last seen position	PASS
+13_C_lost.png	fa3f31be8a62445f8f91b38316d257f5	465	5.281	2	Sherman C	[Id:1029]	OutOfRange	WaitForSight	WaitForSight	StopAndFire	4.922	442	0.359	TigerTank	3	Tracked target no longer visible	PASS
+13_C_lost.png	fa3f31be8a62445f8f91b38316d257f5	465	5.281	3	Sherman D	[Id:1030]	OutOfRange	Patrol	Patrol	Idle	0.000	127	5.281	-	1	Patrol started	PASS
+14_D_visible.png	fa3f31be8a62445f8f91b38316d257f5	525	6.219	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	3.719	TigerTank	4	Moving to last seen position	PASS
+14_D_visible.png	fa3f31be8a62445f8f91b38316d257f5	525	6.219	1	Sherman B	[Id:1028]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	4.141	392	2.078	TigerTank	4	Moving to last seen position	PASS
+14_D_visible.png	fa3f31be8a62445f8f91b38316d257f5	525	6.219	2	Sherman C	[Id:1029]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	5.672	490	0.547	TigerTank	4	Moving to last seen position	PASS
+14_D_visible.png	fa3f31be8a62445f8f91b38316d257f5	525	6.219	3	Sherman D	[Id:1030]	Visible	StopAndFire	StopAndFire	Patrol	5.906	505	0.313	TigerTank	2	Detected TigerTank at 12.6 m, waypoint 1	PASS
+15_D_lost.png	fa3f31be8a62445f8f91b38316d257f5	564	6.828	0	Sherman A	[Id:1027]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	2.500	287	4.328	TigerTank	4	Moving to last seen position	PASS
+15_D_lost.png	fa3f31be8a62445f8f91b38316d257f5	564	6.828	1	Sherman B	[Id:1028]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	4.141	392	2.688	TigerTank	4	Moving to last seen position	PASS
+15_D_lost.png	fa3f31be8a62445f8f91b38316d257f5	564	6.828	2	Sherman C	[Id:1029]	OutOfRange	MoveToLastSeen	MoveToLastSeen	WaitForSight	5.672	490	1.156	TigerTank	4	Moving to last seen position	PASS
+15_D_lost.png	fa3f31be8a62445f8f91b38316d257f5	564	6.828	3	Sherman D	[Id:1030]	OutOfRange	WaitForSight	WaitForSight	StopAndFire	6.453	540	0.375	TigerTank	3	Tracked target no longer visible	PASS

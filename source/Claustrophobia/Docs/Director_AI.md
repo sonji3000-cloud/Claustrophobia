@@ -470,24 +470,106 @@ Sherman A~D를 동시에 배치하고 플레이어를 각 전차의 전방으로
 
 ---
 
-## 4. 구현 관련 파일
+## 4. 개별 전차의 전투 상태 수집
+
+### 4.1 목적과 수집 방식
+
+같은 시야 상실 상태에서도 어떤 전차는 재발견을 기다리고, 다른 전차는 마지막 목격점으로 이동하거나 순찰 경로로 복귀할 수 있다. 지휘관은 전차별로 **무엇을 관측했는지**와 **어떤 행동을 선택했는지**를 함께 보관한다.
+
+1. `EnemyReport`를 생성할 때 현재 전투 상태와 대상을 읽고 `TankCombat.StateChanged`를 구독한다.
+2. 전환이 발생하면 이벤트 인수에서 이전 상태와 사유를, `combat.State`에서 새 상태를 읽는다. 같은 시점에 호스트 틱과 판 경과 시간을 기록한다.
+3. Inspector의 전투 정보는 `TankDirector.GetReport(slot)`이 반환한 기록을 사용한다. 전차의 전투 상태나 이동·사격 명령은 변경하지 않는다.
+4. 전차 파괴·제거, 지휘관 비활성화, 판 종료 때 구독을 해제한다. 도중에 다시 등록하면 현재 상태부터 기록을 시작한다. 등록 자체는 전환 횟수에 넣지 않는다.
+
+| 항목 | 기록 및 표시 기준 |
+|---|---|
+| 현재·이전 상태 | `CombatState`, `PreviousState`로 최근 전환을 확인한다. 등록 후 전환이 없으면 이전 상태를 표시하지 않는다. |
+| 전환 시각과 틱 | `StateSince`, `StateTick`에 최근 전환 시점을 기록한다. 아직 전환이 없으면 등록 시점이다. |
+| 상태 유지 시간 | 판 경과 시간에서 `StateSince`를 뺀 값이다. 재등록 직후에는 관찰을 시작한 이후의 시간만 표시한다. |
+| 사유와 횟수 | `StateReason`은 개별 AI가 보낸 원문이고, `StateChanges`는 등록 이후 전환 횟수다. |
+| 전투 대상 | `CombatTarget`으로 확인한다. 순찰 복귀 중 남아 있는 참조는 복귀 전 대상으로 표시한다. 대기 진입이나 표적 무효화 시에는 대상 없음으로 표시한다. |
+| 전투 상태 기계가 없는 고정 전차 | `HasCombat`이 거짓이다. 관측 정보는 계속 표시하고 전투 상태는 별도로 구분한다. |
+
+### 4.2 Inspector에서 확인하기
+
+1. Carentan 씬에서 `NetworkAsset → Session Join Init → Local Session`을 켠다.
+2. `Camera → Carentan Drive`에서 **적 배치 디버그 → 적 전차 배치 (A–D)** 를 선택한다.
+3. Play 후 **시험 시작 (0)** 을 누르고 `Camera → Tank Director`를 펼친다.
+4. **전체**는 관측과 전투 정보를 함께, **전투**는 전차별 상태 전환을, **관측**은 센서 판정과 목격 기록을 보여준다.
+5. 건물 가림을 재현하려면 Play 전에 D만 선택하고 Tiger 출발점을 **서쪽 틈 건물 뒤**로 설정한다. 시험 시작 후 **틈에 노출 → 건물 뒤로 → 틈에 노출** 순서로 이동한다.
+
+아래 캡처에서는 같은 틱의 게임 화면과 기록을 비교할 수 있도록 실제 Tank Director Inspector를 Game 창 오른쪽에 임시로 띄웠다. 일반 실행에서는 Camera의 Inspector에서 확인한다.
+
+### 4.3 Carentan 배치 시험
+
+**A~D 동시 배치 · 4.672초, 426틱**
+
+![A와 B는 마지막 목격점 이동, C는 정지 및 사격 시도, D는 순찰](Images/Director_AI/Combat/12_C_visible.png)
+
+| 전차 | 관측 상태 | 이전 → 현재 전투 상태 | 최근 전환 | 전환 횟수 |
+|---|---|---|---:|---:|
+| A | 시야 상실 | 시야 회복 대기 → 마지막 목격점 이동 | 2.500초 | 4 |
+| B | 시야 상실 | 시야 회복 대기 → 마지막 목격점 이동 | 4.141초 | 4 |
+| C | 관측 중 | 순찰 → 정지 및 사격 시도 | 4.375초 | 2 |
+| D | 미발견 | 대기 → 순찰 | 0.000초 | 1 |
+
+**D 단독 배치 · 건물 가림과 재발견**
+
+![D가 건물에 가려진 Tiger를 놓치고 시야 회복을 기다리는 장면](Images/Director_AI/Combat/03_D_occluded.png)
+
+D는 1.203초에 정지 및 사격 시도로 전환했고, 배치 로그의 실제 첫 발사는 1.578초였다. 1.969초에 시야 회복 대기, 2.406초에 재발견 후 다시 사격 시도로 전환했다. 두 번째 상실 뒤에는 4.797초에 마지막 목격점으로 이동하고 10.797초에 수색 이동 시간 초과로 순찰 복귀를 시작했다. 14.609초에 시험 중 명령을 취소하자 대기 상태로 전환되고 대상이 해제됐다.
+
+### 4.4 검증 결과
+
+Unity 로컬 호스트에서 Tiger 위치를 자동으로 변경했다. 검증 도구가 개별 AI의 상태 변경 이벤트를 별도로 기록하고 지휘관이 받은 값과 대조했다. 전차 식별, 이전·현재 상태, 전투 대상, 전환 사유, 시각, 틱, 횟수를 확인했다. 기존 배치 로그의 `combat_state` 행과도 전차·순서·상태·시각·사유를 비교했다.
+
+| 검증 항목 | 결과 |
+|---|---|
+| D 단독 배치 | 전환 8건 일치 |
+| A~D 동시 배치 | 전환 16건 일치 |
+| 두 판의 캡처 18장 | 전차별 기록 45건이 각 캡처 틱의 마지막 전환과 일치 |
+| 관측 정보 회귀 검사 | 센서 검사 393건 일치 |
+| 추가 전투 시험장 | 전환 11건 일치. 두 환경을 합쳐 13개 전투 상태 확인 |
+| 등록 수명 | 파괴·네트워크 제거 시 구독 해제, 순찰·공격 도중 재등록 시 중복 구독 없음 |
+
+네 대 배치 시험에서 종료 버튼에 해당하는 `StopDeployment()` 호출로 지휘관 연결을 해제한 뒤, 전차 네 대가 각각 대기로 전환했다. 이 4건은 [대조표](Tests/Director_AI/Combat/comparison.tsv)에 `After unbind`로 남겼다. 연결 중 발생한 명령 취소는 정상 전환으로 집계했다.
+
+<details>
+<summary>추가 전투 시험장의 사격 위치 변경 캡처</summary>
+
+![표적은 보이지만 사선이 막혀 사격 위치를 변경하는 전차](Images/Director_AI/Combat/18_reposition.png)
+
+기존 TankAIIntegrationTest 씬의 전차를 시험용 지휘관에 연결해 접근, 사격 위치 변경, 근거리 후진, 피격 후 주변 확인, 강제 이동, 퇴각을 확인했다. 실제 멀티플레이와 지원 명령 판단은 시험 범위에 포함하지 않았다.
+
+</details>
+
+#### 검증 자료
+
+- [D 단독 전환 대조](Tests/Director_AI/Combat/R1_transitions.tsv) · [캡처 시점](Tests/Director_AI/Combat/R1_states.tsv) · [기존 배치 로그](Tests/Director_AI/Combat/R1_trial.tsv)
+- [A~D 전환 대조](Tests/Director_AI/Combat/R2_transitions.tsv) · [캡처 시점](Tests/Director_AI/Combat/R2_states.tsv) · [기존 배치 로그](Tests/Director_AI/Combat/R2_trial.tsv)
+- [추가 전투 시험장 전환 대조](Tests/Director_AI/Combat/Extra2_events.tsv)
+
+---
+
+## 5. 구현 관련 파일
 
 | 파일 | 담당 기능 |
 |---|---|
 | [`TankDirector.cs`](../Assets/TankPrototype/Scripts/TankDirector.cs) | 지휘관 실행 및 전차 등록 관리 |
-| [`EnemyReport.cs`](../Assets/TankPrototype/Scripts/EnemyReport.cs) | 전차별 참조 및 관측 정보 저장 |
+| [`EnemyReport.cs`](../Assets/TankPrototype/Scripts/EnemyReport.cs) | 전차별 참조, 관측 정보 및 전투 상태 저장 |
+| [`TankCombat.cs`](../Assets/TankPrototype/Scripts/TankCombat.cs) | 개별 전차의 전투 상태 결정과 전환 이벤트 전달 |
 | [`TankAI.cs`](../Assets/TankPrototype/Scripts/TankAI.cs) | 전차 제거 이벤트 전달 |
 | [`TankSensor.cs`](../Assets/TankPrototype/Scripts/TankSensor.cs) | 탐지 결과 제공 |
 | [`CarentanDrive.cs`](../Assets/TankPrototype/Scripts/CarentanDrive.cs) | 배치 시작·종료 및 지휘관 연결 |
 | [`CarentanTrialLog.cs`](../Assets/TankPrototype/Scripts/CarentanTrialLog.cs) | 기존 배치 시험 이벤트 기록 |
-| [`TankDirectorEditor.cs`](../Assets/TankPrototype/Editor/TankDirectorEditor.cs) | 지휘관 관측 정보 Inspector 표시 |
+| [`TankDirectorEditor.cs`](../Assets/TankPrototype/Editor/TankDirectorEditor.cs) | 지휘관의 관측 정보와 전투 상태를 Inspector에 표시 |
 | [`TankSensorEditor.cs`](../Assets/TankPrototype/Editor/TankSensorEditor.cs) | 센서 판정 표시 |
 | [`CarentanDriveEditor.cs`](../Assets/TankPrototype/Editor/CarentanDriveEditor.cs) | 시험 설정 및 플레이어 이동 제어 |
 | [`Carentan.unity`](../Assets/TankPrototype/Scenes/Carentan.unity) | 지휘관 컴포넌트 배치와 참조 연결 |
 
 ---
 
-## 5. 현재 개발 진행 상황
+## 6. 현재 개발 진행 상황
 
 | 작업 | 진행 상태 |
 |---|---|
@@ -496,7 +578,7 @@ Sherman A~D를 동시에 배치하고 플레이어를 각 전차의 전방으로
 | 전차별 플레이어 관측 정보 수집 | ✅ 완료 |
 | 관측 정보 Inspector 시각화 | ✅ 완료 |
 | 기존 전차 배치 시험 연동 | ✅ 완료 |
-| 전차별 전투 상태 수집 | 미구현 |
+| 전차별 전투 상태 수집 | ✅ 완료 |
 | 사격 가능 여부 및 실제 발사 정보 수집 | 미구현 |
 | 개별 전차 교전 여부 판단 | 미구현 |
 | 전체 전장 상황 종합 판단 | 미구현 |
@@ -504,6 +586,6 @@ Sherman A~D를 동시에 배치하고 플레이어를 각 전차의 전방으로
 | 명령 생성 및 전달 | 미구현 |
 | 명령 수행 결과 평가 | 미구현 |
 
-현재 지휘관은 **어떤 전차가 플레이어를 언제, 어디에서 발견하고 놓쳤는지 파악할 수 있는 상태**다.
+현재 지휘관은 **각 전차가 언제 어디에서 플레이어를 발견하고 놓쳤는지, 이후 어떤 행동을 선택했는지** 파악할 수 있다.
 
 다만 해당 전차가 실제로 교전 중인지, 지원이 필요한지, 다른 전차를 어디로 이동시켜야 하는지에 대한 판단은 아직 수행하지 않는다.

@@ -1,0 +1,72 @@
+seconds	actor	event	request	shot	detail
+0.000	Trial	start			hp=300.00 invulnerable=True enemies=A,B,C,D start=Tiger Start - Southern Road pos=(-85.00, 0.15, -92.00) yaw=0.00
+0.000	A	combat_state			Idle->Patrol reason=Patrol started lastSeen=- move=Idle pos=(55.00, 0.15, 24.00) waypoint=1 destination=(55.00, 0.15, 24.00) speed=0.20m/s
+0.000	B	combat_state			Idle->Patrol reason=Patrol started lastSeen=- move=Idle pos=(-165.00, 0.15, 13.00) waypoint=1 destination=(-165.00, 0.15, 13.00) speed=0.20m/s
+0.000	C	combat_state			Idle->Patrol reason=Patrol started lastSeen=- move=Idle pos=(20.00, 0.15, 85.00) waypoint=1 destination=(20.00, 0.15, 85.00) speed=0.20m/s
+0.000	D	combat_state			Idle->Patrol reason=Patrol started lastSeen=- move=Idle pos=(7.00, 0.15, 14.00) waypoint=1 destination=(7.00, 0.15, 14.00) speed=0.20m/s
+0.109	A	sight_state			Invalid->OutOfRange blocker=
+0.109	A	move_state			move=Moving pos=(55.00, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s reason=
+0.109	B	sight_state			Invalid->OutOfRange blocker=
+0.109	B	move_state			move=Moving pos=(-165.00, -0.08, 13.00) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.00m/s reason=
+0.109	C	sight_state			Invalid->OutOfRange blocker=
+0.109	C	move_state			move=Moving pos=(20.00, -0.08, 85.00) waypoint=1 destination=(20.00, 0.10, 76.00) speed=0.00m/s reason=
+0.109	D	sight_state			Invalid->OutOfRange blocker=
+0.109	D	move_state			move=Moving pos=(7.00, -0.08, 14.00) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s reason=
+0.875	A	sight_state			OutOfRange->Confirming blocker=
+1.203	A	sight_found			Tiger=(67.27, -0.04, 24.00) enemy=(55.84, -0.08, 24.00)
+1.203	A	combat_state			Patrol->StopAndFire reason=Detected TigerTank at 11.4 m, waypoint 1 lastSeen=(67.27, -0.04, 24.00) move=Idle pos=(55.84, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s
+1.313	A	move_state			move=Idle pos=(55.86, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s reason=
+1.406	A	shot_fired		1	chamber=Recovering pos=(55.86, -0.08, 24.00) speed=0.00m/s rotation=(0.00, 90.00, 0.00) angular=(0.00, 0.00, 0.00)rad/s muzzle=(59.09, 2.31, 24.00)
+1.422	A	move_state			move=Idle pos=(55.86, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s reason=
+1.547	A	shot_impact		1	target=Tiger collider=TigerTank pos=(65.36, 1.70, 24.00) reason=Collision damage=25.00 outcome=Invulnerable actualHP=300.00->300.00 virtualHP=300.00->275.00
+1.750	A	sight_lost			state=OutOfRange blocker= lastSeen=(67.27, -0.04, 24.00)
+1.750	A	combat_state			StopAndFire->WaitForSight reason=Tracked target no longer visible lastSeen=(67.27, -0.04, 24.00) move=Idle pos=(55.86, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s
+1.750	D	move_state			move=Arrived pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s reason=
+1.859	A	move_state			move=Idle pos=(55.86, -0.08, 24.00) waypoint=1 destination=(72.00, 0.10, 24.00) speed=0.00m/s reason=
+2.406	B	sight_state			OutOfRange->Confirming blocker=
+2.500	A	combat_state			WaitForSight->MoveToLastSeen reason=Moving to last seen position lastSeen=(67.27, -0.04, 24.00) move=Moving pos=(55.86, -0.08, 24.00) waypoint=1 destination=(67.27, 0.10, 24.00) speed=0.00m/s
+2.516	A	move_state			move=Moving pos=(55.86, -0.08, 24.00) waypoint=1 destination=(67.27, 0.10, 24.00) speed=0.00m/s reason=
+2.734	B	sight_found			Tiger=(-164.99, 0.02, 29.41) enemy=(-164.98, -0.06, 18.99)
+2.734	B	combat_state			Patrol->StopAndFire reason=Detected TigerTank at 10.4 m, waypoint 1 lastSeen=(-164.99, 0.02, 29.41) move=Idle pos=(-164.98, -0.06, 18.99) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.01m/s
+2.844	B	move_state			move=Idle pos=(-164.98, -0.06, 19.02) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.02m/s reason=
+2.953	B	move_state			move=Idle pos=(-164.98, -0.06, 19.02) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.02m/s reason=
+2.953	B	shot_fired		1	chamber=Recovering pos=(-164.98, -0.06, 19.02) speed=0.02m/s rotation=(359.80, 0.01, 0.21) angular=(0.00, 0.00, 0.00)rad/s muzzle=(-164.99, 2.29, 22.24)
+3.109	B	shot_impact		1	target=Tiger collider=TigerTank pos=(-164.99, 2.04, 26.24) reason=Collision damage=25.00 outcome=Invulnerable actualHP=300.00->300.00 virtualHP=275.00->250.00
+3.391	B	sight_lost			state=OutOfRange blocker= lastSeen=(-164.99, 0.02, 29.41)
+3.391	B	combat_state			StopAndFire->WaitForSight reason=Tracked target no longer visible lastSeen=(-164.99, 0.02, 29.41) move=Idle pos=(-164.97, -0.06, 19.02) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.02m/s
+3.500	B	move_state			move=Idle pos=(-164.97, -0.06, 19.02) waypoint=1 destination=(-165.00, 0.10, 49.00) speed=0.02m/s reason=
+3.938	C	move_state			move=Moving pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s reason=
+4.047	C	sight_state			OutOfRange->Confirming blocker=
+4.141	B	combat_state			WaitForSight->MoveToLastSeen reason=Moving to last seen position lastSeen=(-164.99, 0.02, 29.41) move=Moving pos=(-164.95, -0.06, 19.03) waypoint=1 destination=(-164.99, 0.10, 29.41) speed=0.02m/s
+4.156	B	move_state			move=Moving pos=(-164.95, -0.06, 19.03) waypoint=1 destination=(-164.99, 0.10, 29.41) speed=0.02m/s reason=
+4.375	C	sight_found			Tiger=(19.99, -0.04, 64.19) enemy=(20.00, -0.08, 76.19)
+4.375	C	combat_state			Patrol->StopAndFire reason=Detected TigerTank at 12.0 m, waypoint 2 lastSeen=(19.99, -0.04, 64.19) move=Idle pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s
+4.484	C	move_state			move=Idle pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s reason=
+4.594	C	move_state			move=Idle pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s reason=
+4.703	C	shot_fired		1	chamber=Recovering pos=(20.00, -0.08, 76.19) speed=0.00m/s rotation=(0.00, 189.94, 0.00) angular=(0.00, 0.00, 0.00)rad/s muzzle=(20.01, 2.34, 72.96)
+4.922	C	sight_lost			state=OutOfRange blocker= lastSeen=(19.99, -0.04, 64.19)
+4.922	C	combat_state			StopAndFire->WaitForSight reason=Tracked target no longer visible lastSeen=(19.99, -0.04, 64.19) move=Idle pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s
+5.031	C	move_state			move=Idle pos=(20.00, -0.08, 76.19) waypoint=2 destination=(20.00, 0.10, 125.00) speed=0.00m/s reason=
+5.531	C	shot_impact		1	target=Carentan Terrain (500 x 500 m) collider=Carentan Terrain (500 x 500 m) pos=(20.04, 0.00, 59.64) reason=Collision
+5.578	D	sight_state			OutOfRange->Confirming blocker=
+5.672	C	combat_state			WaitForSight->MoveToLastSeen reason=Moving to last seen position lastSeen=(19.99, -0.04, 64.19) move=Moving pos=(20.00, -0.08, 76.19) waypoint=2 destination=(19.99, 0.10, 64.19) speed=0.00m/s
+5.688	C	move_state			move=Moving pos=(20.00, -0.08, 76.19) waypoint=2 destination=(19.99, 0.10, 64.19) speed=0.04m/s reason=
+5.906	D	sight_found			Tiger=(-2.04, -0.04, 24.12) enemy=(6.28, -0.08, 14.70)
+5.906	D	combat_state			Patrol->StopAndFire reason=Detected TigerTank at 12.6 m, waypoint 1 lastSeen=(-2.04, -0.04, 24.12) move=Arrived pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s
+5.969	D	shot_fired		1	chamber=Recovering pos=(6.28, -0.08, 14.70) speed=0.00m/s rotation=(0.00, 315.36, 0.00) angular=(0.00, 0.00, 0.00)rad/s muzzle=(4.16, 2.37, 17.13)
+6.016	D	move_state			move=Idle pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s reason=
+6.219	D	shot_impact		1	target=Tiger collider=TigerTank pos=(-0.17, 1.91, 21.95) reason=Collision damage=25.00 outcome=Invulnerable actualHP=300.00->300.00 virtualHP=250.00->225.00
+6.453	D	sight_lost			state=OutOfRange blocker= lastSeen=(-2.04, -0.04, 24.18)
+6.453	D	combat_state			StopAndFire->WaitForSight reason=Tracked target no longer visible lastSeen=(-2.04, -0.04, 24.18) move=Idle pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s
+6.563	D	move_state			move=Idle pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s reason=
+6.859	A	combat_state			MoveToLastSeen->CheckSurroundings reason=Reached last seen position lastSeen=(67.27, -0.04, 24.00) move=Arrived pos=(67.54, -0.08, 24.00) waypoint=1 destination=(67.27, 0.10, 24.00) speed=0.00m/s
+6.891	A	move_state			move=Idle pos=(67.54, -0.08, 24.00) waypoint=1 destination=(67.27, 0.10, 24.00) speed=0.00m/s reason=
+7.063	A	combat_state			CheckSurroundings->Idle reason=Actions stopped lastSeen=(67.27, -0.04, 24.00) move=Idle pos=(67.54, -0.08, 24.00) waypoint=1 destination=(67.27, 0.10, 24.00) speed=0.00m/s
+7.063	B	combat_state			MoveToLastSeen->Idle reason=Actions stopped lastSeen=(-164.99, 0.02, 29.41) move=Moving pos=(-164.88, -0.03, 27.26) waypoint=1 destination=(-164.99, 0.10, 29.41) speed=4.63m/s
+7.063	C	combat_state			MoveToLastSeen->Idle reason=Actions stopped lastSeen=(19.99, -0.04, 64.19) move=Moving pos=(19.92, -0.08, 74.24) waypoint=2 destination=(19.99, 0.10, 64.19) speed=2.80m/s
+7.063	D	combat_state			WaitForSight->Idle reason=Actions stopped lastSeen=(-2.04, -0.04, 24.18) move=Idle pos=(6.28, -0.08, 14.70) waypoint=1 destination=(6.00, 0.10, 15.00) speed=0.00m/s
+7.078	Trial	summary			reason=stopped actualHP=300.00 virtualHP=225.00 blockedHits=3 spotted=- firstMove=- firstHit=1.547 cover=- counterHit=- actualDestroyed=- virtualDestroyed=- goal=-
+7.078	A	hits_summary			TigerHits=1 blocked=1
+7.078	B	hits_summary			TigerHits=1 blocked=1
+7.078	C	hits_summary			TigerHits=0 blocked=0
+7.078	D	hits_summary			TigerHits=1 blocked=1
