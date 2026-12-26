@@ -100,6 +100,10 @@ public sealed class TankAI : NetworkBehaviour
 	public TankPath Path => path;
 	public TankSensor Sensor => sensor;
 	public TankCombat Combat => combat;
+	public bool IsStationary => stationary;
+	internal TankHealth Health => health;
+	internal TankGun Gun => gun;
+	internal event System.Action<TankAI> Removed;
 	internal int DamageHitCount => health.DamageHitCount;
 	public uint CommandId { get; private set; }
 	public int RetryCount { get; private set; }
@@ -172,6 +176,7 @@ public sealed class TankAI : NetworkBehaviour
 	{
 		if (sensor != null) sensor.ClearState();
 		StopActions("Self destroyed");
+		Removed?.Invoke(this);
 	}
 
 	public override void Spawned()
@@ -962,6 +967,7 @@ public sealed class TankAI : NetworkBehaviour
 		ClearMove(stopMotor: false);
 		if (sensor != null) sensor.ClearState();
 		if (combat != null) combat.ClearState(reason);
+		Removed?.Invoke(this);
 	}
 
 	private static bool IsFinite(float value)

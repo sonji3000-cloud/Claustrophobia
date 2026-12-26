@@ -60,6 +60,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	}
 
 	[SerializeField] private TankSceneLink sceneLink;
+	[SerializeField] private TankDirector director;
 	[SerializeField] private NetworkObject enemyPrefab;
 	[SerializeField] private Transform enemySpawn;
 	[SerializeField] private Transform[] patrol;
@@ -141,9 +142,10 @@ public sealed class CarentanDrive : MonoBehaviour
 	public const int DeploymentCount = 4;
 	private const double EntryDelay = 4d;
 	private static readonly string[] DeploymentNames = { "A", "B", "C", "D" };
-	private readonly TankAI[] deployed = new TankAI[DeploymentCount];
+	private TankAI[] deployed = Array.Empty<TankAI>();
 	private DeploymentState deploymentState;
 	private NetworkRunner deploymentRunner;
+	private Guid deploymentId;
 	private double deploymentAt;
 	private double deploymentDuration;
 	private TankMotor playerMotor;
@@ -271,7 +273,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	public TankAI GetDeployed(int index)
 	{
-		if ((uint)index >= DeploymentCount) return null;
+		if ((uint)index >= DeploymentCount || index >= deployed.Length) return null;
 
 		TankAI tank = deployed[index];
 		return tank != null && tank.Object != null && tank.Object.IsValid ? tank : null;
@@ -306,6 +308,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	private void OnEnable()
 	{
 		if (sceneLink == null) return;
+		if (director != null) director.Enabled += ResumeDirector;
 		sceneLink.StageChanged += OnStageChanged;
 		if (sceneLink.IsReady) OnStageChanged(TankSceneLink.Stage.Ready);
 	}
@@ -314,7 +317,7 @@ public sealed class CarentanDrive : MonoBehaviour
 	{
 		if (stage != TankSceneLink.Stage.Ready)
 		{
-			UnbindMissionViews();
+			UnbindScene();
 			StopPatrol();
 			if (IsTrial)
 			{
@@ -411,7 +414,11 @@ public sealed class CarentanDrive : MonoBehaviour
 	private void PrepareMission(NetworkRunner runner, TankControl player)
 	{
 		if (loadedLayout == Layout.Mission && MissionTarget != null && MissionTarget.IsReady
-			&& MissionTarget.Runner == runner) return;
+			&& MissionTarget.Runner == runner)
+		{
+			ResumeRound();
+			return;
+		}
 
 		if (mission == null || !mission.IsSpawned)
 		{
@@ -444,9 +451,20 @@ public sealed class CarentanDrive : MonoBehaviour
 
 		if (!TrySpawnMissionTarget(runner)) return;
 
-		error = SpawnDeployment(runner) ?? StartDeployedPatrols();
+		MissionTarget.TryGetComponent(out TankAI guard);
+#if UNITY_EDITOR
+		MissionGuard = guard;
+#endif
+		error = SpawnDeployment(runner, guard);
+		if (error == null)
+		{
+			BeginRound(runner);
+			error = StartDeployedPatrols();
+		}
+
 		if (error != null)
 		{
+			EndRound();
 			DespawnDeployment(runner);
 			runner.Despawn(MissionTarget.Object);
 			MissionTarget = null;
@@ -487,10 +505,6 @@ public sealed class CarentanDrive : MonoBehaviour
 		}
 
 		MissionTarget = target;
-#if UNITY_EDITOR
-		target.TryGetComponent(out TankAI guard);
-		MissionGuard = guard;
-#endif
 		RegisterTank(target.gameObject);
 		return true;
 	}
@@ -562,8 +576,11 @@ public sealed class CarentanDrive : MonoBehaviour
 		return null;
 	}
 
-	private string SpawnDeployment(NetworkRunner runner)
+	private string SpawnDeployment(NetworkRunner runner, TankAI extra = null)
 	{
+		deployed = new TankAI[DeploymentCount + (extra != null ? 1 : 0)];
+		if (extra != null) deployed[DeploymentCount] = extra;
+
 		for (int i = 0; i < DeploymentCount; i++)
 		{
 			if (!IsDeploymentSelected(i)) continue;
@@ -693,9 +710,8 @@ public sealed class CarentanDrive : MonoBehaviour
 	{
 		if (!CanStartDeployment) return;
 
-		deploymentAt = deploymentRunner.SimulationTime;
 		deploymentState = DeploymentState.Running;
-		PlayerHealth.Died += OnTigerDied;
+		BeginRound(deploymentRunner);
 		if (CanRestartTrial)
 			trialLog = new CarentanTrialLog(deploymentRunner, PlayerHealth, deployed, DeploymentPoint,
 				deploymentCover, deploymentGoal, TrialInvulnerable, deploymentAt);
@@ -709,6 +725,36 @@ public sealed class CarentanDrive : MonoBehaviour
 		}
 
 		DeploymentError = "";
+	}
+
+	private void BeginRound(NetworkRunner runner)
+	{
+		deploymentRunner = runner;
+		deploymentAt = runner.SimulationTime;
+		deploymentId = Guid.NewGuid();
+		ResumeRound();
+	}
+
+	private void ResumeRound()
+	{
+		if (deploymentId == Guid.Empty || PlayerHealth == null || PlayerHealth.Destroyed) return;
+
+		PlayerHealth.Died -= OnTigerDied;
+		PlayerHealth.Died += OnTigerDied;
+		ResumeDirector();
+	}
+
+	private void ResumeDirector()
+	{
+		if (director == null || deploymentId == Guid.Empty || !sceneLink.IsReady) return;
+		director.Bind(deploymentRunner, deploymentId, deploymentAt, PlayerHealth, deployed);
+	}
+
+	private void EndRound()
+	{
+		deploymentId = Guid.Empty;
+		if (PlayerHealth != null) PlayerHealth.Died -= OnTigerDied;
+		if (director != null) director.Unbind();
 	}
 
 	private string StartDeployedPatrols()
@@ -725,7 +771,11 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	public void StopDeployment() => EndDeployment("stopped");
 
-	private void OnTigerDied() => EndDeployment("Tiger destroyed");
+	private void OnTigerDied()
+	{
+		if (DeploymentStarted) EndDeployment("Tiger destroyed");
+		else EndRound();
+	}
 
 	private void EndDeployment(string reason)
 	{
@@ -733,7 +783,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 		deploymentDuration = DeploymentSeconds;
 		deploymentState = DeploymentState.Stopped;
-		if (PlayerHealth != null) PlayerHealth.Died -= OnTigerDied;
+		EndRound();
 		trialEnd = reason;
 
 		ClearSoloLevers();
@@ -1111,8 +1161,10 @@ public sealed class CarentanDrive : MonoBehaviour
 		mission.Runner.RecordKill();
 	}
 
-	private void UnbindMissionViews()
+	private void UnbindScene()
 	{
+		if (director != null) director.Unbind();
+		if (PlayerHealth != null) PlayerHealth.Died -= OnTigerDied;
 		if (playerGun != null) playerGun.ImpactTraced -= OnPlayerImpact;
 		playerGun = null;
 		if (commanderMap != null) commanderMap.Unbind();
@@ -1310,7 +1362,8 @@ public sealed class CarentanDrive : MonoBehaviour
 		Comparison?.Dispose();
 #endif
 		if (sceneLink != null) sceneLink.StageChanged -= OnStageChanged;
-		UnbindMissionViews();
+		if (director != null) director.Enabled -= ResumeDirector;
+		UnbindScene();
 		ClearSoloLevers();
 		StopFollowing();
 		StopPatrol();

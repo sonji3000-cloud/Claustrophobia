@@ -32983,6 +32983,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1302798522}
   - component: {fileID: 1302798521}
+  - component: {fileID: 1302798523}
   m_Layer: 0
   m_Name: Camera
   m_TagString: Untagged
@@ -33003,6 +33004,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarentanDrive
   sceneLink: {fileID: 2140000002}
+  director: {fileID: 1302798523}
   enemyPrefab: {fileID: 1063485573440266471, guid: 3767a14a7db2a5640bd1ad74962160e1, type: 3}
   enemySpawn: {fileID: 143531402}
   patrol:
@@ -33103,6 +33105,18 @@ MonoBehaviour:
   missionEntryText: "\uC2DC\uAC00\uC9C0 \uC9C4\uC785"
   missionTargetText: "\uC9C0\uD718\uAD00 \uC804\uCC28 \uACA9\uD30C"
   missionReturnText: "\uC9C4\uC785 \uD1B5\uB85C\uB85C \uBCF5\uADC0"
+--- !u!114 &1302798523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1302798520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 700e45a086424e81aee8d0676cbb36c7, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::TankDirector
 --- !u!4 &1302798522
 Transform:
   m_ObjectHideFlags: 0
