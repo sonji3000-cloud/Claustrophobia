@@ -5,6 +5,8 @@ using UnityEngine;
 public sealed class EnemyReport
 {
 	private readonly TankDirector director;
+	private TankTarget combatTarget;
+	private uint targetVersion;
 
 	public int Slot { get; }
 	public NetworkId Id { get; }
@@ -32,6 +34,17 @@ public sealed class EnemyReport
 	public TankSensor.SightState LossReason { get; private set; }
 	public Collider LossBlocker { get; private set; }
 
+	// On a mid-round bind we only know how long we have observed the current state.
+	public bool HasCombat => StateSince >= 0d;
+	public TankCombat.CombatState CombatState { get; private set; }
+	public TankCombat.CombatState PreviousState { get; private set; }
+	public double StateSince { get; private set; } = -1d;
+	public int StateTick { get; private set; }
+	public int StateChanges { get; private set; }
+	public string StateReason { get; private set; } = "";
+	public TankTarget CombatTarget => combatTarget != null && combatTarget.Version == targetVersion
+		&& combatTarget.CanTarget ? combatTarget : null;
+
 	internal EnemyReport(TankDirector director, int slot, TankAI ai)
 	{
 		this.director = director;
@@ -41,13 +54,42 @@ public sealed class EnemyReport
 
 		Sensor.Scanned += OnScanned;
 		Sensor.Cleared += OnCleared;
+
+		if (Combat != null)
+		{
+			RecordCombat(Combat);
+			Combat.StateChanged += OnCombatChanged;
+		}
 	}
 
 	internal void Unbind()
 	{
-		if (Sensor == null) return;
-		Sensor.Scanned -= OnScanned;
-		Sensor.Cleared -= OnCleared;
+		if (Sensor != null)
+		{
+			Sensor.Scanned -= OnScanned;
+			Sensor.Cleared -= OnCleared;
+		}
+
+		if (Combat != null) Combat.StateChanged -= OnCombatChanged;
+	}
+
+	private void OnCombatChanged(TankCombat combat, TankCombat.CombatState previous, string reason)
+	{
+		PreviousState = previous;
+		StateReason = reason;
+		StateChanges++;
+		RecordCombat(combat);
+	}
+
+	private void RecordCombat(TankCombat combat)
+	{
+		CombatState = combat.State;
+		StateSince = director.Elapsed;
+		StateTick = director.Tick;
+
+		// ClearState raises the Idle transition before clearing its old target.
+		combatTarget = CombatState == TankCombat.CombatState.Idle ? null : combat.Target;
+		targetVersion = combat.TargetVersion;
 	}
 
 	private void OnScanned(TankSensor sensor)

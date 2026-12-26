@@ -1,9 +1,14 @@
 using UnityEditor;
 using UnityEngine;
+using State = TankCombat.CombatState;
 
 [CustomEditor(typeof(TankDirector))]
 public sealed class TankDirectorEditor : Editor
 {
+	private enum View { All, Combat, Sight }
+	private static readonly string[] Tabs = { "전체", "전투", "관측" };
+	private View view;
+
 	public override bool RequiresConstantRepaint() => EditorApplication.isPlaying;
 
 	public override void OnInspectorGUI()
@@ -25,6 +30,8 @@ public sealed class TankDirectorEditor : Editor
 		using (new EditorGUI.DisabledScope(true))
 			EditorGUILayout.ObjectField("관측 대상", director.Player, typeof(TankHealth), true);
 
+		view = (View)GUILayout.Toolbar((int)view, Tabs);
+
 		for (int i = 0; i < director.SlotCount; i++)
 		{
 			EnemyReport report = director.GetReport(i);
@@ -34,7 +41,7 @@ public sealed class TankDirectorEditor : Editor
 		EditorGUILayout.LabelField("판 ID", director.RunId.ToString("N"), EditorStyles.miniLabel);
 	}
 
-	private static void DrawReport(EnemyReport report, TankHealth player, double now)
+	private void DrawReport(EnemyReport report, TankHealth player, double now)
 	{
 		using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
 		{
@@ -48,6 +55,9 @@ public sealed class TankDirectorEditor : Editor
 			string slot = report.IsStationary ? $"슬롯 {report.Slot} (고정)" : $"슬롯 {report.Slot}";
 			using (new EditorGUI.DisabledScope(true))
 				EditorGUILayout.ObjectField($"{slot}  {report.Id}", report.AI, typeof(TankAI), true);
+
+			if (view != View.Sight) DrawCombat(report, now);
+			if (view == View.Combat) return;
 
 			string state = report.LastScanAt < 0d ? "검사 대기"
 				: $"{TankSensorEditor.StateText(report.Sight)}  ({report.LastScanAt:F3}초)";
@@ -77,6 +87,47 @@ public sealed class TankDirectorEditor : Editor
 				EditorGUILayout.LabelField("상실 당시 가림 물체", report.LossBlocker.name);
 		}
 	}
+
+	private static void DrawCombat(EnemyReport report, double now)
+	{
+		if (!report.HasCombat)
+		{
+			EditorGUILayout.LabelField("전투 상태", "개별 전투 FSM 없음");
+			return;
+		}
+
+		bool changed = report.StateChanges > 0;
+		string state = StateText(report.CombatState);
+		EditorGUILayout.LabelField("전투 상태", $"{state}  ({now - report.StateSince:F2}초)", EditorStyles.boldLabel);
+		EditorGUILayout.LabelField($"이전 상태 · 전환 {report.StateChanges}회",
+			changed ? StateText(report.PreviousState) : "등록 시점부터 관찰");
+		EditorGUILayout.LabelField(changed ? "최근 전환" : "기록 시작",
+			$"{report.StateSince:F3}초  ·  {report.StateTick}틱");
+
+		TankTarget target = report.CombatTarget;
+		string label = report.CombatState == State.ReturnToPatrol ? "복귀 전 대상" : "전투 대상";
+		EditorGUILayout.LabelField(label, target != null ? target.name : "없음");
+		if (changed)
+			EditorGUILayout.LabelField($"전환 사유  {report.StateReason}", EditorStyles.wordWrappedLabel);
+	}
+
+	private static string StateText(State state) => state switch
+	{
+		State.Idle => "대기",
+		State.Patrol => "순찰",
+		State.Approach => "접근",
+		State.StopAndFire => "정지 및 사격 시도",
+		State.WaitForSight => "시야 회복 대기",
+		State.MoveToLastSeen => "마지막 목격점 이동",
+		State.CheckSurroundings => "주변 수색",
+		State.ReturnToPatrol => "순찰 복귀",
+		State.Reposition => "사격 위치 변경",
+		State.ForcedMove => "강제 이동",
+		State.Retreat => "퇴각",
+		State.CheckAfterHit => "피격 후 주변 확인",
+		State.BackOff => "근거리 후진",
+		_ => state.ToString()
+	};
 
 	private static string Status(EnemyReport report)
 	{
