@@ -300,6 +300,16 @@ public sealed class CarentanDriveEditor : Editor
 				using (new EditorGUI.DisabledScope(!drive.DeploymentStarted))
 					if (GUILayout.Button("시험 정지 (9)")) drive.StopDeployment();
 			}
+
+			if (drive.CanRestartTrial && drive.DeploymentStarted)
+			{
+				EditorGUILayout.LabelField("서쪽 틈 관측 시험 · Tiger 이동", EditorStyles.boldLabel);
+				using (new EditorGUILayout.HorizontalScope())
+				{
+					if (GUILayout.Button("건물 뒤로")) drive.MoveWestGapTiger(false);
+					if (GUILayout.Button("틈에 노출")) drive.MoveWestGapTiger(true);
+				}
+			}
 		}
 
 		using (new EditorGUI.DisabledScope(!drive.CanObserve))

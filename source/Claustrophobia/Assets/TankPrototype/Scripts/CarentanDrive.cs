@@ -1012,7 +1012,14 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	public void MoveWestGapTiger(bool exposed)
 	{
-		if (IsWestGap) MoveTestTiger(exposed ? westGapOpening : westGapCover);
+		Transform point = exposed ? westGapOpening : westGapCover;
+		if (IsWestGap) MoveTestTiger(point);
+#if UNITY_EDITOR
+		else if (IsDeployment && !IsMission && DeploymentStarted && CanRestartTrial
+			&& point != null && playerMotion != null && playerMotion.HasStateAuthority
+			&& playerBody != null && PlayerHealth != null && !PlayerHealth.Destroyed)
+			PlaceTiger(point);
+#endif
 	}
 
 	private void MoveTestTiger(Transform point)

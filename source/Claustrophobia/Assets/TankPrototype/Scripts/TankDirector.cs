@@ -56,7 +56,7 @@ public sealed class TankDirector : MonoBehaviour
 		for (int i = 0; i < slot; i++)
 			if (reports[i]?.AI == ai) return;
 
-		reports[slot] = new EnemyReport(slot, ai);
+		reports[slot] = new EnemyReport(this, slot, ai);
 		ai.Removed += OnRemoved;
 		Count++;
 	}
@@ -67,22 +67,28 @@ public sealed class TankDirector : MonoBehaviour
 		{
 			if (reports[i]?.AI != ai) continue;
 
-			ai.Removed -= OnRemoved;
-			reports[i] = null;
-			Count--;
+			Remove(i);
 			return;
 		}
 	}
 
+	private void Remove(int slot)
+	{
+		EnemyReport report = reports[slot];
+		if (report == null) return;
+
+		report.Unbind();
+		if (report.AI != null) report.AI.Removed -= OnRemoved;
+		reports[slot] = null;
+		Count--;
+	}
+
 	internal void Unbind()
 	{
-		foreach (EnemyReport report in reports)
-		{
-			if (report != null && report.AI != null) report.AI.Removed -= OnRemoved;
-		}
+		for (int i = 0; i < reports.Length; i++)
+			Remove(i);
 
 		reports = Array.Empty<EnemyReport>();
-		Count = 0;
 		Player = null;
 		runner = null;
 		RunId = Guid.Empty;

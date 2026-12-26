@@ -215,17 +215,10 @@ internal sealed class CarentanTrialLog
 	private void OnScan(TankSensor sensor)
 	{
 		Tank tank = sources[sensor];
-		TankSensor.Reading reading = default;
-		for (int i = 0; i < sensor.CandidateCount; i++)
-		{
-			TankSensor.Reading candidate = sensor.ReadCandidate(i);
-			if (candidate.Target == null || candidate.Target.Health != tiger) continue;
-			reading = candidate;
-			break;
-		}
+		TankSensor.Reading reading = sensor.ReadTarget(tiger);
 
 		bool visible = reading.State == TankSensor.SightState.Visible;
-		if (tank.Sight != reading.State || tank.Blocker != reading.Blocker)
+		if (tank.Sight != reading.State || (!visible && tank.Blocker != reading.Blocker))
 		{
 			if (visible)
 			{
