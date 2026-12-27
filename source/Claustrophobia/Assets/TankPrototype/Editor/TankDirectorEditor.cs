@@ -1,12 +1,13 @@
 using UnityEditor;
 using UnityEngine;
+using FireCheck = TankAI.FireCheck;
 using State = TankCombat.CombatState;
 
 [CustomEditor(typeof(TankDirector))]
 public sealed class TankDirectorEditor : Editor
 {
-	private enum View { All, Combat, Sight }
-	private static readonly string[] Tabs = { "전체", "전투", "관측" };
+	private enum View { All, Combat, Sight, Fire }
+	private static readonly string[] Tabs = { "전체", "전투", "관측", "사격" };
 	private View view;
 
 	public override bool RequiresConstantRepaint() => EditorApplication.isPlaying;
@@ -56,8 +57,9 @@ public sealed class TankDirectorEditor : Editor
 			using (new EditorGUI.DisabledScope(true))
 				EditorGUILayout.ObjectField($"{slot}  {report.Id}", report.AI, typeof(TankAI), true);
 
-			if (view != View.Sight) DrawCombat(report, now);
-			if (view == View.Combat) return;
+			if (view is View.All or View.Combat) DrawCombat(report, now);
+			if (view is View.All or View.Fire) DrawFire(report, now);
+			if (view is View.Combat or View.Fire) return;
 
 			string state = report.LastScanAt < 0d ? "검사 대기"
 				: $"{TankSensorEditor.StateText(report.Sight)}  ({report.LastScanAt:F3}초)";
@@ -87,6 +89,69 @@ public sealed class TankDirectorEditor : Editor
 				EditorGUILayout.LabelField("상실 당시 가림 물체", report.LossBlocker.name);
 		}
 	}
+
+	private static void DrawFire(EnemyReport report, double now)
+	{
+		FireCheck check = report.FireState;
+		TankHealth target = report.FireTarget;
+		string status = check switch
+		{
+			FireCheck.Unknown => target == null ? "미판정 · 대상 없음" : "미판정",
+			FireCheck.Waiting => "검사 대기",
+			FireCheck.Ready => "가능 · 발사 요청",
+			_ => "불가 · " + CheckText(check)
+		};
+		EditorGUILayout.LabelField("현재 사격 판정", status, EditorStyles.boldLabel);
+		EditorGUILayout.LabelField("사격 대상", target != null ? target.name : "없음");
+
+		string chamber = report.Chamber switch
+		{
+			TankGun.ChamberState.EmptyOpen => "개방 · 비어 있음",
+			TankGun.ChamberState.EmptyClosed => "폐쇄 · 비어 있음",
+			TankGun.ChamberState.LoadedOpen => "장전 · 개방",
+			TankGun.ChamberState.Ready => "장전 완료",
+			_ => "발사 후 복구 중"
+		};
+		string aim = check switch
+		{
+			FireCheck.Unknown or FireCheck.Reloading or FireCheck.Waiting => "미판정",
+			FireCheck.Aiming => "조준 중",
+			FireCheck.AimBlocked => "조준 불가",
+			_ => "조준 완료"
+		};
+		EditorGUILayout.LabelField("약실 / 조준", $"{chamber} / {aim}");
+		if (check is FireCheck.AimBlocked or FireCheck.GunBlocked)
+			EditorGUILayout.LabelField(report.FireBlockReason, EditorStyles.wordWrappedLabel);
+
+		string last = report.LastCheckAt < 0d ? "기록 없음"
+			: $"{CheckText(report.LastCheck)} · {report.LastCheckAt:F3}초 ({report.LastCheckTick}틱)";
+		EditorGUILayout.LabelField("최근 사격 검사", last);
+
+		if (report.Shots == 0)
+		{
+			EditorGUILayout.LabelField("실제 발사", "0발");
+			return;
+		}
+
+		string name = report.LastShotTarget != null ? report.LastShotTarget.name : "대상 없음";
+		EditorGUILayout.LabelField($"실제 발사 · {report.Shots}발", $"#{report.LastShotId}  {name}");
+		EditorGUILayout.LabelField("마지막 발사", $"{report.LastShotAt:F3}초 ({report.LastShotTick}틱) · {now - report.LastShotAt:F1}초 전");
+		if (report.Shots > 1)
+			EditorGUILayout.LabelField("최초 발사", $"{report.FirstShotAt:F3}초");
+	}
+
+	private static string CheckText(FireCheck check) => check switch
+	{
+		FireCheck.Reloading => "재장전 중",
+		FireCheck.Aiming => "조준 중",
+		FireCheck.AimBlocked => "조준 불가",
+		FireCheck.GunBlocked => "주포 조건 미충족",
+		FireCheck.Obstructed => "사선 차단",
+		FireCheck.Miss => "예상 명중 없음",
+		FireCheck.Ready => "발사 가능",
+		FireCheck.RequestFailed => "발사 요청 실패",
+		_ => "미확인"
+	};
 
 	private static void DrawCombat(EnemyReport report, double now)
 	{

@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using FireCheck = TankAI.FireCheck;
 
 /// <summary>One live enemy in a stable deployment slot.</summary>
 public sealed class EnemyReport
@@ -7,6 +8,8 @@ public sealed class EnemyReport
 	private readonly TankDirector director;
 	private TankTarget combatTarget;
 	private uint targetVersion;
+	private TankHealth fireTarget;
+	private FireCheck fireState;
 
 	public int Slot { get; }
 	public NetworkId Id { get; }
@@ -45,6 +48,25 @@ public sealed class EnemyReport
 	public TankTarget CombatTarget => combatTarget != null && combatTarget.Version == targetVersion
 		&& combatTarget.CanTarget ? combatTarget : null;
 
+	public TankGun.ChamberState Chamber { get; private set; }
+	public TankHealth FireTarget => fireTarget != null && fireTarget.isActiveAndEnabled
+		&& !fireTarget.Destroyed ? fireTarget : null;
+	public FireCheck FireState => FireTarget != null ? fireState : FireCheck.Unknown;
+	public bool CanFire => FireState == FireCheck.Ready;
+	public string FireBlockReason { get; private set; } = "";
+
+	// Keep the completed test visible even when the chamber changes in the same tick.
+	public FireCheck LastCheck { get; private set; }
+	public double LastCheckAt { get; private set; } = -1d;
+	public int LastCheckTick { get; private set; }
+
+	public int Shots { get; private set; }
+	public int LastShotId { get; private set; }
+	public int LastShotTick { get; private set; }
+	public double FirstShotAt { get; private set; } = -1d;
+	public double LastShotAt { get; private set; } = -1d;
+	public TankHealth LastShotTarget { get; private set; }
+
 	internal EnemyReport(TankDirector director, int slot, TankAI ai)
 	{
 		this.director = director;
@@ -54,6 +76,12 @@ public sealed class EnemyReport
 
 		Sensor.Scanned += OnScanned;
 		Sensor.Cleared += OnCleared;
+
+		Chamber = Gun.State;
+		ReadFireState(ai);
+		AI.FireChecked += OnFireChecked;
+		Gun.StateChanged += OnChamberChanged;
+		Gun.FireTraced += OnFireTraced;
 
 		if (Combat != null)
 		{
@@ -71,6 +99,55 @@ public sealed class EnemyReport
 		}
 
 		if (Combat != null) Combat.StateChanged -= OnCombatChanged;
+		AI.FireChecked -= OnFireChecked;
+		if (Gun != null)
+		{
+			Gun.StateChanged -= OnChamberChanged;
+			Gun.FireTraced -= OnFireTraced;
+		}
+	}
+
+	private void ReadFireState(TankAI ai)
+	{
+		fireTarget = ai.HasLiveTarget ? ai.TargetHealth : null;
+		fireState = ai.LastFireCheck;
+		FireBlockReason = fireState is FireCheck.AimBlocked or FireCheck.GunBlocked
+			or FireCheck.Obstructed or FireCheck.Miss ? ai.AttackBlockReason : "";
+		if (fireState == FireCheck.Ready && Chamber != TankGun.ChamberState.Ready)
+			fireState = FireCheck.Reloading;
+	}
+
+	private void OnFireChecked(TankAI ai)
+	{
+		ReadFireState(ai);
+		if (fireState is not (FireCheck.Ready or FireCheck.RequestFailed or FireCheck.GunBlocked
+			or FireCheck.Obstructed or FireCheck.Miss)) return;
+
+		LastCheck = fireState;
+		LastCheckAt = director.Elapsed;
+		LastCheckTick = director.Tick;
+	}
+
+	private void OnChamberChanged(TankGun.ChamberState state)
+	{
+		Chamber = state;
+		if (fireState == FireCheck.AimBlocked) return;
+
+		FireBlockReason = "";
+		fireState = state == TankGun.ChamberState.Ready ? FireCheck.Waiting : FireCheck.Reloading;
+	}
+
+	private void OnFireTraced(TankGun gun, TankGun.FireTrace trace, int request, string reason)
+	{
+		// AI requests are queued. Only Fired carries a committed ShotCount.
+		if (trace != TankGun.FireTrace.Fired || gun.ShotCount == LastShotId) return;
+
+		LastShotId = gun.ShotCount;
+		LastShotAt = director.Elapsed;
+		LastShotTick = director.Tick;
+		LastShotTarget = AI.TargetHealth;
+		if (Shots == 0) FirstShotAt = LastShotAt;
+		Shots++;
 	}
 
 	private void OnCombatChanged(TankCombat combat, TankCombat.CombatState previous, string reason)
