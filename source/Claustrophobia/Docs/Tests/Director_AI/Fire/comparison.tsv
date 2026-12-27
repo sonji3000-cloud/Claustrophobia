@@ -1,0 +1,9 @@
+test	run	actor	tank	checkTick	requestedAt	shotsBefore	projectileNetId	projectileId	gunShotId	directorShotId	shotsAfter	directorAt	trialShot	trialAt	spawnLogLine	firedLogLine	result
+R1	c5cf407f72c44a4f817fcc562c7b0e2b	D	Sherman D	234	1.672	0	[Id:1028]	1	1	1	1	1.672	1	1.672	19847	19893	PASS
+R1	c5cf407f72c44a4f817fcc562c7b0e2b	D	Sherman D	336	3.266	1	[Id:1029]	2	2	2	2	3.266	2	3.266	21917	21963	PASS
+R2	c2d5963144a4416684626fce3e1390cd	A	Sherman A	213	1.422	0	[Id:1031]	1	1	1	1	1.422	1	1.422	24995	25041	PASS
+R2	c2d5963144a4416684626fce3e1390cd	B	Sherman B	305	2.859	0	[Id:1032]	1	1	1	1	2.859	1	2.859	26940	26986	PASS
+R2	c2d5963144a4416684626fce3e1390cd	C	Sherman C	394	4.250	0	[Id:1033]	1	1	1	1	4.250	1	4.250	28866	28912	PASS
+R2	c2d5963144a4416684626fce3e1390cd	D	Sherman D	479	5.578	0	[Id:1034]	1	1	1	1	5.578	1	5.578	30717	30763	PASS
+Extra2	9823a9ee6ac94a69ab09debbc42e41d6	A	EnemyTank-Sherman(Clone)	322	4.328	0	[Id:1028]	1	1	1	1	4.328	-	-	34984	35030	PASS
+Extra2	873154473fce4913b352850675bf604c	A	EnemyTank-Sherman(Clone)	429	1.531	0	[Id:1029]	2	2	2	1	1.531	-	-	35211	35257	PASS

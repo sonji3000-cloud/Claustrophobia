@@ -170,7 +170,7 @@ CarentanDrive
 | 체력 | `TankHealth` | 생존 및 피해 상태 조회 |
 | 고정 여부 | `IsStationary` | 이동 가능 전차 구분 |
 
-현재는 각 컴포넌트에 접근할 수 있는 참조를 확보한 상태이며, 이 중 관측 정보의 실제 수집까지 구현했다.
+지휘관은 이 참조를 통해 관측 정보, 전투 상태, 사격 판정과 실제 발사 기록을 전차별로 수집한다.
 
 ### 2.4 전차 파괴 및 제거 처리
 
@@ -495,7 +495,7 @@ Sherman A~D를 동시에 배치하고 플레이어를 각 전차의 전방으로
 1. Carentan 씬에서 `NetworkAsset → Session Join Init → Local Session`을 켠다.
 2. `Camera → Carentan Drive`에서 **적 배치 디버그 → 적 전차 배치 (A–D)** 를 선택한다.
 3. Play 후 **시험 시작 (0)** 을 누르고 `Camera → Tank Director`를 펼친다.
-4. **전체**는 관측과 전투 정보를 함께, **전투**는 전차별 상태 전환을, **관측**은 센서 판정과 목격 기록을 보여준다.
+4. **전체**는 모든 기록을 함께 보여준다. **전투**에서 상태 전환을, **관측**에서 센서 판정과 목격 기록을, **사격**에서 사격 가능 상태와 실제 발사 기록을 확인한다.
 5. 건물 가림을 재현하려면 Play 전에 D만 선택하고 Tiger 출발점을 **서쪽 틈 건물 뒤**로 설정한다. 시험 시작 후 **틈에 노출 → 건물 뒤로 → 틈에 노출** 순서로 이동한다.
 
 아래 캡처에서는 같은 틱의 게임 화면과 기록을 비교할 수 있도록 실제 Tank Director Inspector를 Game 창 오른쪽에 임시로 띄웠다. 일반 실행에서는 Camera의 Inspector에서 확인한다.
@@ -551,25 +551,98 @@ Unity 로컬 호스트에서 Tiger 위치를 자동으로 변경했다. 검증 �
 
 ---
 
-## 5. 구현 관련 파일
+## 5. 개별 전차의 사격 가능 상태와 실제 발사 정보 수집
+
+### 5.1 Inspector에서 확인하기
+
+Carentan에서 **Local Session → 적 배치 디버그 → 적 전차 배치 (A–D)** 로 설정하고 Play 후 **시험 시작 (0)** 을 누른다. `Camera → Tank Director → 사격`에서 전차마다 다음 세 가지를 확인한다.
+
+| 항목 | 읽는 방법 |
+|---|---|
+| 현재 사격 판정 | 대상이 없으면 미판정이다. 대상이 있으면 재장전 중, 조준 중, 조준 불가, 검사 대기, 사선 차단, 예상 명중 없음, 주포 조건 미충족, 발사 요청 실패, 발사 가능을 구분한다. 사격 대상과 약실 상태도 함께 표시한다. |
+| 최근 사격 검사 | 개별 AI가 마지막으로 수행한 사격 검사 결과와 시각, 호스트 틱이다. 발사 직후나 시야 상실 후에도 이력으로 남는다. |
+| 실제 발사 | 지휘관 등록 후의 누적 발수, 마지막 주포 발사 번호와 당시 조준 대상, 마지막 시각·틱과 경과 시간을 표시한다. 두 발 이상이면 최초 발사 시각도 표시한다. |
+
+**발사 직후에는 ‘현재 사격 판정’이 재장전 중이고 ‘최근 사격 검사’가 발사 가능인 것이 정상이다.** AI가 발사를 요청한 틱에 주포가 포탄을 생성하고 곧바로 복구 상태에 들어가기 때문이다. 이때 실제 발사 횟수까지 증가했는지 함께 본다.
+
+### 5.2 수집 방식
+
+- `TankAI.UpdateAttack`에서 기존 조준·장전·탄도 예측 검사 결과를 `FireChecked`로 알린다. 조준·장전 중에는 상태가 바뀔 때, 사격 검사를 끝내면 검사마다 알린다. 지휘관은 탄도를 다시 계산하지 않는다.
+- 전차별 `EnemyReport`는 `FireState`, `CanFire`, `FireTarget`과 `Chamber`를 관리한다. `TankGun.StateChanged`로 약실 변화를 반영한다. 재장전이나 공격 종료 시 현재 발사 가능 판정이 해제된다. `LastCheck`, `LastCheckAt`, `LastCheckTick`은 직전 검사 이력이다.
+- `TankGun.FireTraced`의 `Fired`에서만 새 주포 번호를 한 번 집계한다. `Shots`는 등록 후 누계이고 `LastShotId`는 주포의 번호다. `FirstShotAt`, `LastShotAt`, `LastShotTick`, `LastShotTarget`에 발사 당시 정보를 기록한다. 발사 대상과 포탄이 실제로 부딪힌 대상은 다를 수 있다.
+- 파괴·제거·지휘관 비활성화·배치 종료 시 구독을 해제한다. 재등록하면 현재 상태를 읽고 발사 이력은 0발부터 다시 쌓는다. 개별 전차의 전투 행동과 임무 규칙은 변경하지 않았다.
+
+### 5.3 기존 Carentan 배치 시험
+
+Unity 로컬 호스트에서 Tiger의 위치를 시험 도구로 바꿨다. 실제 `TankDirectorEditor`의 사격 탭을 캡처할 때만 Game 창 오른쪽에 함께 표시했다. 일반 실행에서는 Camera의 Inspector에서 확인한다. 아래 시각은 각 시험 시작 이후의 경과 시간이다.
+
+**A~D 동시 배치 · 전차별 발사 기록**
+
+![A~D 각각 한 발을 기록하고 D가 재장전 중인 479틱의 사격 탭](Images/Director_AI/Fire/14_D_fired.png)
+
+A부터 D까지 각 전차 전방 약 12m에 차례로 Tiger를 노출한 뒤 시야 밖으로 옮겼다. 479틱에 A~C는 대상을 놓쳤고 D는 방금 발사했다. 네 대 모두 자기 주포의 첫 발을 기록했다.
+
+| 전차 | 호스트 틱 | 지휘관 발사 시각 | 배치 로그 `shot_fired` | 생성 포탄 네트워크 ID | 배치 로그의 충돌 대상 |
+|---|---:|---:|---:|---:|---|
+| A | 213 | 1.422초 | 1.422초 | 1031 | 지형 |
+| B | 305 | 2.859초 | 2.859초 | 1032 | Tiger |
+| C | 394 | 4.250초 | 4.250초 | 1033 | Tiger |
+| D | 479 | 5.578초 | 5.578초 | 1034 | 지형 |
+
+**D 단독 배치 · 발사 전후와 재발견**
+
+D만 선택하고 Tiger 출발점을 **서쪽 틈 건물 뒤**로 설정했다. **틈에 노출 → 첫 발사 확인 → 건물 뒤로 → 틈에 노출** 순서로 재현할 수 있다. 여기서 D는 가림을 재현할 수 있는 위치에 배치된 일반 전차다.
+
+| 시각 | 확인한 동작 | 누적 발사 |
+|---|---|---:|
+| 1.297초 | Tiger 발견, 정지 및 사격 시도 진입 | 0발 |
+| 1.500초 | [장전 완료, 조준 중](Images/Director_AI/Fire/02_D_aiming.png) | 0발 |
+| 1.672초 | 234틱의 발사 요청 시점에는 0발, 같은 틱의 `Fired` 직후 재장전 | 1발 |
+| 2.609초 | 건물 뒤로 이동한 Tiger를 놓쳐 사격 대상 해제, 첫 발사 이력 유지 | 1발 |
+| 3.047초 | Tiger 재발견 | 1발 |
+| 3.266초 | [336틱에 두 번째 발사, 최초 발사 시각 유지](Images/Director_AI/Fire/05_D_second.png) | 2발 |
+
+![D의 첫 발사 직후 239틱. 최근 검사와 실제 발사 모두 234틱이고 현재는 재장전 중](Images/Director_AI/Fire/03_D_fired.png)
+
+### 5.4 사선 차단과 발사 요청 취소
+
+기존 `TankAIIntegrationTest` 씬에서 시험 도구가 실행 중인 전차를 임시 지휘관에 연결했다. 표적이 보이고 장전과 조준을 마쳤지만 분홍색 벽이 포탄 경로를 가로막았다. 80·87·94·101틱의 네 번 모두 사선 차단으로 기록됐고 실제 발사는 0발이었다.
+
+![표적 관측 중, 장전과 조준 완료, 사선 차단, 0발](Images/Director_AI/Fire/17_obstructed.png)
+
+전차가 사격 위치 변경을 시작한 뒤 시험 도구로 벽을 치웠다. [322틱에 첫 발사가 기록됐다.](Images/Director_AI/Fire/19_open.png) 이후 같은 전차를 재등록하고 시험 도구가 422틱의 발사 요청 한 건을 의도적으로 취소했다. 423틱에는 검사 대기, 등록 후 0발이었다. 429틱에 포탄이 생성되자 주포 번호는 #2, 재등록 이후 누계는 1발로 기록됐다.
+
+### 5.5 검증 자료
+
+기존 배치 두 판에서 사격 상태 통지 31건을 원본과 비교했고 캡처 14장의 전차별 기록 41건을 해당 틱까지의 이력과 대조했다. 실제 발사 6건 모두 전차·발사 번호·시각이 기존 배치 로그와 일치했다. 추가 시험장의 2발을 포함해 8발 모두 주포 번호, 생성된 포탄의 번호와 네트워크 ID, Unity 로그를 대조했다. 추가 시험장에는 Carentan 배치 로그가 없어 대조표의 해당 칸은 `-`로 표시했다. 실제 멀티플레이는 검증하지 않았다.
+
+- [발사별 대조표](Tests/Director_AI/Fire/comparison.tsv) · [Unity Editor 로그 발췌](Tests/Director_AI/Fire/Editor_excerpt.tsv)
+- D 단독 배치의 [사격 이벤트](Tests/Director_AI/Fire/R1_fire.tsv) · [캡처 시점](Tests/Director_AI/Fire/R1_images.tsv) · [기존 배치 로그](Tests/Director_AI/Fire/R1_trial.tsv)
+- A~D 동시 배치의 [사격 이벤트](Tests/Director_AI/Fire/R2_fire.tsv) · [캡처 시점](Tests/Director_AI/Fire/R2_images.tsv) · [기존 배치 로그](Tests/Director_AI/Fire/R2_trial.tsv)
+- 추가 시험장의 [사격 이벤트와 요청 취소](Tests/Director_AI/Fire/Extra2_fire.tsv) · [캡처 시점](Tests/Director_AI/Fire/Extra2_images.tsv)
+
+---
+
+## 6. 구현 관련 파일
 
 | 파일 | 담당 기능 |
 |---|---|
 | [`TankDirector.cs`](../Assets/TankPrototype/Scripts/TankDirector.cs) | 지휘관 실행 및 전차 등록 관리 |
-| [`EnemyReport.cs`](../Assets/TankPrototype/Scripts/EnemyReport.cs) | 전차별 참조, 관측 정보 및 전투 상태 저장 |
+| [`EnemyReport.cs`](../Assets/TankPrototype/Scripts/EnemyReport.cs) | 전차별 참조, 관측·전투·사격 정보 저장 |
 | [`TankCombat.cs`](../Assets/TankPrototype/Scripts/TankCombat.cs) | 개별 전차의 전투 상태 결정과 전환 이벤트 전달 |
-| [`TankAI.cs`](../Assets/TankPrototype/Scripts/TankAI.cs) | 전차 제거 이벤트 전달 |
+| [`TankAI.cs`](../Assets/TankPrototype/Scripts/TankAI.cs) | 조준·장전·사격 검사 결과와 전차 제거 이벤트 전달 |
+| [`TankGun.cs`](../Assets/TankPrototype/Scripts/TankGun.cs) | 약실 상태 변화와 실제 발사 이벤트 제공 |
 | [`TankSensor.cs`](../Assets/TankPrototype/Scripts/TankSensor.cs) | 탐지 결과 제공 |
 | [`CarentanDrive.cs`](../Assets/TankPrototype/Scripts/CarentanDrive.cs) | 배치 시작·종료 및 지휘관 연결 |
 | [`CarentanTrialLog.cs`](../Assets/TankPrototype/Scripts/CarentanTrialLog.cs) | 기존 배치 시험 이벤트 기록 |
-| [`TankDirectorEditor.cs`](../Assets/TankPrototype/Editor/TankDirectorEditor.cs) | 지휘관의 관측 정보와 전투 상태를 Inspector에 표시 |
+| [`TankDirectorEditor.cs`](../Assets/TankPrototype/Editor/TankDirectorEditor.cs) | 지휘관의 관측·전투·사격 정보를 Inspector에 표시 |
 | [`TankSensorEditor.cs`](../Assets/TankPrototype/Editor/TankSensorEditor.cs) | 센서 판정 표시 |
 | [`CarentanDriveEditor.cs`](../Assets/TankPrototype/Editor/CarentanDriveEditor.cs) | 시험 설정 및 플레이어 이동 제어 |
 | [`Carentan.unity`](../Assets/TankPrototype/Scenes/Carentan.unity) | 지휘관 컴포넌트 배치와 참조 연결 |
 
 ---
 
-## 6. 현재 개발 진행 상황
+## 7. 현재 개발 진행 상황
 
 | 작업 | 진행 상태 |
 |---|---|
@@ -579,13 +652,13 @@ Unity 로컬 호스트에서 Tiger 위치를 자동으로 변경했다. 검증 �
 | 관측 정보 Inspector 시각화 | ✅ 완료 |
 | 기존 전차 배치 시험 연동 | ✅ 완료 |
 | 전차별 전투 상태 수집 | ✅ 완료 |
-| 사격 가능 여부 및 실제 발사 정보 수집 | 미구현 |
+| 사격 가능 여부 및 실제 발사 정보 수집 | ✅ 완료 |
 | 개별 전차 교전 여부 판단 | 미구현 |
 | 전체 전장 상황 종합 판단 | 미구현 |
 | 지원 필요성 판단 | 미구현 |
 | 명령 생성 및 전달 | 미구현 |
 | 명령 수행 결과 평가 | 미구현 |
 
-현재 지휘관은 **각 전차가 언제 어디에서 플레이어를 발견하고 놓쳤는지, 이후 어떤 행동을 선택했는지** 파악할 수 있다.
+현재 지휘관은 **각 전차가 언제 어디에서 플레이어를 발견하고 놓쳤는지, 어떤 행동을 선택했는지, 사격할 수 있는지, 언제 몇 발을 쐈는지** 파악할 수 있다.
 
 다만 해당 전차가 실제로 교전 중인지, 지원이 필요한지, 다른 전차를 어디로 이동시켜야 하는지에 대한 판단은 아직 수행하지 않는다.
