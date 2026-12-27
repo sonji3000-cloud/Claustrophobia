@@ -54,7 +54,7 @@ public sealed class TankSensorEditor : Editor
 		}
 	}
 
-	private static string StateText(TankSensor.SightState state)
+	internal static string StateText(TankSensor.SightState state)
 	{
 		switch (state)
 		{

@@ -1,0 +1,17 @@
+line	message
+19847	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1028], Authority=True
+19893	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+21917	[PROJECTILE SPAWN] ShotId=2, NetId=[Id:1029], Authority=True
+21963	Tank fire: Fired #2; speed=20.0 m/s; damage=25.0
+24995	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1031], Authority=True
+25041	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+26940	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1032], Authority=True
+26986	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+28866	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1033], Authority=True
+28912	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+30717	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1034], Authority=True
+30763	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+34984	[PROJECTILE SPAWN] ShotId=1, NetId=[Id:1028], Authority=True
+35030	Tank fire: Fired #1; speed=20.0 m/s; damage=25.0
+35211	[PROJECTILE SPAWN] ShotId=2, NetId=[Id:1029], Authority=True
+35257	Tank fire: Fired #2; speed=20.0 m/s; damage=25.0

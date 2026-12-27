@@ -1,0 +1,59 @@
+ROUND 1 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Initial mask=8, alive=1, slots=4, run=4adde4ef-0bb7-4746-8e2b-6e8de8ddb16a, tick=121, elapsed=0, phase=Preparing, target=False.
+D only, autonomous D shots=1, combat=StopAndFire, elapsed=1.625.
+All selected tanks lost. Director stayed active with 0 tanks, same run, time advancing.
+Trial stopped, no stale state after re-enable.
+Original deployment log: Carentan-20261226-132821-ad6e93fb3cc3470ea5bdfb5fb6037830.tsv
+PASS round 1
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 2 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Initial mask=15, alive=4, slots=4, run=66dfa49b-36bd-4655-9c1c-5b70b0743d1c, tick=113, elapsed=0, phase=Preparing, target=False.
+A patrol moved 2.10m.
+B despawned. A, C and D kept original slots, no duplicate callbacks.
+All selected tanks lost. Director stayed active with 0 tanks, same run, time advancing.
+Trial stopped, no stale state after re-enable.
+Original deployment log: Carentan-20261226-132829-79abffc7c6cd4aa5a322fde0ee096330.tsv
+PASS round 2
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 3 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Initial mask=0, alive=0, slots=4, run=7d920574-e237-43c3-9430-518f21035885, tick=117, elapsed=0, phase=Preparing, target=False.
+Trial stopped, no stale state after re-enable.
+Original deployment log: Carentan-20261226-132837-f69ad77fe9994301b411a027609ff21b.tsv
+PASS round 3
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 4 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Initial mask=31, alive=5, slots=5, run=17e7d919-699b-449a-abe0-9f1faf7b56f1, tick=117, elapsed=0.015625, phase=EnterTown, target=True.
+A patrol moved 2.03m.
+Target destroyed via test damage, mission=ReturnSouth. Active=True, count=4
+Tiger destroyed via test damage, mission=Failed, no active director or retained slots.
+PASS round 4
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 5 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Mission began without active director. Disabled component.
+A patrol moved 2.00m.
+Target destroyed via test damage, mission=ReturnSouth. Active=False, count=0
+Tiger destroyed via test damage, mission=Failed, no active director or retained slots.
+PASS round 5
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 6 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Mission began without active director. Missing reference.
+A patrol moved 2.02m.
+Target destroyed via test damage, mission=ReturnSouth. Active=False, count=0
+Tiger destroyed via test damage, mission=Failed, no active director or retained slots.
+PASS round 6
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 7 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Initial mask=5, alive=2, slots=4, run=7f496a7b-09b5-4b3e-add6-647e4320351a, tick=118, elapsed=0, phase=Preparing, target=False.
+A patrol moved 2.11m.
+A+C sparse deployment. Stopping session with two live tanks.
+Session stop cleared bindings.
+PASS round 7
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+PASS ALL

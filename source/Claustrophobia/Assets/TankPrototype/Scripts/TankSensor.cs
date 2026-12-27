@@ -75,6 +75,7 @@ public sealed class TankSensor : MonoBehaviour
 	public bool QueryOverflow { get; private set; }
 	public int CandidateCount => readings.Count;
 	internal event Action<TankSensor> Scanned;
+	internal event Action Cleared;
 	public Transform Origin => origin;
 	public float Interval => interval;
 	public float ConfirmTime => confirmTime;
@@ -103,6 +104,20 @@ public sealed class TankSensor : MonoBehaviour
 	}
 
 	public Reading ReadCandidate(int index) => readings[index];
+
+	internal Reading ReadTarget(TankHealth health)
+	{
+		if (health == null) return default;
+
+		for (int i = 0; i < readings.Count; i++)
+		{
+			Reading reading = readings[i];
+			if (reading.Target != null && reading.Target.Health == health) return reading;
+		}
+
+		return default;
+	}
+
 	internal bool CanTrack(TankTarget target) => CanObserve && CheckCandidate(target) == SightState.Visible;
 
 	public void SetLocalTargets(bool allow)
@@ -115,12 +130,14 @@ public sealed class TankSensor : MonoBehaviour
 
 	public void ClearState()
 	{
+		bool hadScan = ScanCount > 0;
 		readings.Clear();
 		ClearMemory();
 		nextScan = 0;
 		scanTime = -1d;
 		ScanCount = RayCount = 0;
 		QueryOverflow = false;
+		if (hadScan) Cleared?.Invoke();
 	}
 
 	// Callers must check the return value, including when the valid position is zero.

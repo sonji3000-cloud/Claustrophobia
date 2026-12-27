@@ -10,6 +10,11 @@ public sealed class TankAI : NetworkBehaviour
 	public enum MoveState { Idle, Moving, Arrived, Failed }
 	public enum MoveMode { Direct, NavMesh }
 	public enum AttackState { Idle, Aiming, Reloading, Attacking, Blocked, TargetDown }
+	public enum FireCheck
+	{
+		Unknown, Reloading, Aiming, AimBlocked, Waiting,
+		GunBlocked, Obstructed, Miss, Ready, RequestFailed
+	}
 
 	private const float ReverseSpeed = 2.5f;
 	private const float RearMargin = 0.3f;
@@ -100,6 +105,10 @@ public sealed class TankAI : NetworkBehaviour
 	public TankPath Path => path;
 	public TankSensor Sensor => sensor;
 	public TankCombat Combat => combat;
+	public bool IsStationary => stationary;
+	internal TankHealth Health => health;
+	internal TankGun Gun => gun;
+	internal event System.Action<TankAI> Removed;
 	internal int DamageHitCount => health.DamageHitCount;
 	public uint CommandId { get; private set; }
 	public int RetryCount { get; private set; }
@@ -146,6 +155,9 @@ public sealed class TankAI : NetworkBehaviour
 	public bool IsShotBlocked => shotBlockedSince >= 0d;
 	public float ShotBlockedSeconds { get; private set; }
 	internal event System.Action<TankAI, bool, string> ShotBlockChanged;
+	internal event System.Action<TankAI> FireChecked;
+	internal FireCheck LastFireCheck { get; private set; }
+
 	internal bool HasLiveTarget => IsHost && attackTarget != null && attackTarget.gameObject.activeInHierarchy
 		&& targetHealth != null && attackTarget.IsChildOf(targetHealth.transform)
 		&& targetHealth.isActiveAndEnabled && !targetHealth.Destroyed;
@@ -172,6 +184,7 @@ public sealed class TankAI : NetworkBehaviour
 	{
 		if (sensor != null) sensor.ClearState();
 		StopActions("Self destroyed");
+		Removed?.Invoke(this);
 	}
 
 	public override void Spawned()
@@ -767,6 +780,7 @@ public sealed class TankAI : NetworkBehaviour
 		AttackStatus = AttackState.Idle;
 		AttackBlockReason = "";
 		if (gun != null) gun.ClearAIRequest();
+		ReportFire(FireCheck.Unknown);
 	}
 
 	private void UpdateGuard()
@@ -801,13 +815,14 @@ public sealed class TankAI : NetworkBehaviour
 			gun.ClearAIRequest();
 			AttackStatus = AttackState.TargetDown;
 			AttackBlockReason = "";
+			ReportFire(FireCheck.Unknown);
 			return;
 		}
 
 		shotCheckLeft = Mathf.Max(0f, shotCheckLeft - Runner.DeltaTime);
 		if (!TryGetAimInput(attackTarget.position, out Vector2 input, out string aimFailure))
 		{
-			BlockAttack(aimFailure);
+			BlockAttack(aimFailure, FireCheck.AimBlocked);
 			return;
 		}
 
@@ -825,6 +840,7 @@ public sealed class TankAI : NetworkBehaviour
 				ClearShotBlock();
 				AttackStatus = AttackState.Reloading;
 				AttackBlockReason = "";
+				ReportFire(FireCheck.Reloading);
 				return;
 		}
 
@@ -834,18 +850,26 @@ public sealed class TankAI : NetworkBehaviour
 			ClearShotBlock();
 			AttackStatus = AttackState.Aiming;
 			AttackBlockReason = "";
+			ReportFire(FireCheck.Aiming);
 			return;
 		}
-		if (shotCheckLeft > 0f) return;
+		if (shotCheckLeft > 0f)
+		{
+			// A queued request is only valid for its own tick, even if execution fails.
+			if (LastFireCheck is FireCheck.Aiming or FireCheck.AimBlocked or FireCheck.Reloading
+				or FireCheck.Ready or FireCheck.RequestFailed)
+				ReportFire(FireCheck.Waiting);
+			return;
+		}
 		shotCheckLeft = shotCheckInterval;
 		if (!gun.CanFire)
 		{
-			BlockAttack(gun.FireBlockReason);
+			BlockAttack(gun.FireBlockReason, FireCheck.GunBlocked);
 			return;
 		}
 		if (!gun.TryGetShotConditions(out TankShotConditions conditions, out string reason))
 		{
-			BlockAttack(reason);
+			BlockAttack(reason, FireCheck.GunBlocked);
 			return;
 		}
 
@@ -853,13 +877,16 @@ public sealed class TankAI : NetworkBehaviour
 		bool hasHit = prediction.HasHit && prediction.Collider != null;
 		if (!hasHit || prediction.Collider.GetComponentInParent<TankHealth>() != targetHealth)
 		{
-			BlockAttack(hasHit ? "Shot path obstructed" : "No target hit predicted", shotObstructed: hasHit);
+			BlockAttack(hasHit ? "Shot path obstructed" : "No target hit predicted",
+				hasHit ? FireCheck.Obstructed : FireCheck.Miss);
 			return;
 		}
 
 		ClearShotBlock();
 		AttackBlockReason = "";
-		if (gun.RequestAI(TankInputButton.Fire, true)) AttackStatus = AttackState.Attacking;
+		bool queued = gun.RequestAI(TankInputButton.Fire, true);
+		if (queued) AttackStatus = AttackState.Attacking;
+		ReportFire(queued ? FireCheck.Ready : FireCheck.RequestFailed, true);
 	}
 
 	private bool TryGetAimInput(Vector3 point, out Vector2 input, out string reason)
@@ -902,10 +929,12 @@ public sealed class TankAI : NetworkBehaviour
 		AttackStatus = AttackState.Reloading;
 		AttackBlockReason = "";
 		gun.RequestAI(action, true);
+		ReportFire(FireCheck.Reloading);
 	}
 
-	private void BlockAttack(string reason, bool shotObstructed = false)
+	private void BlockAttack(string reason, FireCheck result)
 	{
+		bool shotObstructed = result == FireCheck.Obstructed;
 		bool justBlocked = shotObstructed && !IsShotBlocked;
 		if (shotObstructed)
 		{
@@ -918,8 +947,19 @@ public sealed class TankAI : NetworkBehaviour
 		aimInput = Vector2.zero;
 		gun.ClearAIRequest();
 		AttackStatus = AttackState.Blocked;
+		bool changed = AttackBlockReason != reason;
 		AttackBlockReason = reason;
+		ReportFire(result, changed || result != FireCheck.AimBlocked);
 		if (justBlocked) ShotBlockChanged?.Invoke(this, true, reason);
+	}
+
+	// Publish each scheduled shot test, but only changes while aiming or loading.
+	private void ReportFire(FireCheck result, bool refresh = false)
+	{
+		if (!refresh && LastFireCheck == result) return;
+
+		LastFireCheck = result;
+		FireChecked?.Invoke(this);
 	}
 
 	private void ClearShotBlock()
@@ -962,6 +1002,7 @@ public sealed class TankAI : NetworkBehaviour
 		ClearMove(stopMotor: false);
 		if (sensor != null) sensor.ClearState();
 		if (combat != null) combat.ClearState(reason);
+		Removed?.Invoke(this);
 	}
 
 	private static bool IsFinite(float value)
