@@ -24,6 +24,7 @@ public sealed class TankExperiment : IDisposable
 		public bool Sensor = true, Combat = true, Report = true, Verify = true;
 		public string Unity;
 		public long Frequency;
+		public bool SensorBySlot;
 
 		public string Validate()
 		{
@@ -58,7 +59,8 @@ public sealed class TankExperiment : IDisposable
 	private readonly LogType logLevel = Debug.unityLogger.filterLogType;
 	private readonly StringBuilder periods = new("run\twindow\ttick\tseconds\tseen\tengaged\tpatrol\tmoving\tshooters\tfired\tevents\tsource\tmismatches\n");
 	private readonly StringBuilder metrics = new("run\twindow\top\tcalls\tticks\tpeak_ticks\n");
-	private readonly StringBuilder slots = new("run\twindow\tslot\tnear\tstart_x\tstart_z\tx\tz\tmoved\tstate\tsight\tmoving\tscans\tshots_total\tlast_scan\tlast_seen\n");
+	private readonly StringBuilder slots = new("run\twindow\tslot\tnear\tstart_x\tstart_z\tx\tz\tmoved\tstate\tsight\tmoving"
+		+ "\tscans\tshots_total\tlast_scan\tlast_seen\tsensor_calls\tsensor_ticks\tsensor_peak_ticks\n");
 	private readonly StringBuilder events = new("run\twindow\tslot\tseq\ttick\tkind\tstate\tsight\tchamber\tshot_id\ttarget_id\n");
 	private readonly StringBuilder source = new("run\twindow\tslot\tseq\ttick\tkind\n");
 
@@ -231,6 +233,7 @@ public sealed class TankExperiment : IDisposable
 		{
 			tank.StopActions();
 			tank.Sensor.ClearState();
+			tank.Sensor.ScanCost = default;
 		}
 		Physics.SyncTransforms();
 		startTick = runner.Tick.Raw;
@@ -296,8 +299,16 @@ public sealed class TankExperiment : IDisposable
 			float moved = Vector3.Distance(pos, start);
 			string slot = $"{key}\t{i}";
 			int scans = observers[i]?.Scans ?? -1;
-			slots.AppendLine(FormattableString.Invariant(
-				$"{slot}\t{i < config.Near}\t{start.x:F3}\t{start.z:F3}\t{pos.x:F3}\t{pos.z:F3}\t{moved:F3}\t{snap.CombatState}\t{snap.Sight}\t{moves}\t{scans}\t{snap.Shots}\t{snap.LastScanAt:F6}\t{snap.LastSeenAt:F6}"));
+			var cost = ai.Sensor.ScanCost;
+			ai.Sensor.ScanCost = default;
+			slots.Append(FormattableString.Invariant(
+				$"{slot}\t{i < config.Near}\t{start.x:F3}\t{start.z:F3}\t{pos.x:F3}\t{pos.z:F3}\t{moved:F3}"));
+			slots.Append(FormattableString.Invariant(
+				$"\t{snap.CombatState}\t{snap.Sight}\t{moves}\t{scans}\t{snap.Shots}\t{snap.LastScanAt:F6}\t{snap.LastSeenAt:F6}"));
+			if (config.Sensor)
+				slots.AppendLine($"\t{cost.Count}\t{cost.Ticks}\t{cost.Peak}");
+			else
+				slots.AppendLine("\t-1\t-1\t-1");
 
 			if (config.Verify)
 			{

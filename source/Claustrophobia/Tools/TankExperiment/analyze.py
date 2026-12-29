@@ -15,6 +15,52 @@ def check(ok, message):
         raise ValueError(message)
 
 
+def group_sensor(tanks, sensor, key, verify):
+    # Group by the original placement, even if the tank moved during this interval.
+    groups = {name: dict(calls=0, ticks=0) for name in ("near", "far")}
+    peak = 0
+    for t in tanks:
+        calls, ticks, high = (int(t["sensor_" + k]) for k in ("calls", "ticks", "peak_ticks"))
+        check(calls >= 0 and 0 <= high <= ticks <= calls * high, f"전차별 탐지 시간 {key} #{t['slot']}")
+        if verify:
+            check(calls == int(t["scans"]), f"전차별 탐지 횟수 {key} #{t['slot']}")
+        group = groups["near" if t["near"] == "True" else "far"]
+        group["calls"] += calls
+        group["ticks"] += ticks
+        peak = max(peak, high)
+    for field in ("calls", "ticks"):
+        check(sum(g[field] for g in groups.values()) == int(sensor[field]), f"탐지 합계 {key} {field}")
+    check(peak == int(sensor["peak_ticks"]), f"탐지 최대 시간 {key}")
+    return groups
+
+
+def sensor_totals(rows, config):
+    totals = {}
+    for name in ("near", "far"):
+        calls = sum(row["sensor"][name]["calls"] for row in rows)
+        ticks = sum(row["sensor"][name]["ticks"] for row in rows)
+        ms = ticks * 1000 / config["Frequency"]
+        totals[name] = dict(calls=calls, ticks=ticks, mean_ms_per_5s=ms / len(rows),
+                            us_per_call=ms * 1000 / calls if calls else None)
+    for field in ("calls", "ticks"):
+        total = sum(g[field] for g in totals.values())
+        for g in totals.values():
+            g[field + "_share"] = g[field] / total if total else None
+    return totals
+
+
+def write_groups(path, config, summary):
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter="\t")
+        writer.writerow(("run", "window", "near_calls", "near_ticks", "far_calls", "far_ticks",
+                         "frequency", "engaged", "patrol", "fired", "events", "mismatches"))
+        for row in summary["windows"]:
+            near, far = row["sensor"]["near"], row["sensor"]["far"]
+            writer.writerow((row["run"], row["seconds"] // 5, near["calls"], near["ticks"],
+                             far["calls"], far["ticks"], config["Frequency"], row["engaged"],
+                             row["patrol"], row["fired"], row["events"], row["mismatches"]))
+
+
 def analyze(path):
     config = json.loads((path / "config.json").read_text(encoding="utf-8-sig"))
     runs, windows = config["Repeats"], config["Seconds"] // 5
@@ -24,6 +70,8 @@ def analyze(path):
     keys = [(r, w) for r in range(1, runs + 1) for w in range(1, windows + 1)]
     ops = list(REPORT) if config["Report"] else []
     ops.extend(k for k in ("Sensor", "Combat") if config[k])
+    split = config.get("SensorBySlot", False)
+    check(0 <= config["Near"] <= n and (not split or config["Sensor"]), "탐지 계측 설정")
 
     def read(name):
         groups = defaultdict(list)
@@ -95,11 +143,17 @@ def analyze(path):
             for op in ("Scanned", "Sensor"):
                 if op in data:
                     check(scans == int(data[op]["calls"]), f"탐지 횟수 {key} {op}")
-        results.append(dict(run=r, seconds=5*w, **counts, ms=ms))
+        row = dict(run=r, seconds=5*w, **counts, ms=ms)
+        if split:
+            row["sensor"] = group_sensor(tanks, data["Sensor"], key, verify)
+            row["mismatches"] = int(p["mismatches"]) if verify else None
+        results.append(row)
 
     means = {k: v / len(keys) for k, v in totals.items()}
     summary = dict(verified=verify, windows=results, calls=calls, mean_ms_per_5s=means,
                    events=sum(t["events"] for t in results), shots=sum(shots.values()))
+    if split:
+        summary["sensor_by_placement"] = sensor_totals(results, config)
     return config, summary
 
 
@@ -118,6 +172,13 @@ def describe(config, summary):
              f'구간별 발사 전차 {span("shooters")}대  ·  총 {summary["shots"]}발',
              f'사건 {summary["events"]}건  ·  {verified}']
     means = summary["mean_ms_per_5s"]
+    if "sensor_by_placement" in summary:
+        lines.append("초기 배치별 탐지 시간 (5초 평균)")
+        for name, label in (("near", "근거리"), ("far", "원거리")):
+            g = summary["sensor_by_placement"][name]
+            share = f'{g["ticks_share"]:.2%}' if g["ticks_share"] is not None else "산출 불가"
+            cost = f'{g["us_per_call"]:.3f} μs/회' if g["calls"] else "호출 없음"
+            lines.append(f'{label}  {g["calls"]:,}회  {g["mean_ms_per_5s"]:.4f} ms ({share})  {cost}')
     for k, title in (("Sensor", "탐지"), ("Combat", "전투 행동"), ("Report", "보고 전체"),
                      ("Scanned", "  관측 반영"), ("Collect", "  지휘관 수집")):
         if k in means:
@@ -128,11 +189,17 @@ def describe(config, summary):
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent
+    groups_file = folder / "sensor_groups.tsv"
     try:
         settings, report = analyze(folder)
         text = describe(settings, report)
+        if "sensor_by_placement" in report:
+            write_groups(groups_file, settings, report)
+        else:
+            groups_file.unlink(missing_ok=True)
         code = 0
     except Exception as error:
+        groups_file.unlink(missing_ok=True)
         text = f"분석 실패 · {error}"
         report = {"error": str(error), "verified": False}
         code = 1

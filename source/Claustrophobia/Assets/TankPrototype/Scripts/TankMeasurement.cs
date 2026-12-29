@@ -15,10 +15,17 @@ internal static class TankMeasurement
 		Sensor, Combat
 	}
 
-	private struct Counter
+	internal struct Counter
 	{
 		public int Count;
 		public long Ticks, Peak;
+
+		internal void Add(long elapsed)
+		{
+			Count++;
+			Ticks += elapsed;
+			Peak = Math.Max(Peak, elapsed);
+		}
 	}
 
 	private static readonly Counter[] counters = new Counter[(int)Op.Combat + 1];
@@ -37,12 +44,16 @@ internal static class TankMeasurement
 
 		public void Dispose()
 		{
+			if (start != 0) counters[index].Add(Clock.GetTimestamp() - start);
+		}
+
+		// Both totals use exactly the same elapsed ticks. Record outside the timed region.
+		internal void Finish(ref Counter slot)
+		{
 			if (start == 0) return;
 			long ticks = Clock.GetTimestamp() - start;
-			ref Counter c = ref counters[index];
-			c.Count++;
-			c.Ticks += ticks;
-			c.Peak = Math.Max(c.Peak, ticks);
+			counters[index].Add(ticks);
+			slot.Add(ticks);
 		}
 	}
 

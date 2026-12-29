@@ -72,6 +72,9 @@ public sealed class TankSensor : MonoBehaviour
 	public float MemoryAge => HasMemory ? Mathf.Max(0f, (float)(owner.Runner.SimulationTime - lastSeenTime)) : 0f;
 	public float MemoryTime => memoryTime;
 	public int ScanCount { get; private set; }
+#if UNITY_EDITOR
+	internal TankMeasurement.Counter ScanCost;
+#endif
 	public int RayCount { get; private set; }
 	public bool QueryOverflow { get; private set; }
 	public int CandidateCount => readings.Count;
@@ -285,7 +288,7 @@ public sealed class TankSensor : MonoBehaviour
 		scanTime = now;
 		ScanCount++;
 #if UNITY_EDITOR
-		sample.Dispose();
+		sample.Finish(ref ScanCost);
 #endif
 		Scanned?.Invoke(this);
 	}

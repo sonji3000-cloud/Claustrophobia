@@ -62,7 +62,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			EditorGUILayout.LabelField("소요 시간 계측", EditorStyles.boldLabel);
 			using (new EditorGUILayout.HorizontalScope())
 			{
-				settings.Sensor = GUILayout.Toggle(settings.Sensor, "탐지");
+				settings.Sensor = GUILayout.Toggle(settings.Sensor, "탐지 (근거리/원거리)");
 				settings.Combat = GUILayout.Toggle(settings.Combat, "전투 행동");
 				settings.Report = GUILayout.Toggle(settings.Report, "보고 및 수집");
 			}
@@ -126,6 +126,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			Directory.CreateDirectory(path);
 			settings.Unity = Application.unityVersion;
 			settings.Frequency = System.Diagnostics.Stopwatch.Frequency;
+			settings.SensorBySlot = settings.Sensor;
 			File.WriteAllText(Path.Combine(path, "config.json"), JsonUtility.ToJson(settings, true));
 
 			SessionState.SetString(Folder, path);
