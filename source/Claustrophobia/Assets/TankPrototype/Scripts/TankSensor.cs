@@ -45,6 +45,7 @@ public sealed class TankSensor : MonoBehaviour
 	[SerializeField, Min(0.1f)] private float memoryTime = 10f;
 
 	private readonly List<Reading> readings = new List<Reading>(16);
+	private uint? registryVersion;
 	private readonly RaycastHit[] hits = new RaycastHit[64];
 	private readonly RaycastHit[] extraHits = new RaycastHit[256];
 	private readonly Collider[] overlaps = new Collider[32];
@@ -132,6 +133,7 @@ public sealed class TankSensor : MonoBehaviour
 	{
 		bool hadScan = ScanCount > 0;
 		readings.Clear();
+		registryVersion = null;
 		ClearMemory();
 		nextScan = 0;
 		scanTime = -1d;
@@ -284,19 +286,27 @@ public sealed class TankSensor : MonoBehaviour
 
 	private void SyncCandidates()
 	{
-		for (int i = readings.Count - 1; i >= 0; i--)
-			if (readings[i].Target == null || !readings[i].Target.isActiveAndEnabled) readings.RemoveAt(i);
+		if (registryVersion == TankTarget.RegistryVersion) return;
+		registryVersion = TankTarget.RegistryVersion;
 
-		IReadOnlyList<TankTarget> candidates = TankTarget.Candidates;
-		for (int i = 0; i < candidates.Count; i++)
+		// Removal preserves order. New and re-enabled targets are appended.
+		// Keep each surviving target's confirmation time even when its index changes.
+		IReadOnlyList<TankTarget> targets = self.Opponents;
+		int kept = 0;
+		for (int i = 0; i < readings.Count && kept < targets.Count; i++)
 		{
-			TankTarget candidate = candidates[i];
-			bool found = false;
-			for (int j = 0; j < readings.Count; j++)
-				if (readings[j].Target == candidate) { found = true; break; }
+			Reading reading = readings[i];
+			if (reading.Target != targets[kept] || reading.Version != reading.Target.Version) continue;
 
-			if (!found && candidate != null)
-				readings.Add(new Reading { Target = candidate, VisibleSince = -1, Version = candidate.Version });
+			if (kept != i) readings[kept] = reading;
+			kept++;
+		}
+
+		if (kept < readings.Count) readings.RemoveRange(kept, readings.Count - kept);
+		for (int i = kept; i < targets.Count; i++)
+		{
+			TankTarget target = targets[i];
+			readings.Add(new Reading { Target = target, VisibleSince = -1, Version = target.Version });
 		}
 	}
 

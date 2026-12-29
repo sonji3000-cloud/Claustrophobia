@@ -215,12 +215,15 @@ public sealed class TankAI : NetworkBehaviour
 
 		hadHost = true;
 		TickCount++;
+		// A disabled weapon or motor must not freeze a live tank's observations.
+		if (sensor != null) sensor.Tick();
+
 		if (!CanAct)
 		{
 			StopActions();
 			return;
 		}
-		if (sensor != null) sensor.Tick();
+
 		if (stationary)
 		{
 			UpdateGuard();
