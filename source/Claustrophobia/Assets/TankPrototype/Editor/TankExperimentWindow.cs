@@ -47,10 +47,16 @@ public sealed class TankExperimentWindow : EditorWindow
 			settings.Total = EditorGUILayout.IntSlider("전체 전차", settings.Total, 1, 100);
 			settings.Near = EditorGUILayout.IntSlider("근접 배치", settings.Near, 0, settings.Total);
 			settings.Radius = EditorGUILayout.FloatField("근접 반경 (m)", settings.Radius);
-			settings.Offset = EditorGUILayout.FloatField("원거리 시작 X (m)", settings.Offset);
+			settings.Surround = EditorGUILayout.Popup("순찰 배치", settings.Surround ? 1 : 0,
+				new[] { "한쪽 직선 순찰", "플레이어 중심 사방 분산" }) == 1;
+			if (settings.Surround)
+				EditorGUILayout.LabelField("순찰 시작 거리  50 / 80 / 110 / 140 m", EditorStyles.miniLabel);
+			else
+				settings.Offset = EditorGUILayout.FloatField("원거리 시작 X (m)", settings.Offset);
+			settings.PatrolLod = EditorGUILayout.Toggle("원거리 순찰 LOD (60/55 m)", settings.PatrolLod);
 			settings.Cycle = EditorGUILayout.Popup("표적", settings.Cycle ? 1 : 0,
 				new[] { "고정 · 기본 교전", "반복 이탈 · 재진입" }) == 1;
-			EditorGUILayout.LabelField($"근접 {settings.Near}대   /   원거리 {settings.Total - settings.Near}대   ·   전차가 스스로 교전 판단");
+			EditorGUILayout.LabelField($"근접 {settings.Near}대   /   순찰 배치 {settings.Total - settings.Near}대   ·   전차가 스스로 교전 판단");
 			preview = EditorGUILayout.Foldout(preview, "배치 확인  ·  위에서 본 시작 위치", true);
 			if (preview && settings.Validate() == null) DrawLayout();
 
@@ -62,7 +68,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			EditorGUILayout.LabelField("소요 시간 계측", EditorStyles.boldLabel);
 			using (new EditorGUILayout.HorizontalScope())
 			{
-				settings.Sensor = GUILayout.Toggle(settings.Sensor, "탐지 (근거리/원거리)");
+				settings.Sensor = GUILayout.Toggle(settings.Sensor, "탐지 (근접/순찰)");
 				settings.Combat = GUILayout.Toggle(settings.Combat, "전투 행동");
 				settings.Report = GUILayout.Toggle(settings.Report, "보고 및 수집");
 			}
@@ -86,7 +92,8 @@ public sealed class TankExperimentWindow : EditorWindow
 		Rect rect = GUILayoutUtility.GetRect(1, 142, GUILayout.ExpandWidth(true));
 		EditorGUI.DrawRect(rect, new Color(.10f, .13f, .16f));
 		float scale = Mathf.Min(rect.width / 255, rect.height / 180);
-		Vector2 origin = rect.center + new Vector2(-72, 43) * scale;
+		if (settings.Surround) scale = Mathf.Min(rect.width, rect.height) / 310;
+		Vector2 origin = settings.Surround ? rect.center : rect.center + new Vector2(-72, 43) * scale;
 		void Dot(Vector3 pos, Color color, float size)
 		{
 			Vector2 point = origin + new Vector2(pos.x, -pos.z) * scale;
@@ -95,7 +102,7 @@ public sealed class TankExperimentWindow : EditorWindow
 		Dot(Vector3.zero, Color.white, 7);
 		for (int i = 0; i < settings.Total; i++)
 			Dot(settings.Position(i), i < settings.Near ? new Color(1, .6f, .22f) : Color.cyan, 4);
-		EditorGUILayout.LabelField("흰색  표적      주황  근접      하늘색  원거리 순찰 ↑", EditorStyles.miniLabel);
+		EditorGUILayout.LabelField("흰색  표적      주황  근접      하늘색  순찰 배치", EditorStyles.miniLabel);
 	}
 
 	// Batch entry uses the same settings, validation and Play Mode path as the button.
@@ -127,6 +134,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			settings.Unity = Application.unityVersion;
 			settings.Frequency = System.Diagnostics.Stopwatch.Frequency;
 			settings.SensorBySlot = settings.Sensor;
+			settings.SensorTick = settings.Sensor;
 			File.WriteAllText(Path.Combine(path, "config.json"), JsonUtility.ToJson(settings, true));
 
 			SessionState.SetString(Folder, path);

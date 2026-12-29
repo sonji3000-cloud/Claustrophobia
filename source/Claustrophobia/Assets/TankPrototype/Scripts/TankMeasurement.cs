@@ -12,7 +12,7 @@ internal static class TankMeasurement
 	internal enum Op
 	{
 		Scanned, Cleared, FireChecked, ChamberChanged, FireTraced, CombatChanged, Removed, Collect,
-		Sensor, Combat
+		Sensor, SensorTick, Lod, Combat
 	}
 
 	internal struct Counter
@@ -62,6 +62,8 @@ internal static class TankMeasurement
 		Array.Clear(counters, 0, counters.Length);
 		for (int i = 0; i <= (int)Op.Collect; i++) enabled[i] = settings.Report;
 		enabled[(int)Op.Sensor] = settings.Sensor;
+		enabled[(int)Op.SensorTick] = settings.Sensor;
+		enabled[(int)Op.Lod] = settings.Sensor && settings.PatrolLod;
 		enabled[(int)Op.Combat] = settings.Combat;
 	}
 

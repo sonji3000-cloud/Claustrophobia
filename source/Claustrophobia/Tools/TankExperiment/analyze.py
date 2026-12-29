@@ -71,6 +71,13 @@ def analyze(path):
     ops = list(REPORT) if config["Report"] else []
     ops.extend(k for k in ("Sensor", "Combat") if config[k])
     split = config.get("SensorBySlot", False)
+    timed = config.get("SensorTick", False)
+    lod = config.get("PatrolLod", False)
+    if timed:
+        check(config["Sensor"], "센서 전체 계측 설정")
+        ops.append("SensorTick")
+        if lod:
+            ops.append("Lod")
     check(0 <= config["Near"] <= n and (not split or config["Sensor"]), "탐지 계측 설정")
 
     def read(name):
@@ -134,6 +141,14 @@ def analyze(path):
             ms[op] = ticks * 1000 / config["Frequency"]
             calls[op] += count
             totals[op] += ms[op]
+        if timed:
+            # The first sample follows binding. The report boundary belongs to the next window.
+            check(int(data["SensorTick"]["calls"]) == n * (319 if w == 1 else 320),
+                  f"센서 전체 호출 수 {key}")
+            check(ms["SensorTick"] >= ms["Sensor"] + ms.get("Lod", 0), f"센서 계측 범위 {key}")
+            if lod:
+                check(int(data["Sensor"]["calls"]) <= int(data["Lod"]["calls"])
+                      <= int(data["SensorTick"]["calls"]), f"LOD 판단 횟수 {key}")
         if config["Report"]:
             check(int(data["Collect"]["calls"]) == 1, f"수집 횟수 {key}")
             ms["Report"] = sum(ms[k] for k in REPORT)
@@ -165,25 +180,17 @@ def describe(config, summary):
         low, high = min(values), max(values)
         return str(low) if low == high else f"{low}~{high}"
 
-    verified = "발생·수신 대조 일치" if summary["verified"] else "독립 검증 꺼짐"
-    lines = [f'{config["Name"]}  ·  {config["Total"]}대 중 근접 {config["Near"]}대',
-             f'{config["Seconds"]}초 × {config["Repeats"]}회  ·  수집 {len(rows)}회',
-             f'구간 끝  탐지 {span("seen")}대 / 교전 {span("engaged")}대 / 순찰 {span("patrol")}대',
-             f'구간별 발사 전차 {span("shooters")}대  ·  총 {summary["shots"]}발',
-             f'사건 {summary["events"]}건  ·  {verified}']
-    means = summary["mean_ms_per_5s"]
+    placement = "사방 분산" if config.get("Surround") else "한쪽 배치"
+    lod = "적용" if config.get("PatrolLod") else "해제"
+    lines = [f'{placement} / LOD {lod}    {config["Total"]}대, {config["Seconds"]}초 × {config["Repeats"]}회']
     if "sensor_by_placement" in summary:
-        lines.append("초기 배치별 탐지 시간 (5초 평균)")
-        for name, label in (("near", "근거리"), ("far", "원거리")):
-            g = summary["sensor_by_placement"][name]
-            share = f'{g["ticks_share"]:.2%}' if g["ticks_share"] is not None else "산출 불가"
-            cost = f'{g["us_per_call"]:.3f} μs/회' if g["calls"] else "호출 없음"
-            lines.append(f'{label}  {g["calls"]:,}회  {g["mean_ms_per_5s"]:.4f} ms ({share})  {cost}')
-    for k, title in (("Sensor", "탐지"), ("Combat", "전투 행동"), ("Report", "보고 전체"),
-                     ("Scanned", "  관측 반영"), ("Collect", "  지휘관 수집")):
-        if k in means:
-            lines.append(f"{title}  {means[k]:.4f} ms / 5초 평균")
-    lines.append("전투 행동은 내부 콜백 포함. 항목 간 시간 합산 금지.")
+        near, far = (summary["sensor_by_placement"][k]["calls"] for k in ("near", "far"))
+        lines.append(f'탐지 {near+far:,}회    근접 {near:,}회 / 순찰 배치 {far:,}회')
+    means = summary["mean_ms_per_5s"]
+    if "SensorTick" in means:
+        lines.append(f'센서 전체 시간 {means["SensorTick"]:.2f} ms / 5초 평균')
+    verified = "보고 불일치 0건" if summary["verified"] else "보고 대조 꺼짐"
+    lines.append(f'구간 종료 시 교전 {span("engaged")}대 / 발사 {summary["shots"]}발 / {verified}')
     return "\n".join(lines)
 
 

@@ -75,6 +75,11 @@ public sealed class TankCombat : MonoBehaviour
 	public float RepositionBlockSeconds { get; private set; }
 	public int RepositionCount { get; private set; }
 	public int SuppressedTargetCount => suppressedTargets.Count;
+
+	// Sensor runs before combat. A new order or hit must not wait for a distant patrol scan.
+	internal bool CanDelayScan => State == CombatState.Patrol && isActiveAndEnabled
+		&& suppressedTargets.Count == 0 && Target == null
+		&& moveCommand == owner.CommandId && damageHits == owner.DamageHitCount;
 	public string LastRepositionFailure { get; private set; } = "";
 	public string LastStopReason { get; private set; } = "";
 	public int BackOffCount { get; private set; }

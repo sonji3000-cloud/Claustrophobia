@@ -20,7 +20,9 @@ public sealed class TankExperiment : IDisposable
 		public string Name = "국소 교전";
 		public int Total = 100, Near = 4, Seconds = 15, Repeats = 2;
 		public float Radius = 27.4f, Offset = 66f;
-		public bool Cycle;
+		public bool Cycle, Surround;
+		public bool PatrolLod = true;
+		public bool SensorTick;
 		public bool Sensor = true, Combat = true, Report = true, Verify = true;
 		public string Unity;
 		public long Frequency;
@@ -30,7 +32,8 @@ public sealed class TankExperiment : IDisposable
 		{
 			if (string.IsNullOrWhiteSpace(Name)) return "실험 이름을 입력하세요.";
 			if (Total < 1 || Total > 100 || Near < 0 || Near > Total) return "전체 1~100대, 근접 0~전체 대수";
-			if (!(Radius >= 20 && Radius <= 40 && Offset >= 55 && Offset <= 78)) return "반경 20~40 m, 원거리 시작 X 55~78 m";
+			if (!(Radius >= 20 && Radius <= 40)) return "근접 반경 20~40 m";
+			if (!Surround && !(Offset >= 55 && Offset <= 78)) return "원거리 시작 X 55~78 m";
 			if (Near > 50 && Radius != 27.4f) return "51대 이상 근접 배치 시 2층 시험대 반경은 27.4 m입니다.";
 			if (Near >= 2 && 2 * Radius * Mathf.Sin(Mathf.PI / Math.Min(50, Near)) < 3.4f)
 				return "근접 전차끼리 겹칩니다. 반경을 키우거나 대수를 줄이세요.";
@@ -39,9 +42,27 @@ public sealed class TankExperiment : IDisposable
 			return null;
 		}
 
+		// Interleave four radii. Leave enough waypoints for small groups to follow a circle.
+		internal int RingSteps => Math.Max(12, (Total - Near + 3) / 4);
+
+		internal int RingIndex(int slot)
+		{
+			int i = slot - Near;
+			int step = i * RingSteps / (Total - Near);
+			return 4 * step + i % 4;
+		}
+
+		internal Vector3 RingPoint(int index)
+		{
+			int band = index % 4;
+			float angle = (index / 4 + band * .25f) * 360f / RingSteps;
+			return Quaternion.Euler(0, angle, 0) * Vector3.forward * (50f + 30f * band);
+		}
+
 		// The preview and the spawned tanks use the same coordinates relative to the target.
 		public Vector3 Position(int i)
 		{
+			if (Surround && i >= Near) return RingPoint(RingIndex(i));
 			if (i >= Near) return new Vector3(Offset + 12 * (i % 10), 0, -28 + 17 * (i / 10));
 			float angle = (i % 50) * (360f / Math.Min(50, Near));
 			return Quaternion.Euler(0, angle, 0) * Vector3.forward * Radius + Vector3.up * (i < 50 ? 0 : 5.5f);
@@ -70,7 +91,7 @@ public sealed class TankExperiment : IDisposable
 	private TankHealth target;
 	private TankDirector director;
 	private NavMeshDataInstance nav;
-	private Transform[] points;
+	private Transform[] points, rings;
 	private Vector3[] origins;
 	private TankAI[] tanks;
 	private TankObserver[] observers;
@@ -160,6 +181,14 @@ public sealed class TankExperiment : IDisposable
 		BuildGround();
 		points = new Transform[100];
 		for (int i = 0; i < points.Length; i++) points[i] = new GameObject("Waypoint").transform;
+		if (!config.Surround) return;
+
+		rings = new Transform[4 * config.RingSteps];
+		for (int i = 0; i < rings.Length; i++)
+		{
+			rings[i] = new GameObject("Ring waypoint").transform;
+			rings[i].position = center + config.RingPoint(i);
+		}
 	}
 
 	// Preserve the original two-level ReportLab rig for the full 100-tank warm-up.
@@ -185,6 +214,11 @@ public sealed class TankExperiment : IDisposable
 
 		var floor = center + new Vector3(80, -.25f, 130);
 		var dim = new Vector3(275, .5f, 365);
+		if (config.Surround)
+		{
+			floor = center + Vector3.down * .25f;
+			dim = new Vector3(320, .5f, 320);
+		}
 		Floor(floor, dim);
 		Solid(floor, dim, Quaternion.identity);
 		var upper = center + new Vector3(0, 5.35f, 0);
@@ -195,7 +229,7 @@ public sealed class TankExperiment : IDisposable
 			Solid(upper + rot * Vector3.forward * 27.4f, new Vector3(4.6f, .3f, 12f), rot);
 		}
 
-		var bounds = new Bounds(floor + Vector3.up * 3, new Vector3(282, 18, 370));
+		var bounds = new Bounds(floor + Vector3.up * 3, dim + new Vector3(7, 17.5f, 5));
 		var data = NavMeshBuilder.BuildNavMeshData(settings, list, bounds, Vector3.zero, Quaternion.identity);
 		if (!data || !(nav = NavMesh.AddNavMeshData(data)).valid) throw new Exception("NavMesh");
 		Physics.SyncTransforms();
@@ -203,7 +237,7 @@ public sealed class TankExperiment : IDisposable
 
 	private void Spawn()
 	{
-		layout = run == 0 ? new Settings { Near = 100, Seconds = 5 } : config;
+		layout = run == 0 ? new Settings { Near = 100, Seconds = 5, PatrolLod = config.PatrolLod } : config;
 		Progress = run == 0 ? "예열 5초 · 집계 제외" : $"{run} / {config.Repeats}회 · 배치 중";
 		player.transform.position = Target;
 		tanks = new TankAI[layout.Total];
@@ -215,6 +249,8 @@ public sealed class TankExperiment : IDisposable
 			bool near = i < layout.Near;
 			Vector3 pos = origins[i] = center + layout.Position(i);
 			var rot = near ? Quaternion.LookRotation(center + Vector3.up * pos.y - pos) : Quaternion.identity;
+			if (layout.Surround && !near)
+				rot = Quaternion.LookRotation(rings[(layout.RingIndex(i) + 4) % rings.Length].position - pos);
 			var obj = runner.Spawn(prefab, pos + Vector3.up * .02f, rot);
 			var ai = tanks[i] = obj.GetComponent<TankAI>();
 			if (!ai.IsHost || !ai.CanAct || !ai.Combat) throw new Exception($"Spawn {i}");
@@ -234,6 +270,7 @@ public sealed class TankExperiment : IDisposable
 			tank.StopActions();
 			tank.Sensor.ClearState();
 			tank.Sensor.ScanCost = default;
+			tank.Sensor.PatrolLod = config.PatrolLod;
 		}
 		Physics.SyncTransforms();
 		startTick = runner.Tick.Raw;
@@ -245,7 +282,18 @@ public sealed class TankExperiment : IDisposable
 		if (layout.Cycle) BeforeTick = MoveTarget;
 		TankMeasurement.Start(layout);
 		for (int i = 0; i < tanks.Length; i++)
-			if (!tanks[i].Combat.StartPatrol(new[] { points[i] })) throw new Exception($"Patrol {i}");
+			if (!tanks[i].Combat.StartPatrol(Route(i))) throw new Exception($"Patrol {i}");
+	}
+
+	private Transform[] Route(int i)
+	{
+		if (!layout.Surround || i < layout.Near) return new[] { points[i] };
+
+		int start = layout.RingIndex(i);
+		var route = new Transform[layout.RingSteps];
+		for (int step = 0; step < route.Length; step++)
+			route[step] = rings[(start + 4 * (step + 1)) % rings.Length];
+		return route;
 	}
 
 	private void MoveTarget(TankDirector sender)
