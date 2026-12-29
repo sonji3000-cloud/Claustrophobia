@@ -63,6 +63,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 	// The boundary tick itself belongs to the next interval.
 	void IBeforeTick.BeforeTick()
 	{
+#if UNITY_EDITOR
+		TankExperiment.BeforeTick?.Invoke(this);
+#endif
 		if (!IsActive || Elapsed < NextReportAt) return;
 
 		NextReportAt += reportInterval;
@@ -71,6 +74,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 
 	private void Collect(bool final)
 	{
+#if UNITY_EDITOR
+		var sample = new TankMeasurement.Scope(TankMeasurement.Op.Collect);
+#endif
 		LastReportAt = Elapsed;
 		LastReportTick = Tick;
 		IsFinal = final;
@@ -83,6 +89,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 			if (report != null && report.Removed) reports[i] = null;
 		}
 
+#if UNITY_EDITOR
+		sample.Dispose();
+#endif
 		Collected?.Invoke(this);
 	}
 
@@ -109,6 +118,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 
 	private void OnRemoved(TankAI ai)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Removed);
+#endif
 		for (int i = 0; i < reports.Length; i++)
 		{
 			if (reports[i]?.AI != ai) continue;

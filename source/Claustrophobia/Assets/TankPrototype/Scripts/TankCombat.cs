@@ -142,6 +142,9 @@ public sealed class TankCombat : MonoBehaviour
 
 	internal void Tick(Vector3 position)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Combat);
+#endif
 		int hits = owner.DamageHitCount;
 		bool wasHit = hits > damageHits;
 		damageHits = hits;

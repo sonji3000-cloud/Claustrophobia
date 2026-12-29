@@ -243,6 +243,9 @@ public sealed class TankSensor : MonoBehaviour
 	{
 		physicsScene = gameObject.scene.GetPhysicsScene();
 		if (!physicsScene.IsValid()) { ClearState(); return; }
+#if UNITY_EDITOR
+		var sample = new TankMeasurement.Scope(TankMeasurement.Op.Sensor);
+#endif
 		ValidateMemory(now);
 
 		SyncCandidates();
@@ -281,6 +284,9 @@ public sealed class TankSensor : MonoBehaviour
 		else ValidateMemory(now);
 		scanTime = now;
 		ScanCount++;
+#if UNITY_EDITOR
+		sample.Dispose();
+#endif
 		Scanned?.Invoke(this);
 	}
 

@@ -128,6 +128,9 @@ internal sealed class EnemyReport
 
 	private void OnFireChecked(TankAI ai)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.FireChecked);
+#endif
 		ReadFireState(ai);
 		Record(EnemyEventKind.FireCheck, state.FireBlockReason);
 		if (state.FireState is not (FireCheck.Ready or FireCheck.RequestFailed or FireCheck.GunBlocked
@@ -140,6 +143,9 @@ internal sealed class EnemyReport
 
 	private void OnChamberChanged(TankGun.ChamberState chamber)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.ChamberChanged);
+#endif
 		state.Chamber = chamber;
 		Record(EnemyEventKind.Chamber);
 		if (state.FireState == FireCheck.AimBlocked) return;
@@ -150,6 +156,9 @@ internal sealed class EnemyReport
 
 	private void OnFireTraced(TankGun gun, TankGun.FireTrace trace, int request, string reason)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.FireTraced);
+#endif
 		if (trace != TankGun.FireTrace.Fired || gun.ShotCount == state.LastShotId) return;
 
 		state.LastShotId = gun.ShotCount;
@@ -165,6 +174,9 @@ internal sealed class EnemyReport
 
 	private void OnCombatChanged(TankCombat combat, TankCombat.CombatState previous, string reason)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.CombatChanged);
+#endif
 		state.PreviousState = previous;
 		state.StateReason = reason;
 		state.StateChanges++;
@@ -190,12 +202,18 @@ internal sealed class EnemyReport
 
 	private void OnScanned(TankSensor sensor)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Scanned);
+#endif
 		state.LastScanAt = director.Elapsed;
 		ApplySight(sensor.ReadTarget(director.Player), state.LastScanAt);
 	}
 
 	private void OnCleared()
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Cleared);
+#endif
 		state.LastScanAt = -1d;
 		ApplySight(default, director.Elapsed);
 	}
