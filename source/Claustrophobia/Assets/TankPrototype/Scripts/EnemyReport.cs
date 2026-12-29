@@ -190,15 +190,8 @@ internal sealed class EnemyReport
 
 	private void OnScanned(TankSensor sensor)
 	{
-		bool hadScan = state.LastScanAt >= 0d;
 		state.LastScanAt = director.Elapsed;
-		TankSensor.Reading reading = sensor.ReadTarget(director.Player);
-
-		// Visible scans still refresh the last seen position and time.
-		if (hadScan && !state.IsVisible && reading.State == state.Sight
-			&& ReferenceEquals(blocker, reading.Blocker)) return;
-
-		ApplySight(reading, state.LastScanAt);
+		ApplySight(sensor.ReadTarget(director.Player), state.LastScanAt);
 	}
 
 	private void OnCleared()
