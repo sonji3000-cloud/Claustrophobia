@@ -28,9 +28,13 @@ public sealed class TankTarget : MonoBehaviour
 	[SerializeField] private Transform[] outlineParts;
 
 	private static readonly List<TankTarget> candidates = new List<TankTarget>(32);
+	private static readonly List<TankTarget> players = new List<TankTarget>(4);
+	private static readonly List<TankTarget> enemies = new List<TankTarget>(32);
 	private OutlineMesh[] outlineMeshes = System.Array.Empty<OutlineMesh>();
 
 	public static IReadOnlyList<TankTarget> Candidates => candidates;
+	internal static uint RegistryVersion { get; private set; }
+	internal IReadOnlyList<TankTarget> Opponents => IsPlayer ? enemies : players;
 	public TankHealth Health => health;
 	public Transform AimPoint => aimPoint;
 	public Transform GroundPoint => groundPoint;
@@ -90,17 +94,24 @@ public sealed class TankTarget : MonoBehaviour
 
 	private void Register()
 	{
-		if (!candidates.Contains(this)) candidates.Add(this);
+		if (candidates.Contains(this)) return;
+
+		candidates.Add(this);
+		if (IsPlayer) players.Add(this);
+		else if (IsEnemy) enemies.Add(this);
+		unchecked { RegistryVersion++; }
 	}
 
-	private void OnDisable()
-	{
-		candidates.Remove(this);
-	}
+	private void OnDisable() => Unregister();
+	private void OnDestroy() => Unregister();
 
-	private void OnDestroy()
+	private void Unregister()
 	{
-		candidates.Remove(this);
+		if (!candidates.Remove(this)) return;
+
+		players.Remove(this);
+		enemies.Remove(this);
+		unchecked { RegistryVersion++; }
 	}
 
 	public Transform GetSightPoint(int index) => sightPoints[index];
@@ -118,6 +129,9 @@ public sealed class TankTarget : MonoBehaviour
 	private static void ClearRegistry()
 	{
 		candidates.Clear();
+		players.Clear();
+		enemies.Clear();
+		unchecked { RegistryVersion++; }
 	}
 
 	// One initialization scan also covers Play Mode with domain/scene reload disabled.

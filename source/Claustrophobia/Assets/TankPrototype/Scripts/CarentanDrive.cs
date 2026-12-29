@@ -783,11 +783,12 @@ public sealed class CarentanDrive : MonoBehaviour
 
 		deploymentDuration = DeploymentSeconds;
 		deploymentState = DeploymentState.Stopped;
-		EndRound();
 		trialEnd = reason;
 
 		ClearSoloLevers();
 		for (int i = 0; i < DeploymentCount; i++) GetDeployed(i)?.StopActions();
+		// StopActions can still publish combat and fire changes for the final report.
+		EndRound();
 	}
 
 	private void FinishTrialLog()
@@ -1170,6 +1171,7 @@ public sealed class CarentanDrive : MonoBehaviour
 
 	private void UnbindScene()
 	{
+		if (DeploymentStarted) StopDeployment();
 		if (director != null) director.Unbind();
 		if (PlayerHealth != null) PlayerHealth.Died -= OnTigerDied;
 		if (playerGun != null) playerGun.ImpactTraced -= OnPlayerImpact;
