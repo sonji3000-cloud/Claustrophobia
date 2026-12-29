@@ -2,42 +2,88 @@ using System;
 using Fusion;
 using UnityEngine;
 
-/// <summary>Host-side roster for a deployment. Slot indices stay stable when a tank leaves.</summary>
+/// <summary>Host-side roster and periodic reports. Slot indices stay stable when a tank leaves.</summary>
 [DisallowMultipleComponent]
-public sealed class TankDirector : MonoBehaviour
+public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 {
-	private NetworkRunner runner;
+	[SerializeField, Min(0.1f)] private float reportInterval = 5f;
+
 	private double startedAt;
 	private EnemyReport[] reports = Array.Empty<EnemyReport>();
+	private EnemySnapshot[] snapshots = Array.Empty<EnemySnapshot>();
 
 	internal event Action Enabled;
+	public event Action<TankDirector> Collected;
 
 	public TankHealth Player { get; private set; }
-	public int SlotCount => reports.Length;
+	public int SlotCount => snapshots.Length;
 	public int Count { get; private set; }
-	public bool IsActive => runner != null && runner.IsRunning && runner.IsServer;
-
+	public bool IsActive => RunId != Guid.Empty && Runner != null && Runner.IsRunning && Runner.IsServer;
 	public Guid RunId { get; private set; }
-	public int Tick => IsActive ? runner.Tick.Raw : 0;
-	public double Elapsed => IsActive ? runner.SimulationTime - startedAt : 0d;
+	public int Tick => IsActive ? Runner.Tick.Raw : LastReportTick;
+	public double Elapsed => IsActive ? Runner.SimulationTime - startedAt : LastReportAt;
 
-	public EnemyReport GetReport(int slot) => (uint)slot < reports.Length ? reports[slot] : null;
+	public int ReportCount { get; private set; }
+	public double LastReportAt { get; private set; }
+	public int LastReportTick { get; private set; }
+	public double NextReportAt { get; private set; }
+	public bool IsFinal { get; private set; }
+
+	public bool IsRegistered(int slot) => (uint)slot < reports.Length && reports[slot] is { Removed: false };
+
+	public bool TryGetSnapshot(int slot, out EnemySnapshot snapshot)
+	{
+		snapshot = (uint)slot < snapshots.Length ? snapshots[slot] : default;
+		return snapshot.Events != null;
+	}
 
 	internal void Bind(NetworkRunner host, Guid id, double start, TankHealth player, TankAI[] tanks)
 	{
 		if (!isActiveAndEnabled || host == null || !host.IsRunning || !host.IsServer) return;
-		if (runner == host && RunId == id) return;
+		if (Runner == host && RunId == id) return;
 
 		Unbind();
 
-		runner = host;
+		host.AddGlobal(this);
 		RunId = id;
 		startedAt = start;
 		Player = player;
+		ReportCount = LastReportTick = 0;
+		LastReportAt = 0d;
+		IsFinal = false;
+		NextReportAt = (Math.Floor(Elapsed / reportInterval) + 1d) * reportInterval;
 		reports = new EnemyReport[tanks.Length];
+		snapshots = new EnemySnapshot[tanks.Length];
 
 		for (int i = 0; i < tanks.Length; i++)
 			Register(i, tanks[i]);
+	}
+
+	// Read only completed ticks, including shots committed in TankGun.AfterTick.
+	// The boundary tick itself belongs to the next interval.
+	void IBeforeTick.BeforeTick()
+	{
+		if (!IsActive || Elapsed < NextReportAt) return;
+
+		NextReportAt += reportInterval;
+		Collect(false);
+	}
+
+	private void Collect(bool final)
+	{
+		LastReportAt = Elapsed;
+		LastReportTick = Tick;
+		IsFinal = final;
+		if (!final) ReportCount++;
+
+		for (int i = 0; i < reports.Length; i++)
+		{
+			EnemyReport report = reports[i];
+			snapshots[i] = report != null ? report.Collect() : default;
+			if (report != null && report.Removed) reports[i] = null;
+		}
+
+		Collected?.Invoke(this);
 	}
 
 	private void Register(int slot, TankAI ai)
@@ -45,7 +91,7 @@ public sealed class TankDirector : MonoBehaviour
 		// Unselected slots, despawned tanks and wrecks stay empty on rebind.
 		if (ai == null || ai.Object == null || !ai.Object.IsValid) return;
 
-		if (!ai.IsHost || ai.Runner != runner || ai.Sensor == null || ai.Gun == null
+		if (!ai.IsHost || ai.Runner != Runner || ai.Sensor == null || ai.Gun == null
 			|| ai.Health == null || (!ai.IsStationary && ai.Combat == null))
 		{
 			Debug.LogWarning($"[Director] 전차 슬롯 {slot}의 권한 또는 구성 요소를 확인하세요.", ai);
@@ -67,32 +113,47 @@ public sealed class TankDirector : MonoBehaviour
 		{
 			if (reports[i]?.AI != ai) continue;
 
-			Remove(i);
+			ai.Removed -= OnRemoved;
+			reports[i].Remove();
+			Count--;
 			return;
 		}
 	}
 
-	private void Remove(int slot)
-	{
-		EnemyReport report = reports[slot];
-		if (report == null) return;
-
-		report.Unbind();
-		if (report.AI != null) report.AI.Removed -= OnRemoved;
-		reports[slot] = null;
-		Count--;
-	}
-
 	internal void Unbind()
 	{
+		if (RunId == Guid.Empty) return;
+
+		// Preserve the last partial interval for inspection until the next deployment.
+		if (Elapsed > LastReportAt || HasPending()) Collect(true);
+
 		for (int i = 0; i < reports.Length; i++)
-			Remove(i);
+		{
+			EnemyReport report = reports[i];
+			if (report == null || report.Removed) continue;
+
+			report.Unbind();
+			if (report.AI != null) report.AI.Removed -= OnRemoved;
+		}
 
 		reports = Array.Empty<EnemyReport>();
+		Count = 0;
 		Player = null;
-		runner = null;
 		RunId = Guid.Empty;
-		startedAt = 0d;
+		if (Runner != null && Runner.IsRunning) Runner.RemoveGlobal(this);
+	}
+
+	private bool HasPending()
+	{
+		for (int i = 0; i < reports.Length; i++)
+			if (reports[i]?.HasPending == true) return true;
+
+		return false;
+	}
+
+	private void OnValidate()
+	{
+		reportInterval = float.IsFinite(reportInterval) ? Mathf.Max(0.1f, reportInterval) : 5f;
 	}
 
 	private void OnEnable() => Enabled?.Invoke();
