@@ -1,83 +1,43 @@
+using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 using FireCheck = TankAI.FireCheck;
 
-/// <summary>One live enemy in a stable deployment slot.</summary>
-public sealed class EnemyReport
+/// <summary>Per-tank recorder. The director only receives a copy on collection.</summary>
+internal sealed class EnemyReport
 {
 	private readonly TankDirector director;
+	private EnemySnapshot state;
+	private List<EnemyEvent> pending = new(32);
+	private List<EnemyEvent> published = new(32);
 	private TankTarget combatTarget;
 	private uint targetVersion;
 	private TankHealth fireTarget;
-	private FireCheck fireState;
+	private Collider blocker;
 
-	public int Slot { get; }
-	public NetworkId Id { get; }
-	public bool IsStationary => AI.IsStationary;
-
-	public TankAI AI { get; }
-	public TankSensor Sensor => AI.Sensor;
-	public TankCombat Combat => AI.Combat;
-	public TankGun Gun => AI.Gun;
-	public TankHealth Health => AI.Health;
-
-	public TankSensor.SightState Sight { get; private set; }
-	public Collider Blocker { get; private set; }
-	public bool IsVisible => Sight == TankSensor.SightState.Visible;
-	public bool HasSeen => Sightings > 0;
-	public double LastScanAt { get; private set; } = -1d;
-
-	public int Sightings { get; private set; }
-	public int Losses => Sightings - (IsVisible ? 1 : 0);
-	public double FirstSeenAt { get; private set; } = -1d;
-	public double AcquiredAt { get; private set; } = -1d;
-	public double LastSeenAt { get; private set; } = -1d;
-	public Vector3 LastSeenPosition { get; private set; }
-	public double LostAt { get; private set; } = -1d;
-	public TankSensor.SightState LossReason { get; private set; }
-	public Collider LossBlocker { get; private set; }
-
-	// On a mid-round bind we only know how long we have observed the current state.
-	public bool HasCombat => StateSince >= 0d;
-	public TankCombat.CombatState CombatState { get; private set; }
-	public TankCombat.CombatState PreviousState { get; private set; }
-	public double StateSince { get; private set; } = -1d;
-	public int StateTick { get; private set; }
-	public int StateChanges { get; private set; }
-	public string StateReason { get; private set; } = "";
-	public TankTarget CombatTarget => combatTarget != null && combatTarget.Version == targetVersion
-		&& combatTarget.CanTarget ? combatTarget : null;
-
-	public TankGun.ChamberState Chamber { get; private set; }
-	public TankHealth FireTarget => fireTarget != null && fireTarget.isActiveAndEnabled
-		&& !fireTarget.Destroyed ? fireTarget : null;
-	public FireCheck FireState => FireTarget != null ? fireState : FireCheck.Unknown;
-	public bool CanFire => FireState == FireCheck.Ready;
-	public string FireBlockReason { get; private set; } = "";
-
-	// Keep the completed test visible even when the chamber changes in the same tick.
-	public FireCheck LastCheck { get; private set; }
-	public double LastCheckAt { get; private set; } = -1d;
-	public int LastCheckTick { get; private set; }
-
-	public int Shots { get; private set; }
-	public int LastShotId { get; private set; }
-	public int LastShotTick { get; private set; }
-	public double FirstShotAt { get; private set; } = -1d;
-	public double LastShotAt { get; private set; } = -1d;
-	public TankHealth LastShotTarget { get; private set; }
+	internal TankAI AI { get; }
+	internal bool Removed => state.Removed;
+	internal bool HasPending => pending.Count != 0;
+	private TankSensor Sensor => AI.Sensor;
+	private TankCombat Combat => AI.Combat;
+	private TankGun Gun => AI.Gun;
 
 	internal EnemyReport(TankDirector director, int slot, TankAI ai)
 	{
 		this.director = director;
-		Slot = slot;
-		Id = ai.Object.Id;
 		AI = ai;
+		state.Slot = slot;
+		state.Id = ai.Object.Id;
+		state.PlayerId = TargetId(director.Player);
+		state.Name = ai.name;
+		state.IsStationary = ai.IsStationary;
+		state.LastScanAt = state.FirstSeenAt = state.AcquiredAt = state.LastSeenAt = state.LostAt = -1d;
+		state.StateSince = state.LastCheckAt = state.FirstShotAt = state.LastShotAt = -1d;
 
 		Sensor.Scanned += OnScanned;
 		Sensor.Cleared += OnCleared;
 
-		Chamber = Gun.State;
+		state.Chamber = Gun.State;
 		ReadFireState(ai);
 		AI.FireChecked += OnFireChecked;
 		Gun.StateChanged += OnChamberChanged;
@@ -92,6 +52,8 @@ public sealed class EnemyReport
 
 	internal void Unbind()
 	{
+		if (Removed) return;
+
 		if (Sensor != null)
 		{
 			Sensor.Scanned -= OnScanned;
@@ -107,104 +69,182 @@ public sealed class EnemyReport
 		}
 	}
 
+	internal void Remove()
+	{
+		Unbind();
+		state.Removed = true;
+		Record(EnemyEventKind.Removed);
+	}
+
+	private void Record(EnemyEventKind kind, string reason = null)
+	{
+		pending.Add(new EnemyEvent(kind, director.Tick, director.Elapsed, in state, reason));
+	}
+
+	internal EnemySnapshot Collect()
+	{
+		// Only the newly published list is exposed. The next interval writes to the other one.
+		(published, pending) = (pending, published);
+		pending.Clear();
+		EnemySnapshot snapshot = state;
+		snapshot.Events = published;
+
+		if (Removed || combatTarget == null || combatTarget.Version != targetVersion || !combatTarget.CanTarget)
+		{
+			snapshot.CombatTarget = null;
+			snapshot.CombatTargetId = default;
+		}
+		if (Removed || fireTarget == null || !fireTarget.isActiveAndEnabled || fireTarget.Destroyed)
+		{
+			snapshot.FireTarget = null;
+			snapshot.FireTargetId = default;
+			snapshot.FireState = FireCheck.Unknown;
+		}
+
+		snapshot.RemembersPlayer = !Removed && Sensor != null && Sensor.HasMemory
+			&& Sensor.SelectedTarget != null && Sensor.SelectedTarget.Health == director.Player;
+		return snapshot;
+	}
+
+	private static NetworkId TargetId(TankHealth health) =>
+		health != null && health.Object != null && health.Object.IsValid ? health.Object.Id : default;
+
 	private void ReadFireState(TankAI ai)
 	{
-		fireTarget = ai.HasLiveTarget ? ai.TargetHealth : null;
-		fireState = ai.LastFireCheck;
-		FireBlockReason = fireState is FireCheck.AimBlocked or FireCheck.GunBlocked
+		TankHealth target = ai.HasLiveTarget ? ai.TargetHealth : null;
+		if (!ReferenceEquals(target, fireTarget))
+		{
+			fireTarget = target;
+			state.FireTarget = target != null ? target.name : null;
+			state.FireTargetId = TargetId(target);
+		}
+
+		state.FireState = ai.LastFireCheck;
+		state.FireBlockReason = state.FireState is FireCheck.AimBlocked or FireCheck.GunBlocked
 			or FireCheck.Obstructed or FireCheck.Miss ? ai.AttackBlockReason : "";
-		if (fireState == FireCheck.Ready && Chamber != TankGun.ChamberState.Ready)
-			fireState = FireCheck.Reloading;
+		if (state.FireState == FireCheck.Ready && state.Chamber != TankGun.ChamberState.Ready)
+			state.FireState = FireCheck.Reloading;
 	}
 
 	private void OnFireChecked(TankAI ai)
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.FireChecked);
+#endif
 		ReadFireState(ai);
-		if (fireState is not (FireCheck.Ready or FireCheck.RequestFailed or FireCheck.GunBlocked
+		Record(EnemyEventKind.FireCheck, state.FireBlockReason);
+		if (state.FireState is not (FireCheck.Ready or FireCheck.RequestFailed or FireCheck.GunBlocked
 			or FireCheck.Obstructed or FireCheck.Miss)) return;
 
-		LastCheck = fireState;
-		LastCheckAt = director.Elapsed;
-		LastCheckTick = director.Tick;
+		state.LastCheck = state.FireState;
+		state.LastCheckAt = director.Elapsed;
+		state.LastCheckTick = director.Tick;
 	}
 
-	private void OnChamberChanged(TankGun.ChamberState state)
+	private void OnChamberChanged(TankGun.ChamberState chamber)
 	{
-		Chamber = state;
-		if (fireState == FireCheck.AimBlocked) return;
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.ChamberChanged);
+#endif
+		state.Chamber = chamber;
+		Record(EnemyEventKind.Chamber);
+		if (state.FireState == FireCheck.AimBlocked) return;
 
-		FireBlockReason = "";
-		fireState = state == TankGun.ChamberState.Ready ? FireCheck.Waiting : FireCheck.Reloading;
+		state.FireBlockReason = "";
+		state.FireState = chamber == TankGun.ChamberState.Ready ? FireCheck.Waiting : FireCheck.Reloading;
 	}
 
 	private void OnFireTraced(TankGun gun, TankGun.FireTrace trace, int request, string reason)
 	{
-		// AI requests are queued. Only Fired carries a committed ShotCount.
-		if (trace != TankGun.FireTrace.Fired || gun.ShotCount == LastShotId) return;
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.FireTraced);
+#endif
+		if (trace != TankGun.FireTrace.Fired || gun.ShotCount == state.LastShotId) return;
 
-		LastShotId = gun.ShotCount;
-		LastShotAt = director.Elapsed;
-		LastShotTick = director.Tick;
-		LastShotTarget = AI.TargetHealth;
-		if (Shots == 0) FirstShotAt = LastShotAt;
-		Shots++;
+		state.LastShotId = gun.ShotCount;
+		state.LastShotAt = director.Elapsed;
+		state.LastShotTick = director.Tick;
+		TankHealth target = AI.TargetHealth;
+		state.LastShotTarget = target == fireTarget ? state.FireTarget : target != null ? target.name : null;
+		state.LastShotTargetId = TargetId(target);
+		if (state.Shots == 0) state.FirstShotAt = state.LastShotAt;
+		state.Shots++;
+		Record(EnemyEventKind.Fired);
 	}
 
 	private void OnCombatChanged(TankCombat combat, TankCombat.CombatState previous, string reason)
 	{
-		PreviousState = previous;
-		StateReason = reason;
-		StateChanges++;
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.CombatChanged);
+#endif
+		state.PreviousState = previous;
+		state.StateReason = reason;
+		state.StateChanges++;
 		RecordCombat(combat);
+		Record(EnemyEventKind.Combat, reason);
 	}
 
 	private void RecordCombat(TankCombat combat)
 	{
-		CombatState = combat.State;
-		StateSince = director.Elapsed;
-		StateTick = director.Tick;
+		state.CombatState = combat.State;
+		state.StateSince = director.Elapsed;
+		state.StateTick = director.Tick;
 
-		// ClearState raises the Idle transition before clearing its old target.
-		combatTarget = CombatState == TankCombat.CombatState.Idle ? null : combat.Target;
+		// ClearState raises Idle before clearing the target.
+		TankTarget target = combat.State == TankCombat.CombatState.Idle ? null : combat.Target;
+		if (ReferenceEquals(target, combatTarget) && targetVersion == combat.TargetVersion) return;
+
+		combatTarget = target;
 		targetVersion = combat.TargetVersion;
+		state.CombatTarget = target != null ? target.name : null;
+		state.CombatTargetId = target != null ? TargetId(target.Health) : default;
 	}
 
 	private void OnScanned(TankSensor sensor)
 	{
-		LastScanAt = director.Elapsed;
-		ApplySight(sensor.ReadTarget(director.Player), LastScanAt);
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Scanned);
+#endif
+		state.LastScanAt = director.Elapsed;
+		ApplySight(sensor.ReadTarget(director.Player), state.LastScanAt);
 	}
 
 	private void OnCleared()
 	{
-		LastScanAt = -1d;
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Cleared);
+#endif
+		state.LastScanAt = -1d;
 		ApplySight(default, director.Elapsed);
 	}
 
 	private void ApplySight(TankSensor.Reading reading, double now)
 	{
-		bool wasVisible = IsVisible;
-		Sight = reading.State;
-		Blocker = reading.Blocker;
-
-		// A partial obstruction can change the blocker while the player remains visible.
-		if (IsVisible)
+		bool wasVisible = state.IsVisible;
+		state.Sight = reading.State;
+		if (!ReferenceEquals(blocker, reading.Blocker))
 		{
-			if (!wasVisible)
-			{
-				if (!HasSeen) FirstSeenAt = now;
-				AcquiredAt = now;
-				Sightings++;
-			}
+			blocker = reading.Blocker;
+			state.Blocker = blocker != null ? blocker.name : null;
+		}
 
-			LastSeenPosition = reading.SeenPosition;
-			LastSeenAt = now;
+		if (state.IsVisible)
+		{
+			state.LastSeenPosition = reading.SeenPosition;
+			state.LastSeenAt = now;
+			if (wasVisible) return;
+
+			if (!state.HasSeen) state.FirstSeenAt = now;
+			state.AcquiredAt = now;
+			state.Sightings++;
+			Record(state.Sightings == 1 ? EnemyEventKind.Found : EnemyEventKind.Reacquired);
 		}
 		else if (wasVisible)
 		{
-			LostAt = now;
-			LossReason = Sight;
-			LossBlocker = Blocker;
+			state.LostAt = now;
+			state.LossReason = state.Sight;
+			state.LossBlocker = state.Blocker;
+			Record(EnemyEventKind.Lost, state.LossBlocker);
 		}
 	}
 }
