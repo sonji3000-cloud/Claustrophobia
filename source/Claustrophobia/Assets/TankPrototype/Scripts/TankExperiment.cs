@@ -29,6 +29,7 @@ public sealed class TankExperiment : IDisposable
 		public string Unity;
 		public long Frequency;
 		public bool SensorBySlot;
+		public int EventBytes;
 
 		public string Validate()
 		{
@@ -80,13 +81,13 @@ public sealed class TankExperiment : IDisposable
 	private readonly Settings config;
 	private readonly string folder;
 	private readonly LogType logLevel = Debug.unityLogger.filterLogType;
-	private readonly StringBuilder periods = new("run\twindow\ttick\tseconds\tseen\tengaged\tpatrol\tmoving\tshooters\tfired\tevents\tsource\tmismatches\n");
+	private readonly StringBuilder periods = new("run\twindow\ttick\tseconds\tseen\tengaged\tpatrol\tmoving\tshooters\tfired\tevents\tsource\tmismatches\tparticipating\trecent_shooters\n");
 	private readonly StringBuilder metrics = new("run\twindow\top\tcalls\tticks\tpeak_ticks\n");
 	private readonly StringBuilder slots = new("run\twindow\tslot\tnear\tstart_x\tstart_z\tx\tz\tmoved\tstate\tsight\tmoving"
 		+ "\tscans\tshots_total\tlast_scan\tlast_seen\tsensor_calls\tsensor_ticks\tsensor_peak_ticks"
-		+ "\twait_skips\tdistant_skips\n");
-	private readonly StringBuilder events = new("run\twindow\tslot\tseq\ttick\tkind\tstate\tsight\tchamber\tshot_id\ttarget_id\n");
-	private readonly StringBuilder source = new("run\twindow\tslot\tseq\ttick\tkind\n");
+		+ "\twait_skips\tdistant_skips\tparticipating\tlast_shot_tick\tfire_state\tevent_capacity\tengagement_target\n");
+	private readonly StringBuilder events = new("run\twindow\tslot\tseq\ttick\tkind\tstate\tsight\tshot_id\ttarget_id\n");
+	private readonly StringBuilder source = new("run\twindow\tslot\tseq\ttick\tkind\tstate\ttarget_id\tshot_id\n");
 
 	private TankSensorTest test;
 	private NetworkRunner runner;
@@ -284,7 +285,7 @@ public sealed class TankExperiment : IDisposable
 		if (director.Count != tanks.Length || !director.IsActive) throw new Exception("Registration");
 
 		if (layout.Verify)
-			for (int i = 0; i < tanks.Length; i++) observers[i] = new TankObserver(tanks[i]);
+			for (int i = 0; i < tanks.Length; i++) observers[i] = new TankObserver(tanks[i], player.Id);
 		if (layout.Cycle) BeforeTick = MoveTarget;
 		TankMeasurement.Start(layout);
 		for (int i = 0; i < tanks.Length; i++)
@@ -337,6 +338,7 @@ public sealed class TankExperiment : IDisposable
 	{
 		int seen = 0, engaged = 0, patrol = 0, moving = 0, shooters = 0, fired = 0;
 		int received = 0, observed = 0, errors = 0;
+		int participating = 0, recent = 0;
 		for (int i = 0; i < tanks.Length; i++)
 		{
 			if (!director.TryGetSnapshot(i, out var snap) || snap.Slot != i || snap.Id != tanks[i].Object.Id)
@@ -346,6 +348,9 @@ public sealed class TankExperiment : IDisposable
 			if (ai.Sensor.IsVisible) seen++;
 			if (ai.Combat.State is State.StopAndFire or State.Approach or State.Reposition) engaged++;
 			if (ai.Combat.State == State.Patrol) patrol++;
+			if (snap.IsEngaged) participating++;
+			int lastShot = snap.Shots == 0 ? -1 : snap.LastShotTick - startTick;
+			if (snap.IsEngaged && lastShot >= 0 && tick - lastShot <= 3 * 64) recent++;
 			bool moves = ai.MoveStatus == TankAI.MoveState.Moving;
 			if (moves) moving++;
 			Vector3 pos = ai.transform.position;
@@ -363,7 +368,9 @@ public sealed class TankExperiment : IDisposable
 				slots.Append($"\t{cost.Count}\t{cost.Ticks}\t{cost.Peak}");
 			else
 				slots.Append("\t-1\t-1\t-1");
-			slots.AppendLine($"\t{ai.Sensor.WaitSkips}\t{ai.Sensor.DistantSkips}");
+			slots.Append($"\t{ai.Sensor.WaitSkips}\t{ai.Sensor.DistantSkips}");
+			int capacity = ((List<EnemyEvent>)snap.Events).Capacity;
+			slots.AppendLine($"\t{snap.IsEngaged}\t{lastShot}\t{snap.FireState}\t{capacity}\t{snap.EngagementTargetId}");
 			ai.Sensor.WaitSkips = ai.Sensor.DistantSkips = 0;
 
 			if (config.Verify)
@@ -377,13 +384,13 @@ public sealed class TankExperiment : IDisposable
 			{
 				var ev = snap.Events[j];
 				if (ev.Kind == EnemyEventKind.Fired) fired++;
-				events.AppendLine($"{slot}\t{j}\t{ev.Tick - startTick}\t{ev.Kind}\t{ev.CombatState}\t{ev.Sight}\t{ev.Chamber}\t{ev.ShotId}\t{ev.TargetId}");
+				events.AppendLine($"{slot}\t{j}\t{ev.Tick - startTick}\t{ev.Kind}\t{ev.CombatState}\t{ev.Sight}\t{ev.ShotId}\t{ev.TargetId}");
 			}
 			if (fired > previous) shooters++;
 		}
 
 		periods.AppendLine(FormattableString.Invariant(
-			$"{key}\t{tick}\t{director.LastReportAt:F6}\t{seen}\t{engaged}\t{patrol}\t{moving}\t{shooters}\t{fired}\t{received}\t{(config.Verify ? observed : -1)}\t{(config.Verify ? errors : -1)}"));
+			$"{key}\t{tick}\t{director.LastReportAt:F6}\t{seen}\t{engaged}\t{patrol}\t{moving}\t{shooters}\t{fired}\t{received}\t{(config.Verify ? observed : -1)}\t{(config.Verify ? errors : -1)}\t{participating}\t{recent}"));
 	}
 
 	private void Save()

@@ -78,7 +78,7 @@ public sealed class TankExperimentWindow : EditorWindow
 				settings.Report = GUILayout.Toggle(settings.Report, "보고 및 수집");
 			}
 			settings.Weapons = EditorGUILayout.ToggleLeft("AI 사격 판단 및 주포 처리", settings.Weapons);
-			settings.Verify = EditorGUILayout.ToggleLeft("전차 발생 기록과 지휘관 수신 기록 대조", settings.Verify);
+			settings.Verify = EditorGUILayout.ToggleLeft("전차 원본과 지휘관의 주요 사건·최신 상태 대조", settings.Verify);
 			string reason = settings.Validate();
 			if (reason != null) EditorGUILayout.HelpBox(reason, MessageType.Warning);
 			using (new EditorGUI.DisabledScope(reason != null))
@@ -145,6 +145,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			settings.Unity = Application.unityVersion;
 			settings.Frequency = System.Diagnostics.Stopwatch.Frequency;
 			settings.SensorBySlot = settings.Sensor;
+			settings.EventBytes = Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<EnemyEvent>();
 			settings.SensorTick = settings.Sensor;
 			File.WriteAllText(Path.Combine(path, "config.json"), JsonUtility.ToJson(settings, true));
 

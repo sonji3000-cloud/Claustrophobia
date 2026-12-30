@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Clock = System.Diagnostics.Stopwatch;
+using Fusion;
 using Kind = EnemyEventKind;
 using State = TankCombat.CombatState;
 
@@ -88,15 +89,22 @@ internal sealed class TankObserver
 {
 	private readonly TankAI ai;
 	private readonly int initialShots;
-	private readonly List<(Kind Kind, int Tick)> source = new(32);
-	private bool visible, seen;
-	private int shots;
+	// Raw inputs include changes intentionally omitted from the published timeline.
+	private enum Input { Found, Reacquired, Lost, Combat, FireCheck, Chamber, Fired, Removed }
+	private readonly List<(Input Kind, int Tick, State State, NetworkId Target, int Shot)> source = new(48);
+	private readonly NetworkId player;
+	private bool visible, tracking;
+	private int shots, sightings, lastShotTick, enterTick, exitTick;
+	private NetworkId tracked;
+	private TankSensor.SightState sight;
+	private UnityEngine.Vector3 lastPosition;
 	internal int Scans { get; private set; }
 	internal int Count => source.Count;
 
-	internal TankObserver(TankAI tank)
+	internal TankObserver(TankAI tank, NetworkId playerId)
 	{
 		ai = tank;
+		player = playerId;
 		initialShots = ai.Gun.ShotCount;
 		ai.Sensor.Scanned += OnScan;
 		ai.Sensor.Cleared += OnClear;
@@ -118,49 +126,104 @@ internal sealed class TankObserver
 		ai.Removed -= OnRemove;
 	}
 
-	private void Add(Kind kind) => source.Add((kind, ai.Runner.Tick.Raw));
-	private void OnClear() => UpdateSight(false);
-	private void OnChamber(TankGun.ChamberState state) => Add(Kind.Chamber);
-	private void OnCheck(TankAI tank) => Add(Kind.FireCheck);
-	private void OnCombat(TankCombat combat, State previous, string reason) => Add(Kind.Combat);
-	private void OnRemove(TankAI tank) => Add(Kind.Removed);
+	private void Add(Input kind, NetworkId target = default, int shot = 0)
+	{
+		source.Add((kind, ai.Runner.Tick.Raw, ai.Combat.State, target, shot));
+	}
+
+	private void OnClear() => UpdateSight(default);
+	private void OnChamber(TankGun.ChamberState state) => Add(Input.Chamber);
+	private void OnCheck(TankAI tank) => Add(Input.FireCheck);
+	private void OnRemove(TankAI tank) => Add(Input.Removed);
+
+	private void OnCombat(TankCombat combat, State previous, string reason)
+	{
+		var target = combat.Target;
+		Add(Input.Combat, target != null && target.Health != null ? target.Health.Object.Id : default);
+	}
 
 	private void OnScan(TankSensor sensor)
 	{
 		Scans++;
-		UpdateSight(sensor.CandidateCount == 1 && sensor.ReadCandidate(0).State == TankSensor.SightState.Visible);
+		UpdateSight(sensor.CandidateCount == 1 ? sensor.ReadCandidate(0) : default);
 	}
 
-	private void UpdateSight(bool value)
+	private void UpdateSight(TankSensor.Reading reading)
 	{
-		if (value && !visible)
-		{
-			Add(seen ? Kind.Reacquired : Kind.Found);
-			seen = true;
-		}
-		if (!value && visible) Add(Kind.Lost);
+		sight = reading.State;
+		bool value = sight == TankSensor.SightState.Visible;
+		if (value) lastPosition = reading.SeenPosition;
+		if (value && !visible) Add(++sightings == 1 ? Input.Found : Input.Reacquired, player);
+		if (!value && visible) Add(Input.Lost, player);
 		visible = value;
 	}
 
 	private void OnFire(TankGun gun, TankGun.FireTrace trace, int request, string reason)
 	{
 		if (trace != TankGun.FireTrace.Fired) return;
-		Add(Kind.Fired);
+		Add(Input.Fired, ai.TargetHealth != null ? ai.TargetHealth.Object.Id : default, gun.ShotCount);
+		lastShotTick = ai.Runner.Tick.Raw;
 		shots++;
 	}
 
+	// The single-target arena starts in patrol. Only acquisition starts a new pursuit.
 	internal int Verify(in EnemySnapshot snap, StringBuilder rows, string key, int startTick)
 	{
-		int errors = Math.Abs(source.Count - snap.Events.Count);
-		for (int i = 0; i < source.Count; i++)
+		int errors = 0, index = 0;
+		var events = snap.Events;
+		void Expect(Kind kind, int tick, NetworkId target, int shot = 0)
 		{
-			var (kind, tick) = source[i];
-			rows.AppendLine($"{key}\t{i}\t{tick - startTick}\t{kind}");
-			if (i < snap.Events.Count && (snap.Events[i].Kind != kind || snap.Events[i].Tick != tick)) errors++;
+			if (index >= events.Count)
+			{
+				errors++;
+				return;
+			}
+			EnemyEvent e = events[index++];
+			if (e.Kind != kind || e.Tick != tick || e.TargetId != target || e.ShotId != shot) errors++;
+			if (e.Kind == Kind.Fired && e.Sight != TankSensor.SightState.Visible) errors++;
 		}
 
-		if (snap.Shots != shots || shots != ai.Gun.ShotCount - initialShots) errors++;
-		if (snap.CombatState != ai.Combat.State || snap.Chamber != ai.Gun.State || snap.IsVisible != visible) errors++;
+		for (int i = 0; i < source.Count; i++)
+		{
+			var (kind, tick, state, target, shot) = source[i];
+			rows.AppendLine($"{key}\t{i}\t{tick - startTick}\t{kind}\t{state}\t{target}\t{shot}");
+			switch (kind)
+			{
+				case Input.Found: Expect(Kind.Found, tick, player); break;
+				case Input.Reacquired: Expect(Kind.Reacquired, tick, player); break;
+				case Input.Lost: Expect(Kind.Lost, tick, player); break;
+				case Input.Fired: Expect(Kind.Fired, tick, target, shot); break;
+				case Input.Combat:
+				case Input.Removed:
+					bool leave = kind == Input.Removed || state is State.Idle or State.ReturnToPatrol
+						or State.ForcedMove or State.Retreat or State.Patrol or State.CheckAfterHit;
+					if (tracking && (leave || tracked != target))
+					{
+						Expect(Kind.Disengaged, tick, tracked);
+						exitTick = tick;
+						tracking = false;
+						tracked = default;
+					}
+					if (!tracking && !leave && state is State.StopAndFire or State.Approach)
+					{
+						Expect(Kind.Engaged, tick, target);
+						tracking = true;
+						tracked = target;
+						enterTick = tick;
+					}
+					if (kind == Input.Removed) Expect(Kind.Removed, tick, target);
+					break;
+			}
+		}
+
+		if (index != events.Count || snap.Shots != shots || shots != ai.Gun.ShotCount - initialShots) errors++;
+		if (shots > 0 && (snap.LastShotTick != lastShotTick || snap.LastShotId != ai.Gun.ShotCount)) errors++;
+		if (snap.CombatState != ai.Combat.State || snap.IsVisible != visible || snap.Sight != sight) errors++;
+		if (snap.Sightings != sightings || snap.LastSeenPosition != lastPosition) errors++;
+		if (snap.IsEngaged != tracking || snap.EngagementTargetId != tracked
+			|| snap.EngagementStartTick != enterTick || snap.EngagementEndTick != exitTick) errors++;
+		if (snap.CanFire != (ai.HasLiveTarget && ai.LastFireCheck == TankAI.FireCheck.Ready
+			&& ai.Gun.State == TankGun.ChamberState.Ready)) errors++;
 		source.Clear();
 		Scans = 0;
 		return errors;
