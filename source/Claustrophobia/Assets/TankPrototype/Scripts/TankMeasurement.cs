@@ -12,7 +12,7 @@ internal static class TankMeasurement
 	internal enum Op
 	{
 		Scanned, Cleared, FireChecked, ChamberChanged, FireTraced, CombatChanged, Removed, Collect,
-		Sensor, SensorTick, Lod, Combat
+		Sensor, SensorTick, Lod, Combat, Attack, GunTick, Fire
 	}
 
 	internal struct Counter
@@ -28,7 +28,7 @@ internal static class TankMeasurement
 		}
 	}
 
-	private static readonly Counter[] counters = new Counter[(int)Op.Combat + 1];
+	private static readonly Counter[] counters = new Counter[(int)Op.Fire + 1];
 	private static readonly bool[] enabled = new bool[counters.Length];
 
 	internal readonly struct Scope : IDisposable
@@ -65,6 +65,8 @@ internal static class TankMeasurement
 		enabled[(int)Op.SensorTick] = settings.Sensor;
 		enabled[(int)Op.Lod] = settings.Sensor && settings.PatrolLod;
 		enabled[(int)Op.Combat] = settings.Combat;
+		// Fire is nested in GunTick. Only Attack and GunTick are additive.
+		enabled[(int)Op.Attack] = enabled[(int)Op.GunTick] = enabled[(int)Op.Fire] = settings.Weapons;
 	}
 
 	internal static void Stop() => Array.Clear(enabled, 0, enabled.Length);

@@ -24,6 +24,7 @@ public sealed class TankExperiment : IDisposable
 		public bool PatrolLod = true;
 		public bool EarlyExit, SkipDistant;
 		public bool SensorTick;
+		public bool Weapons = true;
 		public bool Sensor = true, Combat = true, Report = true, Verify = true;
 		public string Unity;
 		public long Frequency;

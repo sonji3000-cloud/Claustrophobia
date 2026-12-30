@@ -77,6 +77,7 @@ public sealed class TankExperimentWindow : EditorWindow
 				settings.Combat = GUILayout.Toggle(settings.Combat, "전투 행동");
 				settings.Report = GUILayout.Toggle(settings.Report, "보고 및 수집");
 			}
+			settings.Weapons = EditorGUILayout.ToggleLeft("AI 사격 판단 및 주포 처리", settings.Weapons);
 			settings.Verify = EditorGUILayout.ToggleLeft("전차 발생 기록과 지휘관 수신 기록 대조", settings.Verify);
 			string reason = settings.Validate();
 			if (reason != null) EditorGUILayout.HelpBox(reason, MessageType.Warning);

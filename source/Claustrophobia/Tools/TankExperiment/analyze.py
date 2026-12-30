@@ -70,6 +70,8 @@ def analyze(path):
     keys = [(r, w) for r in range(1, runs + 1) for w in range(1, windows + 1)]
     ops = list(REPORT) if config["Report"] else []
     ops.extend(k for k in ("Sensor", "Combat") if config[k])
+    if config.get("Weapons"):
+        ops.extend(("Attack", "GunTick", "Fire"))
     split = config.get("SensorBySlot", False)
     timed = config.get("SensorTick", False)
     lod = config.get("PatrolLod", False)
@@ -148,6 +150,11 @@ def analyze(path):
             ms[op] = ticks * 1000 / config["Frequency"]
             calls[op] += count
             totals[op] += ms[op]
+        if config.get("Weapons"):
+            check(ms["Fire"] <= ms["GunTick"] and int(data["Fire"]["calls"]) >= counts["fired"],
+                  f"주포 계측 범위 {key}")
+            ms["Weapons"] = ms["Attack"] + ms["GunTick"]
+            totals["Weapons"] += ms["Weapons"]
         if timed:
             # The first sample follows binding. The report boundary belongs to the next window.
             check(int(data["SensorTick"]["calls"]) == n * (319 if w == 1 else 320),
@@ -203,6 +210,10 @@ def describe(config, summary):
     means = summary["mean_ms_per_5s"]
     if "SensorTick" in means:
         lines.append(f'센서 전체 시간 {means["SensorTick"]:.2f} ms / 5초 평균')
+    if "Weapons" in means:
+        lines.append(f'AI 사격 {means["Weapons"]:.3f} ms / 5초 평균 '
+                     f'(공격 판단·조준 {means["Attack"]:.3f} + 주포 {means["GunTick"]:.3f}, '
+                     f'주포 중 발사 처리 {means["Fire"]:.3f})')
     verified = "보고 불일치 0건" if summary["verified"] else "보고 대조 꺼짐"
     lines.append(f'구간 종료 시 교전 {span("engaged")}대 / 발사 {summary["shots"]}발 / {verified}')
     return "\n".join(lines)

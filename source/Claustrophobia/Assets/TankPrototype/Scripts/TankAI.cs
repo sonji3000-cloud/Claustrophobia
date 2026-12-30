@@ -74,6 +74,7 @@ public sealed class TankAI : NetworkBehaviour
 	private Transform attackTarget;
 	private TankHealth targetHealth;
 	private float shotCheckLeft;
+	private int firstAimTicks;
 	private double shotBlockedSince = -1d;
 	private bool alignPath;
 	private int watchIndex = -1;
@@ -192,6 +193,8 @@ public sealed class TankAI : NetworkBehaviour
 		if (sensor != null) sensor.ClearState();
 		if (combat != null) combat.ClearState("Spawned");
 		TickCount = 0;
+		// Match the old first insert/close delay while the turret starts aiming.
+		firstAimTicks = 2;
 		CommandId = 0;
 		RetryCount = 0;
 		leftLever = rightLever = 0f;
@@ -739,13 +742,11 @@ public sealed class TankAI : NetworkBehaviour
 
 	public bool RequestWeapon(TankInputButton action)
 	{
-		if (!CanAct) return false;
-		if (action != TankInputButton.Fire && action != TankInputButton.Insert && action != TankInputButton.Close
-			&& action != TankInputButton.OpenEmpty && action != TankInputButton.Open) return false;
+		if (!CanAct || action != TankInputButton.Fire) return false;
 
 		CommandId++;
 		ClearAttack();
-		return gun.RequestAI(action);
+		return gun.RequestAIFire(false);
 	}
 
 	// The point must belong to a damageable target. Invalid requests leave existing commands intact.
@@ -803,6 +804,9 @@ public sealed class TankAI : NetworkBehaviour
 
 	private void UpdateAttack()
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Attack);
+#endif
 		if (!IsHost) return;
 		if (attackTarget == null || !attackTarget.gameObject.activeInHierarchy || targetHealth == null
 			|| !targetHealth.isActiveAndEnabled || !attackTarget.IsChildOf(targetHealth.transform))
@@ -831,20 +835,14 @@ public sealed class TankAI : NetworkBehaviour
 
 		aim.ApplyHostInput(input.x, input.y);
 
-		switch (gun.State)
+		if (firstAimTicks > 0 || gun.State == TankGun.ChamberState.Recovering)
 		{
-			case TankGun.ChamberState.EmptyClosed:
-				QueueLoad(TankInputButton.OpenEmpty); return;
-			case TankGun.ChamberState.EmptyOpen:
-				QueueLoad(TankInputButton.Insert); return;
-			case TankGun.ChamberState.LoadedOpen:
-				QueueLoad(TankInputButton.Close); return;
-			case TankGun.ChamberState.Recovering:
-				ClearShotBlock();
-				AttackStatus = AttackState.Reloading;
-				AttackBlockReason = "";
-				ReportFire(FireCheck.Reloading);
-				return;
+			if (firstAimTicks > 0) firstAimTicks--;
+			ClearShotBlock();
+			AttackStatus = AttackState.Reloading;
+			AttackBlockReason = "";
+			ReportFire(FireCheck.Reloading);
+			return;
 		}
 
 		// Muzzle position changes with the pivots. Recheck the actual pose after applying aim.
@@ -887,7 +885,7 @@ public sealed class TankAI : NetworkBehaviour
 
 		ClearShotBlock();
 		AttackBlockReason = "";
-		bool queued = gun.RequestAI(TankInputButton.Fire, true);
+		bool queued = gun.RequestAIFire(true);
 		if (queued) AttackStatus = AttackState.Attacking;
 		ReportFire(queued ? FireCheck.Ready : FireCheck.RequestFailed, true);
 	}
@@ -924,15 +922,6 @@ public sealed class TankAI : NetworkBehaviour
 	{
 		return TankAimSolver.TrySolve(point - gun.Muzzle.position, Physics.gravity,
 			gun.ProjectileSpeed, Time.fixedDeltaTime, gun.ProjectilePrefab.Lifetime, out direction, out _);
-	}
-
-	private void QueueLoad(TankInputButton action)
-	{
-		ClearShotBlock();
-		AttackStatus = AttackState.Reloading;
-		AttackBlockReason = "";
-		gun.RequestAI(action, true);
-		ReportFire(FireCheck.Reloading);
 	}
 
 	private void BlockAttack(string reason, FireCheck result)
