@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Panzer Elite 지휘관형 AI 검증을 위한 Unity·Fusion 인게임 로그 수집 위치, 데이터 구조, 사후 분석 방법">
+<title>Panzer Elite · 인게임 로그 수집 설계</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{--paper:#f5f6f2;--ink:#182f32;--muted:#526762;--line:#d8e1dc;--teal:#056b5c;--deep:#0e3737;--mono:"Cascadia Mono",Consolas,"Courier New",monospace;margin:0;background:var(--paper);color:var(--ink);font:15px/1.72 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button,input,select{color:inherit;font:inherit}button,select,summary{cursor:pointer}button{background:#fff;border:1px solid #cbd7d1;border-radius:7px;padding:8px 12px;font-size:13px;font-weight:700}button:hover,select:hover{border-color:var(--teal);color:var(--teal)}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e8a532;outline-offset:2px}h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.045em;line-height:1.35}h2{font-size:26px}h3{font-size:19px}strong{font-weight:750}code,.mono,.k,.no,.tiny{font-family:var(--mono)}code{font-size:.91em;overflow-wrap:anywhere}p code,td code,li code{color:#075b53;background:#edf4f0;padding:.12em .28em;border-radius:4px}svg{display:block}::selection{background:#c7f1df;color:#102f2a}[hidden]{display:none!important}
+.shell{max-width:1600px;margin:auto;display:grid;grid-template-columns:249px minmax(0,1fr)}aside{position:sticky;top:0;height:100vh;overflow:auto;padding:32px 20px 24px 23px;border-right:1px solid var(--line);background:#f9faf7}.logo{display:flex;align-items:center;gap:11px;letter-spacing:.08em;font:bold 16px Arial,sans-serif}.logo small{display:block;color:var(--muted);font:11px var(--mono);margin-top:5px;letter-spacing:.04em}.navTitle,.k{font-size:11.5px;font-weight:bold;letter-spacing:.12em}.navTitle{color:var(--muted);margin:30px 10px 8px}.nav a{display:flex;padding:8px 11px;align-items:center;gap:10px;border-radius:6px;font-size:14px;font-weight:600;line-height:1.52}.nav a:hover{background:#e6ede8}.nav a.active{background:var(--deep);color:white}.nav .no{font-size:12px;color:#6a807b}.nav a.active .no{color:#9fddc7}.nav small{margin-left:auto;font:12px var(--mono);opacity:.8}.asideNote{border-top:1px solid var(--line);margin:27px 9px 0;padding-top:16px;color:var(--muted);font-size:12px}.asideNote b{display:block;color:#264946;font-size:13px}
+main{min-width:0;padding:0 clamp(24px,4vw,66px) 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:76px;font-size:13px;color:#4f6762}.top span{letter-spacing:.02em}.tools{display:flex;gap:7px;flex-wrap:wrap}.top button{display:flex;align-items:center;gap:7px}.tools .primary{background:var(--deep);color:#fff;border-color:var(--deep)}.tools .primary:hover{background:#0b5651}
+.hero{background:#0b3536;position:relative;overflow:hidden;border-radius:13px;padding:clamp(28px,3.3vw,52px);isolation:isolate;color:white}.hero .k{color:#9ee2cc;display:flex;align-items:center;gap:12px}.hero .k:before{content:"";width:26px;height:2px;background:#dfae60}.hero h1{font-size:clamp(34px,3.55vw,58px);margin:15px 0 14px;font-weight:800;letter-spacing:-.055em}.hero p{color:#d6e9e3;font-size:16px;max-width:59%;line-height:1.8}.heroArt{position:absolute;right:0;top:0;height:100%;width:44%;z-index:-1}.stats{margin-top:27px;display:flex;gap:26px;align-items:baseline}.stats span{color:#d2e5df;font-size:13px}.stats b{color:#fff;font:bold 24px var(--mono);margin-right:6px}.stats span+span{border-left:1px solid #39615d;padding-left:24px}
+.intro{background:white;border-radius:12px;border:1px solid var(--line);padding:22px 26px;margin-top:18px}.introHead{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}.intro h3{font-size:18px}.intro p,.soft{font-size:14px;color:var(--muted)}.intro p+p{margin-top:8px}.tag,.origin{display:inline-block;width:max-content;font-size:12px;font-weight:700;line-height:1.5;border-radius:5px;padding:4px 8px;white-space:nowrap;letter-spacing:-.015em}.E,.H{color:#075b48;background:#e1f3eb}.A,.B{color:#295477;background:#e6eff8}.N{color:#854315;background:#fff0d9}.D{color:#5a4674;background:#f1ebf7}.L{color:#854315;background:#fff0d9}.origin{padding:3px 7px}.gray{background:#e9efeb;color:#355b52}.block{margin-top:44px}.k{color:var(--teal);margin-bottom:9px}.sub{font-size:14px;color:var(--muted);margin:7px 0 16px}.pipeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stage{padding:19px 20px;background:white;border-radius:10px;border:1px solid var(--line);min-width:0}.stage .step{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.stage .step span{font:12px var(--mono);color:#68807c}.stage p{margin:8px 0 12px;font-size:13px;color:#48615d}.stage>code{color:var(--teal);font-size:13px;font-weight:700}.keyline{margin:14px 0 12px;padding:13px 16px;border-left:3px solid #0d7b68;background:#e8f1eb;font-size:14px;border-radius:0 6px 6px 0}
+.filter{background:#fff;border:1px solid #cad8d2;box-shadow:0 3px 8px #102d2610;padding:13px 15px 10px;border-radius:10px;position:sticky;top:6px;z-index:4}.searchrow{display:flex;gap:8px}.searchbox{position:relative;display:flex;align-items:center;flex:1;min-width:0}.searchbox svg{position:absolute;left:13px;color:#4e7167;pointer-events:none}.searchbox input{width:100%;padding:9px 10px 9px 38px}.searchbox input,select{background:#f7faf7;border:1px solid #d1ded7;border-radius:6px;min-height:42px;font-size:14px}select{padding:5px 10px}.filterFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin-top:8px}.filterFoot strong{color:#076355}.filterFoot button,.linkbutton{background:none;border:0;padding:3px 4px;color:var(--teal);font-size:13px}.legend{display:flex;gap:7px 15px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:14px 0}.legend .tag{margin-right:5px}.cat,.entry{scroll-margin-top:128px}.cat{margin-top:30px}.catHead{display:flex;align-items:baseline;gap:12px}.catHead h3{font-size:21px}.catHead .no{font-size:15px;color:var(--teal);font-weight:700}.catCount{color:#59716b;font-size:12px}.cat>p{font-size:13.5px;color:var(--muted);margin:5px 0 12px}
+.entries,.tableBox,.fold{border:1px solid var(--line);border-radius:10px;background:white;overflow:hidden}.entry+.entry{border-top:1px solid #e2e9e4}.entry[open]{background:#fbfdfb}.entry summary,.thead{display:grid;align-items:center;grid-template-columns:minmax(0,1.55fr) minmax(0,1.36fr) minmax(0,1.1fr) 88px 20px;column-gap:14px;padding:15px 18px;list-style:none}.thead{background:#eaf0ec;font-size:12px;font-weight:700;color:#50675e;padding-top:9px;padding-bottom:9px}.entry summary:hover,.entry[open] summary,.fold summary:hover{background:#f0f6f1}.entry summary:focus-visible,.fold summary:focus-visible{outline-offset:-3px}summary::-webkit-details-marker{display:none}.entry .name{font-size:15px;font-weight:700;line-height:1.52;letter-spacing:-.025em}.eventName{display:block;color:#417166;font:12.5px/1.45 var(--mono);margin-top:5px;letter-spacing:0}.location{line-height:1.47;min-width:0}.location b{display:block;font:600 13px/1.4 var(--mono);color:#214a48}.location code{font-size:12.5px;color:var(--muted)}.when{display:flex;align-items:flex-start;flex-direction:column;gap:4px}.when small{font-size:12px;color:var(--muted);line-height:1.55}.plus{font:21px/1 var(--mono);color:var(--teal);justify-self:end;display:inline-block}.plus:after{content:"+"}details[open]>summary .plus:after{content:"−"}.detail{padding:19px 22px 21px;display:grid;grid-template-columns:1fr 1.45fr;gap:16px 26px;font-size:14px;line-height:1.74}.detail>div{min-width:0}.detail h4{margin:0 0 7px;font-size:12px;color:#49605c}.detail a{display:block;color:#116055;font:12.5px/1.55 var(--mono);margin:3px 0;text-decoration:underline;text-decoration-color:#bed5cd;text-underline-offset:3px}.detail a:hover{color:#a0571e}.detail a span{font-family:var(--mono);font-weight:bold}.fields{display:flex;gap:4px;flex-wrap:wrap}.fields code{color:#134e44;background:#e8f1ec;padding:2px 6px;font-size:12.5px;border-radius:4px}.warning{color:#774625}.detail .warning h4{color:#86501d}.detail .warning{font-size:13.5px}.mutelink{font-size:12px;color:var(--muted)}.empty{padding:24px;text-align:center;color:var(--muted);background:#fff;border-radius:8px}
+table{width:100%;border-spacing:0;table-layout:fixed;text-align:left;font-size:14px}th,td{vertical-align:top;padding:13px 17px}thead th{background:#eaf0ec;color:#475e57;font-size:12.5px}tbody th{font-weight:700}tbody tr+tr>*{border-top:1px solid #e0e8e2}.block .minor{margin:25px 0 11px}.fold{margin:10px 0}.fold summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 19px;font-weight:700}.fold .content{padding:0 19px 17px;font-size:14px}.content p{margin-top:8px}.content ul,.check{padding-left:20px}.content li,.check li{margin:6px 0}.sample{background:#113638;color:#dcf8ed;border-radius:8px;font:13px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;padding:17px 19px;margin:12px 0}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}.twocol .stage p{font-size:14px}.twocol b{color:var(--teal)}.twocol .stage h3{font-size:17px}.check{font-size:14px}.check li::marker{color:#287465}footer{border-top:1px solid var(--line);padding-top:18px;margin-top:40px;font-size:12px;color:var(--muted)}footer a{font-weight:700;color:var(--teal)}.mobileNav{display:none}
+@media(max-width:1180px){.shell{grid-template-columns:212px minmax(0,1fr)}main{padding:0 25px 30px}aside{padding:26px 11px}.nav a{font-size:13px}.entry summary,.thead{column-gap:9px;padding-left:13px;padding-right:13px;grid-template-columns:minmax(0,1.25fr) minmax(0,1.2fr) minmax(0,1fr) 75px 15px}.hero p{max-width:65%}.heroArt{width:38%}.stage{padding:16px}.stats{gap:17px}.stats span+span{padding-left:17px}}
+@media(max-width:970px){.shell{display:block}aside{display:none}.mobileNav{display:block;max-width:48%;background:white}.top span{display:none}.heroArt{width:37%}main{max-width:900px;margin:auto}.top{min-height:68px}.top button{font-size:12px}}
+@media(max-width:720px){body{font-size:14px}main{padding:0 14px 25px}.top{gap:5px}.tools{gap:5px}.tools button{padding:8px}.top .tools svg{display:none}.top select{font-size:13px;width:36%;padding-left:7px}.hero{padding:26px 19px}.hero h1{font-size:30px}.hero p{max-width:100%;font-size:14px}.heroArt{width:74%;opacity:.16;right:-27%}.stats{gap:12px;margin-top:18px}.stats span{display:flex;flex-direction:column;font-size:12px}.stats b{font-size:22px}.stats span+span{padding-left:12px}.intro{padding:16px 17px}.pipeline,.twocol{grid-template-columns:1fr;gap:9px}.stage p{margin:7px 0}.stage .step{margin-bottom:7px}.block{margin-top:32px}h2{font-size:23px}.filter{padding:9px;top:0}.searchrow{display:grid;grid-template-columns:1fr 1fr auto;gap:5px}.searchbox{grid-column:1/-1}.searchbox input,select{font-size:13px;min-height:38px;padding-top:6px;padding-bottom:6px}select{max-width:100%;min-width:0}.searchrow button{padding:6px 9px}.filterFoot{margin-top:5px}.cat,.entry{scroll-margin-top:153px}.legend{gap:6px 10px}.thead{display:none}.entry summary{grid-template-columns:1fr auto 16px;gap:9px;padding:14px}.entry .name{grid-column:1}.entry summary>.tag{grid-area:1/2}.entry summary>.plus{grid-area:1/3}.location{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px}.location b,.location code{font-size:12px}.when{grid-column:1/-1;flex-direction:row;align-items:center;gap:7px}.eventName{font-size:12px}.detail{grid-template-columns:1fr;padding:14px;gap:12px}.catHead h3{font-size:19px}.tableBox table{font-size:12.8px}.tableBox th,.tableBox td{padding:10px}.sample{font-size:12px;padding:15px}.catHead{gap:8px}.sampleTable table,.sampleTable tbody,.sampleTable tr,.sampleTable td,.sampleTable th{display:block;width:100%;word-break:normal}.sampleTable thead{display:none}.sampleTable td{padding-top:2px}.sampleTable tr+tr>td{border:0}.sampleTable th{color:var(--teal)}}
+@page{size:A4;margin:14mm 12mm}@media print{body{background:#fff;font-size:10pt;line-height:1.5;color:#152624}.shell{display:block}main{padding:0;max-width:none}.top,aside,.filter,.plus,.heroArt,.empty,.mobileNav,.screenOnly{display:none!important}.hero,.sample{color:#122f2c;background:white;border:1px solid var(--line);padding:15px}.hero h1{font-size:25pt}.hero p,.hero .k,.stats span,.stats b{color:inherit;max-width:none}.stats{margin-top:10px}.intro,.stage{padding:12px}.entries,.tableBox,.fold{overflow:visible}.cat{margin-top:18px}.entry summary{display:flex;justify-content:space-between;gap:10px;padding:8px}.entry .location,.thead{display:none}.detail{grid-template-columns:1fr 1.4fr;gap:8px 13px;padding:10px 12px;font-size:9pt}.detail .warning,.detail a,.fields code,.sample,.entry .eventName,.entry .when small{font-size:8.5pt}.entry,.stage,.sample,table tr,.intro,.fold{break-inside:avoid}h2,h3,.catHead,.sub,.cat>p,.k{break-after:avoid}.block{margin-top:23px}.tag,.origin{border:1px solid #b6c2bd}.entry .name,.intro p,.stage p,.fold .content,td,th,.check{font-size:9.5pt}.entry+.entry{border-top:1px solid #829b90}.detail a{text-decoration:none}.pipeline{grid-template-columns:repeat(3,1fr)}.twocol{grid-template-columns:1fr 1fr}.navTitle{display:none}}
+.entry summary>*{min-width:0}.entry,.fold,.tableBox{overflow-wrap:anywhere}.eventName,.location b,.detail a{word-break:break-word}.origin{width:max-content;max-width:100%}#intro,.block{scroll-margin-top:14px}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside><a class="logo" href="#intro"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103e38"/><g fill="none" stroke="#acedd6" stroke-width="1.45"><circle cx="18" cy="18" r="10"/><path d="M18 4v8m0 12v8M4 18h8m12 0h8"/></g><circle cx="18" cy="18" r="3" fill="#f5c37b"/></svg><span>PANZER ELITE<small>TELEMETRY　/　v6</small></span></a>
+<nav class="nav" aria-label="문서 목차"><div class="navTitle">수집 설계</div><a href="#intro" class="active"><span class="no">00</span>문서 개요</a>
+<a href="#flow"><span class="no">01</span>수집 구조</a>
+<a href="#catalog"><span class="no">02</span>코드별 수집 항목</a>
+<div class="navTitle">기록 영역</div><a href="#run">실험·세션·임무<small>8</small></a>
+<a href="#drive">차체·조종수<small>4</small></a>
+<a href="#sight">시야·핑·조준<small>6</small></a>
+<a href="#weapon">탄약·장전·발사<small>7</small></a>
+<a href="#damage">충돌·피격·격파<small>4</small></a>
+<a href="#enemy">적 전차·교전<small>7</small></a>
+<a href="#pressure">전투 압박도<small>3</small></a>
+<a href="#director">지휘관형 AI<small>5</small></a>
+<div class="navTitle">저장과 검증</div><a href="#storage"><span class="no">03</span>저장 방식</a>
+<a href="#example"><span class="no">04</span>로그 연결 예시</a>
+<a href="#metrics"><span class="no">05</span>지표 계산</a>
+<a href="#check"><span class="no">06</span>검증 순서</a></nav>
+<div class="asideNote"><b>분석 기준</b><br>main · 91bea8f<br>24개 파일 · 109개 코드 위치<br>검증계획 v6</div></aside>
+<main id="main">
+<div class="top"><span>연구 검증 계획 v6　/　개발 문서</span><select class="mobileNav" id="jump" aria-label="문서 목차"><option value="intro">문서 개요</option><option value="flow">수집 구조</option><option value="catalog">코드별 수집 항목</option><option value="run">실험·세션·임무</option><option value="drive">차체·조종수</option><option value="sight">시야·핑·조준</option><option value="weapon">탄약·장전·발사</option><option value="damage">충돌·피격·격파</option><option value="enemy">적 전차·교전</option><option value="pressure">전투 압박도</option><option value="director">지휘관형 AI</option><option value="storage">저장 방식</option><option value="example">로그 연결 예시</option><option value="metrics">지표 계산</option><option value="check">검증 순서</option></select><div class="tools"><button id="csv" title="현재 표시된 설계 항목을 CSV로 저장"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>항목 CSV</button><button class="primary" id="print">전체 인쇄 / PDF</button></div></div>
+<section id="intro" class="hero"><svg class="heroArt" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M0 32V0H32" fill="none" stroke="#519389" stroke-width="1" opacity=".35"/></pattern><linearGradient id="fog"><stop stop-color="#0b3536"/><stop offset="1" stop-color="#0b3536" stop-opacity="0"/></linearGradient><g id="track" stroke="#a2dbca" stroke-width="2"><rect width="20" height="132" rx="5" fill="#19534d"/><path d="M1 10h18M1 21h18M1 32h18M1 43h18M1 54h18M1 65h18M1 76h18M1 87h18M1 98h18M1 109h18M1 120h18" stroke-width="1.4"/></g></defs>
+<rect width="480" height="320" fill="url(#grid)"/><g fill="none" stroke="#548d81" opacity=".65"><circle cx="280" cy="159" r="130"/><circle cx="280" cy="159" r="156" stroke-dasharray="2 7"/><circle cx="280" cy="159" r="100" stroke-dasharray="6 6"/><path d="M280 0v61m0 194v70M22 159h163m190 0h110" stroke-dasharray="5 6"/><path d="M55 312l87-66V124l53-42h98l56-56h108M70 324l90-69V133l39-34h100l58-57h112" stroke-width="2"/></g>
+<path d="M280 152l38-170h147Z" fill="#56ba96" opacity=".1"/><path d="M54 314l84-52 72 8 70-111L411 33" fill="none" stroke="#ebb669" stroke-width="2" stroke-dasharray="4 7"/><g stroke="#ffc979" fill="#0b3536" stroke-width="2"><circle cx="138" cy="262" r="5"/><circle cx="210" cy="270" r="5"/><path d="m411 24 9 9-9 9-9-9Z"/></g>
+<g transform="translate(280 161) rotate(27)" stroke-linejoin="round"><use href="#track" x="-52" y="-66"/><use href="#track" x="32" y="-66"/><g fill="#103d3d" stroke="#b0dece" stroke-width="2"><path d="M-34-62h68v119l-8 9h-52l-8-9Z"/><path d="M-33-43h66m-66 79h66M-25 43H25M-25 50H25M-25 57H25" fill="none" stroke-width="1.3"/><g transform="rotate(18)"><path d="m-21-30 37 0 14 19-3 25L11 29h-27l-12-13-2-29Z" fill="#24645c"/><path d="M-6-31v-14H6v14m-9-14v-68h6v68M-5-118H5v9H-5Z" fill="#b7e8d8"/><circle r="11" cx="-8" cy="6"/><circle cx="12" cy="-12" r="6"/></g></g></g>
+<g font-family="Consolas,monospace" font-size="11" letter-spacing="1.1"><text x="135" y="66" fill="#a7d6c9">TICK 04821</text><text x="334" y="273" fill="#ffd084">SHOT 07</text></g><rect width="125" height="320" fill="url(#fog)"/></svg><div class="k">PANZER ELITE　 /　 FUSION</div><h1>인게임 로그 수집 설계</h1><p>지휘관형 AI가 교전 흐름을 어떻게 바꾸는지 확인하려면<br class="screenOnly"> 어느 코드에서 어떤 순간을 기록해야 할까?</p><div class="stats"><span><b>44</b>수집·분석 항목</span><span><b>24</b>소스 파일</span><span><b>8</b>기록 영역</span></div></section>
+<div class="intro"><div class="introHead"><span class="tag A">조사 결과</span><h3>기존 시험 로그를 일반 임무에 연결하는 작업이 먼저다</h3></div>
+<p><code>CarentanTrialLog</code>는 이미 사격·피격·탐지·전투 상태 이벤트를 구독하고 TSV를 쓴다. 현재 생성 지점은 <code>CarentanDrive.StartDeployment()</code>의 로컬 시험 분기다. 일반 3인 임무는 <code>PrepareMission()</code>에서 <code>mission.Begin()</code>으로 진행하므로 별도 연결이 필요하다.</p>
+<p>이 문서는 <b>main · 91bea8f</b>의 코드와 <code>Panzer_Elite__검증계획.html</code>을 대조한 구현 제안이다. 영문 이벤트명, 저장 필드, 주기 및 신규 클래스는 제안값이다. A는 개별 전차 AI, B는 같은 전차 AI에 지휘관 명령을 추가한 조건이다.</p></div>
+<section class="block" id="flow"><div class="k">01　 /　 COLLECTION</div><h2>어느 PC가 기록하는가</h2><p class="sub">판별 기준은 그 사건을 최종적으로 확인할 수 있는 위치다. 동일한 전투를 세 PC에서 각각 집계하지 않는다.</p>
+<div class="pipeline">
+<div class="stage"><div class="step"><b class="origin H">호스트</b><span>01 / WORLD</span></div><h3>확정된 게임 상태</h3><p>호스트가 승인한 조작과 물리 결과, 임무 전이, 발사·피격, 적 상태를 기록한다. 시뮬레이션은 권한과 정방향 틱을 확인한다.</p><code>host.events.tsv</code></div>
+<div class="stage"><div class="step"><b class="origin L">각 PC</b><span>02 / LOCAL</span></div><h3>승무원이 한 조작</h3><p>지도 열기, 시야 방향, 로컬 발사 요청 등 각 PC에서만 확인되는 행동을 기록한다. 호스트가 맡은 좌석도 포함한다.</p><code>local.{peerId}.tsv</code></div>
+<div class="stage"><div class="step"><b class="origin D">사후</b><span>03 / REVIEW</span></div><h3>같은 판의 시간축 연결</h3><p>공통 판 ID와 시각을 기준으로 원본을 결합한다. 교전 구간과 이동 변화를 계산하고 인지·합의처럼 근거가 더 필요한 장면을 표시한다.</p><code>contacts.tsv · metrics.tsv</code></div>
+</div><div class="keyline"><b>권장 구현 순서</b>　세션과 시계 연결 → 기존 이벤트 구독 → 조작·궤적 추가 → 압박도 공통 계산 → B의 지휘관 명령 연결</div></section>
+<section id="catalog" class="block"><div class="k">02　 /　 EVENT CATALOG</div><h2>코드별 수집 항목</h2><p class="sub">행을 펼치면 함수 위치, 기록 방법, 필드와 주의점이 나온다. 파일 링크는 프로젝트의 <code>Assets/TankPrototype/Scripts</code>를 기준으로 한다. HTML만 복사해도 설명과 검색은 유지된다. CSV에는 필터를 통과한 설계 항목이 담긴다.</p>
+<div class="filter" id="filter"><div class="searchrow"><label class="searchbox"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" aria-label="로그 검색" placeholder="항목, 함수, 필드 검색　예) TankGun, 피격, shotNo"></label><select id="origin" aria-label="수집 주체"><option value="">모든 주체</option><option value="H">호스트</option><option value="L">로컬 PC</option><option value="B">각 PC 종료</option><option value="D">사후 계산</option></select><select id="state" aria-label="구현 구분"><option value="">전체 상태</option><option value="E">기존 활용</option><option value="A">연결 추가</option><option value="N">기능 필요</option><option value="D">사후 계산</option></select><button id="reset">초기화</button></div>
+<div class="filterFoot"><span id="matches" aria-live="polite">전체 44개</span><div><button id="expand">모두 펼치기</button><button id="collapse">모두 접기</button></div></div></div>
+<div class="legend"><span><b class="tag E">기존 활용</b>기존 이벤트 구독</span><span><b class="tag A">연결 추가</b>코드에 기록 지점 삽입</span><span><b class="tag N">기능 필요</b>원본 값·판정기 추가</span><span><b class="tag D">사후 계산</b>원본에서 계산</span></div>
+<noscript>검색과 내보내기에는 자바스크립트가 필요합니다. 아래 항목은 직접 펼쳐 읽을 수 있습니다.</noscript><div id="empty" class="empty" hidden>일치하는 항목이 없습니다. 검색어 또는 필터를 바꿔 보세요.</div>
+<section class="cat" id="run"><div class="catHead"><span class="no">01</span><h3>실험·세션·임무</h3><span class="catCount">8개</span></div>
+<p>로비 접속과 실제 플레이를 분리한다. 한 판을 시작할 때 한 번만 기준 시각을 정한다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-run_config" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">실험 조건과 팀 구성</span><span class="eventName">run_config</span></span>
+<span class="location"><b>SessionJoinInit.cs</b><code>StartSession()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>판 준비 시 1회</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L103" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L103</span> StartSession()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L411" target="_blank" rel="noopener"><span>CarentanDrive.cs · L411</span> PrepareMission()</a></div>
+<div><h4>기록 방법</h4><p class="method">실험 시작 설정에서 팀·회차·조건·순서·가명 참가자 ID를 받는다. 실제 씬, 빌드, 맵, 시작점, 임무, 난이도, 장비, 무적 여부와 압박 기준 버전을 스냅샷으로 고정한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>teamId</code> <code>runId</code> <code>condition</code> <code>order</code> <code>participantIds</code> <code>build</code> <code>map</code> <code>startPose</code> <code>goals</code> <code>difficulty</code> <code>equipment</code> <code>invulnerable</code> <code>rulesVersion</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">이 값들을 한곳에서 제공하는 실험 설정은 아직 없다. 방 이름을 팀 ID로 쓰면 재시도와 재사용을 구분하기 어렵다.</p></div>
+</div></details>
+<details class="entry" id="evt-player_connection" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">참가자 접속·이탈</span><span class="eventName">player_connection</span></span>
+<span class="location"><b>SessionJoinInit.cs</b><code>OnPlayerJoined()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>참가자 변경 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L397" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L397</span> OnPlayerJoined()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L407" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L407</span> OnPlayerLeft()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L249" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L249</span> ApplyReady()</a></div>
+<div><h4>기록 방법</h4><p class="method">호스트 콜백에서 PlayerRef와 참가자 가명을 연결한다. 구독보다 먼저 접속한 인원은 CommittedPlayers로 보완한다. 퇴장 직전 역할과 마지막 시각도 남긴다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>participantId</code> <code>playerRef</code> <code>joinSeq</code> <code>joined</code> <code>previousRole</code> <code>reason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">PlayerRef는 한 판 안의 연결 식별자다. 재접속과 다른 판의 동일인을 연결하려면 별도 가명이 필요하다. 이유를 알 수 없으면 비워 둔다.</p></div>
+</div></details>
+<details class="entry" id="evt-seat_changed" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">좌석 최초 배정·변경·해제</span><span class="eventName">seat_changed</span></span>
+<span class="location"><b>TankCrewRegistry.cs</b><code>Register()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>배정 확정 후</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/network/TankCrewRegistry.cs#L56" target="_blank" rel="noopener"><span>TankCrewRegistry.cs · L56</span> Register()</a>
+<a href="../Assets/TankPrototype/Scripts/network/TankCrewRegistry.cs#L79" target="_blank" rel="noopener"><span>TankCrewRegistry.cs · L79</span> Unregister()</a>
+<a href="../Assets/TankPrototype/Scripts/network/TankCrewRegistry.cs#L144" target="_blank" rel="noopener"><span>TankCrewRegistry.cs · L144</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/network/TankCrewRegistry.cs#L158" target="_blank" rel="noopener"><span>TankCrewRegistry.cs · L158</span> SwapDriverGunner()</a>
+<a href="../Assets/TankPrototype/Scripts/network/TankCrewRegistry.cs#L167" target="_blank" rel="noopener"><span>TankCrewRegistry.cs · L167</span> MovePlayer()</a></div>
+<div><h4>기록 방법</h4><p class="method">승무원 전체 배정표의 변경 전후를 비교한다. 한 번의 교환으로 바뀐 두 사람은 같은 changeId로 기록한다. 시작 시 전체 배정표도 남긴다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>changeId</code> <code>playerRef</code> <code>roleBefore</code> <code>roleAfter</code> <code>driver</code> <code>gunner</code> <code>commander</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">RPC_RequestSeat는 요청 단계다. 중간 SetPlayer 호출마다 쓰면 교환 중의 임시 배정표가 남는다. 본실험 중 역할이 바뀌면 통제 조건 이탈로 표시한다.</p></div>
+</div></details>
+<details class="entry" id="evt-run_started" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">플레이 시작과 기준 시각</span><span class="eventName">run_started</span></span>
+<span class="location"><b>MissionRunner.cs</b><code>Begin()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>Begin 성공 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/MissionRunner.cs#L42" target="_blank" rel="noopener"><span>MissionRunner.cs · L42</span> Begin()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L411" target="_blank" rel="noopener"><span>CarentanDrive.cs · L411</span> PrepareMission()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanMission.cs#L35" target="_blank" rel="noopener"><span>CarentanMission.cs · L35</span> Begin()</a></div>
+<div><h4>기록 방법</h4><p class="method">Begin의 권한·상태 검사를 통과해 startedAt을 정하는 곳에서 startTick과 startSimTime을 복사한다. 첫 Apply보다 먼저 기록을 열어 최초 단계까지 남긴다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>runId</code> <code>startTick</code> <code>startSimTime</code> <code>initialStep</code> <code>tankId</code> <code>spawnPose</code> <code>utcAnchor</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">게임 접속, 씬 로드, 임무 시작은 서로 다른 시점이다. 재접속한 게스트가 새 판을 만들지 않게 한다.</p></div>
+</div></details>
+<details class="entry" id="evt-mission_changed" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">임무 목록·단계·성공·실패</span><span class="eventName">mission_changed</span></span>
+<span class="location"><b>MissionRunner.cs</b><code>Apply()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>단계나 완료 비트 변경 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L301" target="_blank" rel="noopener"><span>CarentanDrive.cs · L301</span> Start()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanMission.cs#L35" target="_blank" rel="noopener"><span>CarentanMission.cs · L35</span> Begin()</a>
+<a href="../Assets/TankPrototype/Scripts/MissionRunner.cs#L77" target="_blank" rel="noopener"><span>MissionRunner.cs · L77</span> Apply()</a>
+<a href="../Assets/TankPrototype/Scripts/GameRecord.cs#L23" target="_blank" rel="noopener"><span>GameRecord.cs · L23</span> SetMissions()</a></div>
+<div><h4>기록 방법</h4><p class="method">시작 시 목표 ID와 이름을 한 번 저장한다. Apply에서 이전 진행값을 보관하고 NetworkProgress 대입 후 두 값을 비교한다. 추가 완료 비트는 next.Completed &amp; ~prev.Completed로 계산한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>prevStep</code> <code>step</code> <code>status</code> <code>completedMask</code> <code>addedMask</code> <code>missionId</code> <code>reason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">현재 진입 → 지휘관 전차 격파 → 복귀 순서지만 조기 격파로 진입을 건너뛸 수 있다. 단계 종료를 자동으로 목표 성공으로 바꾸지 않는다. ProgressChanged는 화면 반영용이다.</p></div>
+</div></details>
+<details class="entry" id="evt-route_event" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">진지·물자·서브 임무·탈출 경로</span><span class="eventName">route_event</span></span>
+<span class="location"><b>CarentanMission.cs</b><code>Begin()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>영역 통과·보급 확정 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/CarentanMission.cs#L35" target="_blank" rel="noopener"><span>CarentanMission.cs · L35</span> Begin()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L411" target="_blank" rel="noopener"><span>CarentanDrive.cs · L411</span> PrepareMission()</a></div>
+<div><h4>기록 방법</h4><p class="method">현재 진입·복귀 판정과 차체 궤적을 우선 연결한다. 맵에 경로·진지 ID를 배치하고 서브 임무 수락·포기·완료, 실제 영역 진입 및 보급 성공 시 별도 이벤트를 보낸다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>zoneId</code> <code>routeId</code> <code>subMissionId</code> <code>action</code> <code>itemId</code> <code>quantityBefore</code> <code>quantityAfter</code> <code>position</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">현재 세 목표만으로 진지 방문과 물자 획득을 판별할 수 없다. 경유와 보급은 별도 사건이다. 경로 선택의 합의 여부는 사후 판정한다.</p></div>
+</div></details>
+<details class="entry" id="evt-run_ended" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">성공·패배와 실제 소요 시간</span><span class="eventName">run_ended</span></span>
+<span class="location"><b>MissionRunner.cs</b><code>Apply()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>최초 종결 시 1회</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/MissionRunner.cs#L77" target="_blank" rel="noopener"><span>MissionRunner.cs · L77</span> Apply()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L298" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L298</span> OnMissionChanged()</a>
+<a href="../Assets/TankPrototype/Scripts/GameRecord.cs#L28" target="_blank" rel="noopener"><span>GameRecord.cs · L28</span> Capture()</a></div>
+<div><h4>기록 방법</h4><p class="method">Succeeded 또는 Failed가 확정되는 순간 마지막 tick·simulationTime과 완료 비트, 승패, 생존 여부를 기록한다. 같은 틱에 남은 충돌·피해 이벤트를 처리한 뒤 파일을 닫는다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>status</code> <code>endTick</code> <code>elapsedS</code> <code>completedMask</code> <code>survivingHP</code> <code>confirmedKills</code> <code>endReason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">OnMissionChanged의 결과 전송은 성공 경로만 처리한다. GameRecord의 정수 초와 처치 수는 검산에만 쓰고 원본 사건을 보존한다.</p></div>
+</div></details>
+<details class="entry" id="evt-capture_stopped" data-scope="B" data-status="A"><summary>
+<span class="name"><span class="label">비정상 종료·중단·누락</span><span class="eventName">capture_stopped</span></span>
+<span class="location"><b>SessionJoinInit.cs</b><code>OnShutdown()</code></span>
+<span class="when"><b class="origin B">각 PC 종료</b><small>중단 또는 종료 직전</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L387" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L387</span> OnShutdown()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L426" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L426</span> OnDisconnectedFromServer()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L292" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L292</span> QuitGuest()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L322" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L322</span> ShowResults()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L234" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L234</span> StopSession()</a></div>
+<div><h4>기록 방법</h4><p class="method">각 PC에서 정상 종료·호스트 단절·기기 오류·참가자 요청을 구분한다. 첫 종료 사유와 마지막 유효 틱을 보존하고 여러 콜백이 와도 한 번만 닫는다. 수동 중단 사유는 별도 입력한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>peerId</code> <code>reason</code> <code>lastGoodTick</code> <code>lastSeq</code> <code>lostCount</code> <code>partial</code> <code>resultKnown</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">호스트 강제 종료 시 호스트의 종료 콜백은 보장되지 않는다. 종료 레코드가 없으면 미완료 파일로 표시한다. 접속 실패나 중단을 패배로 집계하지 않는다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="drive"><div class="catHead"><span class="no">02</span><h3>차체·조종수</h3><span class="catCount">4개</span></div>
+<p>레버 조작 의도, 호스트가 선택한 입력, 실제 차체 운동을 구분한다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-control_input" data-scope="L" data-status="A"><summary>
+<span class="name"><span class="label">레버·조준 입력 의도</span><span class="eventName">control_input</span></span>
+<span class="location"><b>TankControl.cs</b><code>SetLeverInputs()</code></span>
+<span class="when"><b class="origin L">로컬 PC</b><small>값 변화·손을 놓을 때</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankControl.cs#L168" target="_blank" rel="noopener"><span>TankControl.cs · L168</span> SetLeverInputs()</a>
+<a href="../Assets/TankPrototype/Scripts/TankControl.cs#L249" target="_blank" rel="noopener"><span>TankControl.cs · L249</span> ApplyAim()</a>
+<a href="../Assets/TankPrototype/Scripts/TankControl.cs#L386" target="_blank" rel="noopener"><span>TankControl.cs · L386</span> SubmitNetworkInput()</a>
+<a href="../Assets/TankPrototype/Scripts/network/SessionJoinInit.cs#L360" target="_blank" rel="noopener"><span>SessionJoinInit.cs · L360</span> OnInput()</a></div>
+<div><h4>기록 방법</h4><p class="method">로컬에서 pendingInput에 반영된 값을 읽는다. 레버·조준 축이 바뀔 때와 입력 취소·초기화로 0이 될 때를 남긴다. 정상 제출과 입력 차단 경로를 구분한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>inputSeq</code> <code>role</code> <code>left</code> <code>right</code> <code>aimX</code> <code>aimY</code> <code>enabled</code> <code>source</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">기존 input.Set 호출 횟수를 유지한다. 제출 콜백 횟수는 조작 횟수와 다르다. 입력 패킷을 새로 만들 필요가 없다.</p></div>
+</div></details>
+<details class="entry" id="evt-drive_applied" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">실제 채택한 조종수 입력</span><span class="eventName">drive_applied</span></span>
+<span class="location"><b>TankMotor.cs</b><code>FixedUpdateNetwork()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>조종수·입력·출처 변경 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L220" target="_blank" rel="noopener"><span>TankMotor.cs · L220</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L60" target="_blank" rel="noopener"><span>TankMotor.cs · L60</span> SetLeverInputs()</a>
+<a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L72" target="_blank" rel="noopener"><span>TankMotor.cs · L72</span> FixedUpdate()</a></div>
+<div><h4>기록 방법</h4><p class="method">DriverPlayer의 입력을 읽고 분기 처리가 끝난 후 requestedLeft·requestedRight를 저장한다. 물리 단계의 LeftInput·RightInput 및 CanDrive로 실제 적용 상태를 확인한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>driverRef</code> <code>left</code> <code>right</code> <code>inputFound</code> <code>inputSource</code> <code>canDrive</code> <code>physicsStep</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">조종수 없음, 입력 누락, 단독 테스트, 정상 중립을 구분한다. AI용 SetLeverInputs도 있어 차체 ID와 종류를 구분한다.</p></div>
+</div></details>
+<details class="entry" id="evt-hull_sample" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">차체 궤적·각도·속도</span><span class="eventName">hull_sample</span></span>
+<span class="location"><b>TankMotor.cs</b><code>FixedUpdate()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>예시 0.2초마다</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L72" target="_blank" rel="noopener"><span>TankMotor.cs · L72</span> FixedUpdate()</a>
+<a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L220" target="_blank" rel="noopener"><span>TankMotor.cs · L220</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L118" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L118</span> TrackPosition()</a></div>
+<div><h4>기록 방법</h4><p class="method">기존 물리 계산은 그대로 둔다. 연구 수집기에서 일정한 호스트 틱 간격으로 캐시한 Rigidbody의 position·rotation·linearVelocity·angularVelocity를 함께 읽는다. 진행 방향 속도는 차체 전방과 속도의 내적이다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>tankId</code> <code>posXYZ_m</code> <code>rotXYZW</code> <code>velXYZ_mps</code> <code>forwardMps</code> <code>yawRateRadS</code> <code>physicsStep</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">실제 이동 결과는 물리 상태에서 얻는다. 레버를 넣어도 막힐 수 있다. 게스트 LateUpdate의 보간값을 섞지 않는다. 기존 TrackPosition은 모든 궤적을 저장하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-motion_segment" data-scope="D" data-status="D"><summary>
+<span class="name"><span class="label">이동·정지·후진·방향 변경</span><span class="eventName">motion_segment</span></span>
+<span class="location"><b>TankMotor.cs</b><code>FixedUpdate()</code></span>
+<span class="when"><b class="origin D">사후</b><small>궤적 분석 시</small></span>
+<span class="tag D">사후 계산</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>분석할 원본의 코드</h4><a href="../Assets/TankPrototype/Scripts/TankMotor.cs#L72" target="_blank" rel="noopener"><span>TankMotor.cs · L72</span> FixedUpdate()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L118" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L118</span> TrackPosition()</a></div>
+<div><h4>계산 방법</h4><p class="method">속도와 전방 성분으로 정지·전진·후진 구간을 자른다. 연속 표본의 수평 진행각과 차체 yaw 차이를 따로 계산해 회전·경로 전환 시점을 남긴다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>startS</code> <code>endS</code> <code>movement</code> <code>distanceM</code> <code>deltaYawDeg</code> <code>pathHeadingDeg</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">제자리 회전과 이동 경로 변경은 다르다. 진입·해제 임계값과 최소 유지 시간은 예비 실험에서 정한다. 359°에서 1°로 바뀌는 경우 최단 각도를 쓴다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="sight"><div class="catHead"><span class="no">03</span><h3>시야·핑·조준</h3><span class="catCount">6개</span></div>
+<p>승무원이 어떤 정보를 볼 수 있었는지 남긴다. 바라본 방향만으로 의도나 인지 여부를 확정할 수 없다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-map_visibility" data-scope="L" data-status="A"><summary>
+<span class="name"><span class="label">지도 열기·닫기</span><span class="eventName">map_visibility</span></span>
+<span class="location"><b>CommanderMapView.cs</b><code>OnUseChanged()</code></span>
+<span class="when"><b class="origin L">로컬 PC</b><small>실제 표시 상태 전환 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/CommanderMapView.cs#L134" target="_blank" rel="noopener"><span>CommanderMapView.cs · L134</span> OnUseChanged()</a>
+<a href="../Assets/TankPrototype/Scripts/CommanderMapView.cs#L163" target="_blank" rel="noopener"><span>CommanderMapView.cs · L163</span> Close()</a>
+<a href="../Assets/TankPrototype/Scripts/CommanderMapView.cs#L170" target="_blank" rel="noopener"><span>CommanderMapView.cs · L170</span> Hide()</a></div>
+<div><h4>기록 방법</h4><p class="method">열기 검증과 screen.SetActive(true)가 끝나면 기록한다. Hide에서는 이전 표시 여부를 먼저 확인한 뒤 닫힘을 한 번만 남긴다. 강제 종료와 직접 닫기를 구분한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>playerRef</code> <code>open</code> <code>reason</code> <code>mapSessionId</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">사용 키 입력만으로 열림이 보장되지 않는다. 열어 둔 시간은 두 이벤트의 차이다.</p></div>
+</div></details>
+<details class="entry" id="evt-look_sample" data-scope="L" data-status="A"><summary>
+<span class="name"><span class="label">전차장 관측 방향·장치</span><span class="eventName">look_sample</span></span>
+<span class="location"><b>CrewLook.cs</b><code>ApplyLook()</code></span>
+<span class="when"><b class="origin L">로컬 PC</b><small>관측 중 예시 0.2초마다</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/CrewLook.cs#L126" target="_blank" rel="noopener"><span>CrewLook.cs · L126</span> ApplyLook()</a>
+<a href="../Assets/TankPrototype/Scripts/CrewLook.cs#L176" target="_blank" rel="noopener"><span>CrewLook.cs · L176</span> LateUpdate()</a>
+<a href="../Assets/TankPrototype/Scripts/CrewLook.cs#L205" target="_blank" rel="noopener"><span>CrewLook.cs · L205</span> RPC_SetLook()</a>
+<a href="../Assets/TankPrototype/Scripts/CommanderSightTargeting.cs#L36" target="_blank" rel="noopener"><span>CommanderSightTargeting.cs · L36</span> Read()</a></div>
+<div><h4>기록 방법</h4><p class="method">전차장 PC에서 실제 사용 중인 지도·잠망경·카메라와 로컬 yaw·pitch를 연결한다. 월드 시선이 필요하면 활성 카메라의 forward를 기록한다. 호스트의 LookAngles는 보조값이다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>viewId</code> <code>yawDeg</code> <code>pitchDeg</code> <code>forwardXYZ</code> <code>role</code> <code>active</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">RPC_SetLook은 비신뢰 전송과 전송 간격 제한이 있다. 머리 방향과 눈의 시선, 적을 실제로 인지한 시점은 구분한다.</p></div>
+</div></details>
+<details class="entry" id="evt-ping_set" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">지면·적 핑 생성과 교체</span><span class="eventName">ping_set</span></span>
+<span class="location"><b>TankPingSync.cs</b><code>RPC_RequestPing()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>권한·대상 확인 후</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L47" target="_blank" rel="noopener"><span>TankPingSync.cs · L47</span> RPC_RequestPing()</a>
+<a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L61" target="_blank" rel="noopener"><span>TankPingSync.cs · L61</span> TryGetGroundPoint()</a>
+<a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L91" target="_blank" rel="noopener"><span>TankPingSync.cs · L91</span> ResolveTarget()</a>
+<a href="../Assets/TankPrototype/Scripts/CommanderMapView.cs#L249" target="_blank" rel="noopener"><span>CommanderMapView.cs · L249</span> ReadPing()</a></div>
+<div><h4>기록 방법</h4><p class="method">호스트에서 info.Source 권한과 위치·대상 유효성 검사를 통과해 CurrentPing을 대입한 뒤 남긴다. 지면은 보정된 월드 좌표, 적은 Target의 NetworkId와 그 시점 좌표를 기록한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>pingId</code> <code>previousPingId</code> <code>playerRef</code> <code>kind</code> <code>pointXYZ</code> <code>targetId</code> <code>replaced</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">기존 핑 교체와 동일 대상 재지정을 구분한다. 지도와 조준경에서 요청한 경로는 로컬 보조값으로만 연결한다. 모니터마다 중복 기록하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-ping_cleared" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">핑 제거·대상 소실</span><span class="eventName">ping_cleared</span></span>
+<span class="location"><b>TankPingSync.cs</b><code>Clear()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>유효 핑이 사라질 때</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L103" target="_blank" rel="noopener"><span>TankPingSync.cs · L103</span> Clear()</a>
+<a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L108" target="_blank" rel="noopener"><span>TankPingSync.cs · L108</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/TankPingSync.cs#L47" target="_blank" rel="noopener"><span>TankPingSync.cs · L47</span> RPC_RequestPing()</a></div>
+<div><h4>기록 방법</h4><p class="method">초기화 전에 기존 핑의 ID와 대상을 복사한다. 직접 취소, 적 대상 무효, 임무 초기화를 호출 지점에서 구분해 기록한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>pingId</code> <code>previousTargetId</code> <code>reason</code> <code>playerRef</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">이미 비어 있는 상태를 Clear한 경우는 생략한다. 자동 해제는 요청자가 없을 수 있다.</p></div>
+</div></details>
+<details class="entry" id="evt-aim_sample" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">포탑·포신 각도와 조준 방향</span><span class="eventName">aim_sample</span></span>
+<span class="location"><b>TankAim.cs</b><code>FixedUpdateNetwork()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>예시 0.1초마다 + 발사 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankAim.cs#L47" target="_blank" rel="noopener"><span>TankAim.cs · L47</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L598" target="_blank" rel="noopener"><span>TankGun.cs · L598</span> Fire()</a></div>
+<div><h4>기록 방법</h4><p class="method">포수 입력이 반영된 TurretYaw와 GunPitch를 같은 표본에 저장한다. 차체 회전을 포함한 실제 방향은 Muzzle.forward, 발사 시점에는 확정 발사 조건의 Position·Velocity도 보관한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>gunnerRef</code> <code>aimX</code> <code>aimY</code> <code>turretYawDeg</code> <code>gunPitchDeg</code> <code>muzzleForwardXYZ</code> <code>tankId</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">Render는 복제된 화면을 갱신한다. 화면 갱신마다 원본 조준 이벤트를 만들지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-aim_candidate" data-scope="L" data-status="N"><summary>
+<span class="name"><span class="label">조준 대상 후보·전환</span><span class="eventName">aim_candidate</span></span>
+<span class="location"><b>GunnerSight.cs</b><code>Bind()</code></span>
+<span class="when"><b class="origin L">로컬 PC</b><small>후보 획득·교체·해제 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/GunnerSight.cs#L19" target="_blank" rel="noopener"><span>GunnerSight.cs · L19</span> Bind()</a>
+<a href="../Assets/TankPrototype/Scripts/GunnerSight.cs#L52" target="_blank" rel="noopener"><span>GunnerSight.cs · L52</span> ApplyZoom()</a>
+<a href="../Assets/TankPrototype/Scripts/TankBallistics.cs#L171" target="_blank" rel="noopener"><span>TankBallistics.cs · L171</span> Predict()</a></div>
+<div><h4>기록 방법</h4><p class="method">조준경 Feed의 조준점으로 가시 대상을 검사하고 탱크의 NetworkId를 얻는 기능을 추가한다. 일정 시간 유지된 후보만 전환으로 기록한다. 기존 탄도 예측이 유효하면 예상 첫 충돌 대상은 별도 필드로 둔다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>oldCandidateId</code> <code>candidateId</code> <code>dwellMs</code> <code>method</code> <code>predictedHitId</code> <code>zoom</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">현재 포수의 확정 선택 대상 ID는 없다. 시야 중심, 예상 탄착 대상, 실제 명중 대상을 분리하고 가려지면 미확인으로 남긴다. 전차장 핑을 포수의 선택으로 대체하지 않는다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="weapon"><div class="catHead"><span class="no">04</span><h3>탄약·장전·발사</h3><span class="catCount">7개</span></div>
+<p>포수와 전차장 모두 탄약을 다룬다. 운반 중인 실탄과 발사된 투사체의 ID를 분리한다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-round_handled" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">포탄 집기·반납·재배치</span><span class="eventName">round_handled</span></span>
+<span class="location"><b>TankGun.cs</b><code>IAfterTick.AfterTick()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>각 조작 판정 직후</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L251" target="_blank" rel="noopener"><span>TankGun.cs · L251</span> IAfterTick.AfterTick()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L298" target="_blank" rel="noopener"><span>TankGun.cs · L298</span> ExecuteCrew()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L323" target="_blank" rel="noopener"><span>TankGun.cs · L323</span> TakeRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L347" target="_blank" rel="noopener"><span>TankGun.cs · L347</span> StoreRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L384" target="_blank" rel="noopener"><span>TankGun.cs · L384</span> ReturnRound()</a></div>
+<div><h4>기록 방법</h4><p class="method">호스트의 요청 처리 루프에서 request.player, 역할, action, 승인 결과와 이유를 묶는다. 집기는 성공 후 발급된 실탄 ID를 얻고, 반납·보관은 제거 전의 ID와 슬롯을 복사한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>actorRef</code> <code>role</code> <code>action</code> <code>roundId</code> <code>rackIndex</code> <code>accepted</code> <code>rejectReason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">전차장과 포수의 조작을 모두 포함한다. source는 동작에 따라 슬롯 등의 의미를 가진다. 승인되지 않은 조작은 재고에 반영하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-ammo_state" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">탄약고·손·약실 재고</span><span class="eventName">ammo_state</span></span>
+<span class="location"><b>TankGun.cs</b><code>TakeRound()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>초기 상태와 변동 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L323" target="_blank" rel="noopener"><span>TankGun.cs · L323</span> TakeRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L347" target="_blank" rel="noopener"><span>TankGun.cs · L347</span> StoreRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L394" target="_blank" rel="noopener"><span>TankGun.cs · L394</span> LoadRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L518" target="_blank" rel="noopener"><span>TankGun.cs · L518</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAmmoRack.cs#L19" target="_blank" rel="noopener"><span>TankAmmoRack.cs · L19</span> ApplyStock()</a></div>
+<div><h4>기록 방법</h4><p class="method">활성 고정 슬롯 목록과 EmptyRackSlots 비트, 두 역할이 손에 든 포탄 ID, 약실 상태를 함께 기록한다. 손에서 약실로 이동한 같은 탄을 두 번 세지 않는다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>rackId</code> <code>validMask</code> <code>emptyMask</code> <code>gunnerRoundId</code> <code>commanderRoundId</code> <code>chamberRoundId</code> <code>chamberState</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">TankAmmoRack.SlotBit가 0인 예비 공급원은 고정 슬롯 재고와 다르다. 유한한 전체 탄약·기타 물자 수량은 별도 재고 시스템이 정의된 뒤에만 합산한다.</p></div>
+</div></details>
+<details class="entry" id="evt-reload_stage" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">장전 시작·삽입·발사 준비</span><span class="eventName">reload_stage</span></span>
+<span class="location"><b>TankGun.cs</b><code>TakeRound()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>조작 성공·취소 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L323" target="_blank" rel="noopener"><span>TankGun.cs · L323</span> TakeRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L394" target="_blank" rel="noopener"><span>TankGun.cs · L394</span> LoadRound()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L564" target="_blank" rel="noopener"><span>TankGun.cs · L564</span> Insert()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L572" target="_blank" rel="noopener"><span>TankGun.cs · L572</span> Close()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L513" target="_blank" rel="noopener"><span>TankGun.cs · L513</span> FinishRecovery()</a></div>
+<div><h4>기록 방법</h4><p class="method">집기 성공을 장전 시작 후보로 잡고 같은 roundId가 약실에 삽입되면 LoadedOpen, 닫혀 사격 준비가 되면 Ready로 기록한다. 반납·보관·종료로 미완료된 건도 남긴다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>roundId</code> <code>stage</code> <code>actorRef</code> <code>role</code> <code>sourceAction</code> <code>reason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">총 장전 시간의 시작 정의는 예비 실험에서 고정한다. 미리 들어 둔 탄·재개방·실탄 없는 테스트 입력은 별도로 표시한다. 포신 복좌 종료와 장전 완료는 다르다.</p></div>
+</div></details>
+<details class="entry" id="evt-chamber_changed" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">약실 열기·닫기·복좌</span><span class="eventName">chamber_changed</span></span>
+<span class="location"><b>TankGun.cs</b><code>ChangeState()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>상태 전환마다</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L518" target="_blank" rel="noopener"><span>TankGun.cs · L518</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L540" target="_blank" rel="noopener"><span>TankGun.cs · L540</span> ApplyState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L251" target="_blank" rel="noopener"><span>TankGun.cs · L251</span> IAfterTick.AfterTick()</a></div>
+<div><h4>기록 방법</h4><p class="method">호스트 소유 TankGun.StateChanged를 구독해 이전 값을 갱신한다. EmptyOpen, EmptyClosed, LoadedOpen, Ready, Recovering 사이 실제 전이만 기록한다. 조작자 귀속은 해당 요청 처리 문맥을 추가로 연결한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>tankId</code> <code>from</code> <code>to</code> <code>actorRef</code> <code>action</code> <code>roundId</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">StateChanged의 인자는 새 상태 하나다. 자동 복좌에는 요청자가 없다. 게스트의 네트워크 상태 적용과 호스트 확정을 합산하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-fire_intent" data-scope="L" data-status="E"><summary>
+<span class="name"><span class="label">발사 버튼과 로컬 차단</span><span class="eventName">fire_intent</span></span>
+<span class="location"><b>TankControl.cs</b><code>RequestFire()</code></span>
+<span class="when"><b class="origin L">로컬 PC</b><small>요청·입력 차단 시</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankControl.cs#L340" target="_blank" rel="noopener"><span>TankControl.cs · L340</span> RequestFire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L128" target="_blank" rel="noopener"><span>TankGun.cs · L128</span> RequestFire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L137" target="_blank" rel="noopener"><span>TankGun.cs · L137</span> TraceBlockedFire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L143" target="_blank" rel="noopener"><span>TankGun.cs · L143</span> TraceFireRequest()</a></div>
+<div><h4>기록 방법</h4><p class="method">각 포수 PC에서 FireTraced의 Request와 로컬 Rejected를 받는다. 송신자와 요청 번호를 묶어 호스트가 받은 요청과 대조한다. 같은 PC가 호스트인 경우에도 요청과 판정의 단계를 표시한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>playerRef</code> <code>gunId</code> <code>requestId</code> <code>phase</code> <code>localReason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">TraceFireRequest는 구독자가 없으면 0을 돌려준다. 발사 전에 구독한다. 0인 요청이나 AI의 발사는 requestId만으로 연결하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-weapon_result" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">무장 요청의 승인과 거절</span><span class="eventName">weapon_result</span></span>
+<span class="location"><b>TankGun.cs</b><code>IAfterTick.AfterTick()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>대기열 처리 후</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L241" target="_blank" rel="noopener"><span>TankGun.cs · L241</span> RPC_Request()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L251" target="_blank" rel="noopener"><span>TankGun.cs · L251</span> IAfterTick.AfterTick()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L298" target="_blank" rel="noopener"><span>TankGun.cs · L298</span> ExecuteCrew()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L547" target="_blank" rel="noopener"><span>TankGun.cs · L547</span> Reject()</a></div>
+<div><h4>기록 방법</h4><p class="method">역할을 재검증한 뒤 allowed, accepted, previous, State를 요청 1건에 붙인다. 승인된 발사만 발사 번호와 연결한다. 실제 처리된 AI 명령은 별도 AI 분기에 출처를 붙인다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>playerRef</code> <code>role</code> <code>action</code> <code>requestId</code> <code>allowed</code> <code>accepted</code> <code>reason</code> <code>shotNo</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">RPC 수신이나 대기열 등록은 성공 판정이 아니다. 권한 거절에는 이전 무장 요청의 LastWeaponResult를 재사용하지 않는다. Rejected 통지와 중복 집계하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-shot_fired" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">실제 발포와 투사체 생성</span><span class="eventName">shot_fired</span></span>
+<span class="location"><b>TankGun.cs</b><code>Fire()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>발사 성공당 1회</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankGun.cs#L598" target="_blank" rel="noopener"><span>TankGun.cs · L598</span> Fire()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L146" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L146</span> OnFire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L98" target="_blank" rel="noopener"><span>TankProjectile.cs · L98</span> Initialize()</a></div>
+<div><h4>기록 방법</h4><p class="method">FireTraced 중 Fired만 집계한다. gun.ShotCount, LastProjectile, Muzzle, 차체 자세를 읽고 총구 위치·방향 및 속도를 저장한다. 플레이어와 AI 모두 동일한 방식으로 받는다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>shooterId</code> <code>shotNo</code> <code>projectileId</code> <code>requestId</code> <code>muzzleXYZ</code> <code>velocityXYZ</code> <code>fireTick</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">ShotCount는 주포별 번호다. 판·발사 전차 생성 ID·발사 번호를 복합 키로 쓴다. 발포 직후 State는 Recovering이므로 발포 전 상태는 요청 처리 문맥에서 별도 확보한다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="damage"><div class="catHead"><span class="no">05</span><h3>충돌·피격·격파</h3><span class="catCount">4개</span></div>
+<p>발사와 충돌이 다른 틱에서 일어나도 동일한 발사 건으로 연결한다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-shot_ended" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">포탄 충돌·수명 만료</span><span class="eventName">shot_ended</span></span>
+<span class="location"><b>TankProjectile.cs</b><code>Finish()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>투사체 종료당 1회</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L137" target="_blank" rel="noopener"><span>TankProjectile.cs · L137</span> OnCollisionEnter()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L151" target="_blank" rel="noopener"><span>TankProjectile.cs · L151</span> Finish()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L161" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L161</span> OnImpact()</a></div>
+<div><h4>기록 방법</h4><p class="method">TankGun.ImpactTraced에서 impact.Shot, Point, Collider, Reason과 피격 대상의 TankHealth를 읽는다. 발사 원본과 결합해 지형 충돌·전차 명중·수명 만료를 구분한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>shooterId</code> <code>shotNo</code> <code>endReason</code> <code>hitPointXYZ</code> <code>collider</code> <code>targetId</code> <code>impactTick</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">충돌과 시간 만료는 Finish에서 합쳐진다. Collision과 ImpactTraced를 동시에 세지 않는다. 발사 전차의 주포가 먼저 사라지면 TraceImpact 전달 여부를 검사한다. 누락 시 Finish에서 같은 발사 키로 보완하고 늦은 명중도 원래 교전에 귀속한다.</p></div>
+</div></details>
+<details class="entry" id="evt-damage_resolved" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">피격·체력·실제 피해량</span><span class="eventName">damage_resolved</span></span>
+<span class="location"><b>TankHealth.cs</b><code>ResolveDamage()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>피해 판정 직후</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankHealth.cs#L46" target="_blank" rel="noopener"><span>TankHealth.cs · L46</span> Spawned()</a>
+<a href="../Assets/TankPrototype/Scripts/TankHealth.cs#L90" target="_blank" rel="noopener"><span>TankHealth.cs · L90</span> ResolveDamage()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L151" target="_blank" rel="noopener"><span>TankProjectile.cs · L151</span> Finish()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L161" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L161</span> OnImpact()</a></div>
+<div><h4>기록 방법</h4><p class="method">스폰 시 초기 HP를 저장한다. 포탄은 ImpactTraced가 전달하는 DamageOutcome, Before, After로 실제 감소량을 구한다. 비포탄 피해가 생기면 ResolveDamage에 별도 원인 ID를 연결한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>targetId</code> <code>shooterId</code> <code>shotNo</code> <code>requestedDamage</code> <code>outcome</code> <code>hpBefore</code> <code>hpAfter</code> <code>actualLoss</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">Applied, Invulnerable, Rejected를 분리한다. 실피해는 max(0, Before − After)다. 체력이 없는 지형 충돌에는 피해 레코드를 만들지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-impact_direction" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">피격 방향과 발포 방면</span><span class="eventName">impact_direction</span></span>
+<span class="location"><b>TankProjectile.cs</b><code>OnCollisionEnter()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>충돌 직전·발포 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L98" target="_blank" rel="noopener"><span>TankProjectile.cs · L98</span> Initialize()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L137" target="_blank" rel="noopener"><span>TankProjectile.cs · L137</span> OnCollisionEnter()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L151" target="_blank" rel="noopener"><span>TankProjectile.cs · L151</span> Finish()</a></div>
+<div><h4>기록 방법</h4><p class="method">마지막 물리 스텝에서 충돌 전 속도와 시각을 보존한다. 피해 전차의 그 시점 회전으로 입사 역방향을 로컬 좌표로 변환한다. 발포 당시 두 차체의 상대 위치로 구한 발포 방위도 별도 기록한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>incomingXYZ</code> <code>localAzimuthDeg</code> <code>sourceBearingDeg</code> <code>basis</code> <code>quality</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">충돌 후 반사 속도나 접촉면 법선은 탄의 비행 방향과 다를 수 있다. LaunchDirection만 있는 경우 발사 방향 근사임을 표시한다. 현재 Impact에는 입사 방향이 없다.</p></div>
+</div></details>
+<details class="entry" id="evt-tank_destroyed" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">전차 파괴·아군 격파 인정</span><span class="eventName">tank_destroyed</span></span>
+<span class="location"><b>TankHealth.cs</b><code>ResolveDamage()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>살아 있음 → 파괴</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankHealth.cs#L90" target="_blank" rel="noopener"><span>TankHealth.cs · L90</span> ResolveDamage()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L1106" target="_blank" rel="noopener"><span>CarentanDrive.cs · L1106</span> OnPlayerImpact()</a>
+<a href="../Assets/TankPrototype/Scripts/MissionRunner.cs#L52" target="_blank" rel="noopener"><span>MissionRunner.cs · L52</span> RecordKill()</a></div>
+<div><h4>기록 방법</h4><p class="method">Died에서 전차별 파괴 시각을 잡고, 이후 도착한 ImpactTraced로 공격자를 연결한다. 아군 격파는 기존 OnPlayerImpact와 같이 유효하게 피해를 받은 적이 양수 HP에서 0 이하가 된 경우만 인정한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>victimId</code> <code>killerId</code> <code>shotNo</code> <code>destroyedTick</code> <code>credited</code> <code>cause</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">Died와 피격 이벤트는 같은 파괴를 가리킬 수 있다. 전차 생성 건별로 한 번만 저장하고 GameRecord의 누계와 검산한다. 무적 중 가상 파괴는 실제 격파에서 제외한다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="enemy"><div class="catHead"><span class="no">06</span><h3>적 전차·교전</h3><span class="catCount">7개</span></div>
+<p>이동형 셔먼과 고정형 지휘관 전차를 모두 포함한다. 시야, 추적, 실제 공격을 별도 사건으로 남긴다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-enemy_lifecycle" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">적 배치·생성·제거</span><span class="eventName">enemy_lifecycle</span></span>
+<span class="location"><b>CarentanDrive.cs</b><code>TrySpawnMissionTarget()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>스폰·디스폰 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L467" target="_blank" rel="noopener"><span>CarentanDrive.cs · L467</span> TrySpawnMissionTarget()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L565" target="_blank" rel="noopener"><span>CarentanDrive.cs · L565</span> SpawnDeployment()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L610" target="_blank" rel="noopener"><span>CarentanDrive.cs · L610</span> SpawnEnemy()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L177" target="_blank" rel="noopener"><span>TankAI.cs · L177</span> Spawned()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L954" target="_blank" rel="noopener"><span>TankAI.cs · L954</span> Despawned()</a></div>
+<div><h4>기록 방법</h4><p class="method">호스트에서 스폰에 성공한 적을 한 번만 등록한다. 배치 슬롯·생성 위치·유형과 해당 네트워크 객체 ID를 저장한다. MissionTarget을 별도로 포함하고 제거 시 구독을 해제한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>spawnSeq</code> <code>slot</code> <code>kind</code> <code>position</code> <code>rotation</code> <code>reason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">이동형 배치 슬롯 네 개 외에 고정형 목표 전차가 있다. MissionGuard는 에디터 전용 참조다. 빌드에서는 MissionTarget 또는 스폰된 객체로 찾는다. 디스폰은 파괴와 다를 수 있다.</p></div>
+</div></details>
+<details class="entry" id="evt-sight_changed" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">탐지·재발견·시야 상실</span><span class="eventName">sight_changed</span></span>
+<span class="location"><b>TankSensor.cs</b><code>Scan()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>스캔 결과 전환 시</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L223" target="_blank" rel="noopener"><span>TankSensor.cs · L223</span> Scan()</a>
+<a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L127" target="_blank" rel="noopener"><span>TankSensor.cs · L127</span> TryGetLastSeen()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L215" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L215</span> OnScan()</a></div>
+<div><h4>기록 방법</h4><p class="method">Scanned를 구독하고 ReadCandidate에서 플레이어 TankHealth와 일치하는 대상의 상태를 비교한다. 최초 Visible, 재진입, 시야 이탈, 차폐물, 마지막 관측 시각과 위치를 기록한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>targetId</code> <code>sightState</code> <code>visible</code> <code>blocker</code> <code>lastSeenXYZ</code> <code>lastSeenTime</code> <code>distanceM</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">없음·확인 중·차폐·조회 초과를 구분한다. 시야가 끊겨도 추적이 유지될 수 있다. 적의 탐지는 승무원의 인지가 아니다.</p></div>
+</div></details>
+<details class="entry" id="evt-combat_changed" data-scope="H" data-status="E"><summary>
+<span class="name"><span class="label">AI 전투 상태·전환 사유</span><span class="eventName">combat_changed</span></span>
+<span class="location"><b>TankCombat.cs</b><code>ChangeState()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>상태 전환 시</small></span>
+<span class="tag E">기존 활용</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L835" target="_blank" rel="noopener"><span>TankCombat.cs · L835</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L205" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L205</span> OnCombat()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L772" target="_blank" rel="noopener"><span>TankAI.cs · L772</span> UpdateGuard()</a></div>
+<div><h4>기록 방법</h4><p class="method">이동형은 StateChanged에서 from, combat.State, reason, Target, PatrolIndex를 저장한다. 고정형은 UpdateGuard에서 Target과 AttackStatus 전환을 별도 관찰한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>targetId</code> <code>previous</code> <code>next</code> <code>reason</code> <code>patrolIndex</code> <code>commandId</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">고정형은 TankAI.FixedUpdateNetwork에서 UpdateGuard 후 반환한다. TankCombat 이벤트만 구독하면 이 경로가 누락된다.</p></div>
+</div></details>
+<details class="entry" id="evt-track_changed" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">추적 시작·유지·실제 공격 중단</span><span class="eventName">track_changed</span></span>
+<span class="location"><b>TankCombat.cs</b><code>TryEngage()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>표적 또는 추적 상태 변경 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L257" target="_blank" rel="noopener"><span>TankCombat.cs · L257</span> TryEngage()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L331" target="_blank" rel="noopener"><span>TankCombat.cs · L331</span> BeginSightWait()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L454" target="_blank" rel="noopener"><span>TankCombat.cs · L454</span> BeginReturn()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L736" target="_blank" rel="noopener"><span>TankAI.cs · L736</span> Attack()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L752" target="_blank" rel="noopener"><span>TankAI.cs · L752</span> StopAttack()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L772" target="_blank" rel="noopener"><span>TankAI.cs · L772</span> UpdateGuard()</a></div>
+<div><h4>기록 방법</h4><p class="method">교전 표적 획득, 시야 상실 후 대기·수색, 공격 해제, 표적 파괴를 분리한다. 이전 대상 ID를 보존하고 추적·공격이 실제로 중단된 시각과 사유를 기록한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>targetId</code> <code>trackId</code> <code>tracking</code> <code>attacking</code> <code>endReason</code> <code>lastSeenS</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">퇴각 명령 시각과 공격 중단 시각을 따로 남긴다. 같은 추적 중 잠시 가려진 경우의 유예 시간은 예비 실험에서 고정한다.</p></div>
+</div></details>
+<details class="entry" id="evt-enemy_move" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">이동 목적지·실패·실제 경로</span><span class="eventName">enemy_move</span></span>
+<span class="location"><b>TankAI.cs</b><code>TryMove()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>명령·상태 변경 + 위치 표본</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankAI.cs#L258" target="_blank" rel="noopener"><span>TankAI.cs · L258</span> TryMove()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L418" target="_blank" rel="noopener"><span>TankAI.cs · L418</span> FailMove()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L439" target="_blank" rel="noopener"><span>TankAI.cs · L439</span> UpdateMove()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L247" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L247</span> TrackMove()</a></div>
+<div><h4>기록 방법</h4><p class="method">CommandId, Destination, MoveStatus, MoveFailure, RetryReason, 순찰 지점과 정체를 읽는다. 이동 도중에는 차체와 같은 주기로 실제 궤적을 추가한다. 짧은 실패는 FailMove 직후 포착한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>commandId</code> <code>destinationXYZ</code> <code>waypoint</code> <code>positionXYZ</code> <code>moveState</code> <code>reason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">기존 TrackMove는 스캔을 따라 실행된다. 명령 수락 후에도 경로 생성에 실패할 수 있다. 목적지와 도달 기록을 함께 남긴다.</p></div>
+</div></details>
+<details class="entry" id="evt-fire_window" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">사격 가능 판정·차단 사유</span><span class="eventName">fire_window</span></span>
+<span class="location"><b>TankAI.cs</b><code>UpdateAttack()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>기존 사격 검사 결과 변경 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankAI.cs#L787" target="_blank" rel="noopener"><span>TankAI.cs · L787</span> UpdateAttack()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L907" target="_blank" rel="noopener"><span>TankAI.cs · L907</span> BlockAttack()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L925" target="_blank" rel="noopener"><span>TankAI.cs · L925</span> ClearShotBlock()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L484" target="_blank" rel="noopener"><span>TankGun.cs · L484</span> GetBlockReason()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L212" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L212</span> OnShotBlock()</a></div>
+<div><h4>기록 방법</h4><p class="method">주포 준비, 표적 생존, 조준 허용각, 탄도 예측의 첫 충돌 대상 일치를 모두 통과한 순간을 발사 가능으로 기록한다. 재장전·시야 변화·표적 교체 시 무효화하고 마지막 유효 검사 시각을 보존한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>enemyId</code> <code>targetId</code> <code>ready</code> <code>aligned</code> <code>pathClear</code> <code>checkedTick</code> <code>eligible</code> <code>blockReason</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">gun.CanFire만으로 표적까지 사선이 열려 있는지 알 수 없다. 기존 예측 결과를 재사용한다. 검사하지 않은 틱에 매번 새 탄도 예측을 수행하지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-contact_candidate" data-scope="H" data-status="A"><summary>
+<span class="name"><span class="label">적별 교전 후보와 추가 합류</span><span class="eventName">contact_candidate</span></span>
+<span class="location"><b>TankSensor.cs</b><code>Scan()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>대상별 합류·이탈 시</small></span>
+<span class="tag A">연결 추가</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>코드 위치</h4><a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L223" target="_blank" rel="noopener"><span>TankSensor.cs · L223</span> Scan()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L835" target="_blank" rel="noopener"><span>TankCombat.cs · L835</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L598" target="_blank" rel="noopener"><span>TankGun.cs · L598</span> Fire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankHealth.cs#L90" target="_blank" rel="noopener"><span>TankHealth.cs · L90</span> ResolveDamage()</a></div>
+<div><h4>기록 방법</h4><p class="method">적별 탐지·추적·피아 발포·핑·파괴 이벤트를 연결한다. 플레이어 전차를 실제로 위협하는 적의 집합과 합류·이탈 시점을 저장한다. 같은 적이라도 추적이 끝난 뒤에는 다음 접촉으로 구분한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>contactId</code> <code>enemyId</code> <code>targetId</code> <code>trigger</code> <code>joinTick</code> <code>leaveTick</code> <code>evidence</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">실시간 AI용 규칙과 연구용 최종 교전 판정은 구분한다. 승무원이 먼저 알아챈 시각은 사후 영상·음성 대조가 필요한 값이다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="pressure"><div class="catHead"><span class="no">07</span><h3>전투 압박도</h3><span class="catCount">3개</span></div>
+<p>A와 B에 동일한 판정기를 적용한다. 전투 압박도는 팀이 받는 위협을 나타내는 게임 지표다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-pressure_sample" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">동시 교전·사격 위협·공격 방면</span><span class="eventName">pressure_sample</span></span>
+<span class="location"><b>TankAI.cs</b><code>FixedUpdateNetwork()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>입력 상태 변경 + 주기 표본</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankAI.cs#L195" target="_blank" rel="noopener"><span>TankAI.cs · L195</span> FixedUpdateNetwork()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L787" target="_blank" rel="noopener"><span>TankAI.cs · L787</span> UpdateAttack()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L598" target="_blank" rel="noopener"><span>TankGun.cs · L598</span> Fire()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L146" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L146</span> OnFire()</a></div>
+<div><h4>기록 방법</h4><p class="method">공통 집계기에서 교전 중인 적 ID 집합을 만든다. 각 적의 유효 사격 가능 판정 또는 최근 3초 내 실제 발포 여부를 합집합으로 센다. 같은 시각의 두 차체 위치로 상대 방위를 계산하고 방면 규칙에 따라 묶는다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>engagedIds</code> <code>readyIds</code> <code>recentShotIds</code> <code>threatIds</code> <code>bearingDeg</code> <code>sectorIds</code> <code>n</code> <code>f</code> <code>d</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">판정기 신규 구현이 필요하다. 3초 창 만료 자체도 재계산 사유다. 방면 분할과 경계 흔들림 처리 규칙은 본실험 전에 정한다.</p></div>
+</div></details>
+<details class="entry" id="evt-pressure_changed" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">압박도 P·높은 압박 구간</span><span class="eventName">pressure_changed</span></span>
+<span class="location"><b>TankCombat.cs</b><code>ChangeState()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>값 변경·경계 통과 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L835" target="_blank" rel="noopener"><span>TankCombat.cs · L835</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankGun.cs#L598" target="_blank" rel="noopener"><span>TankGun.cs · L598</span> Fire()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L787" target="_blank" rel="noopener"><span>TankAI.cs · L787</span> UpdateAttack()</a></div>
+<div><h4>기록 방법</h4><p class="method">동일 틱의 입력을 모은 후 한 번 계산한다. 원본 개수와 정규화된 세 항, P, 기준 버전, 고압박 진입·이탈 시점을 남긴다. 실험 중에는 분기별 기준을 바꾸지 않는다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>n</code> <code>f</code> <code>d</code> <code>size01</code> <code>fire01</code> <code>direction01</code> <code>pressure</code> <code>high</code> <code>thresholdVersion</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">A에서도 동일하게 계산해야 한다. 강한 교전의 분류와 순간 고압박 임계는 별도 기준이다. 중간값의 반올림은 화면에만 적용한다.</p></div>
+</div></details>
+<details class="entry" id="evt-team_contact" data-scope="D" data-status="D"><summary>
+<span class="name"><span class="label">팀 교전·동시 교전 구간</span><span class="eventName">team_contact</span></span>
+<span class="location"><b>CarentanTrialLog.cs</b><code>OnCombat()</code></span>
+<span class="when"><b class="origin D">사후</b><small>적별 기록을 합칠 때</small></span>
+<span class="tag D">사후 계산</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>분석할 원본의 코드</h4><a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L205" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L205</span> OnCombat()</a>
+<a href="../Assets/TankPrototype/Scripts/CarentanTrialLog.cs#L215" target="_blank" rel="noopener"><span>CarentanTrialLog.cs · L215</span> OnScan()</a>
+<a href="../Assets/TankPrototype/Scripts/TankProjectile.cs#L151" target="_blank" rel="noopener"><span>TankProjectile.cs · L151</span> Finish()</a></div>
+<div><h4>계산 방법</h4><p class="method">적별 구간을 시간순으로 정렬해 겹치거나 맞닿은 구간을 합친다. 활성 적 수가 2 이상인 시간은 중첩으로 한 번만 센다. 최초·최종 여백은 따로 보존한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>contactId</code> <code>startS</code> <code>endS</code> <code>enemyIds</code> <code>joinedCount</code> <code>overlapS</code> <code>boundarySource</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">적 세 대가 1초 동시에 교전해도 중첩은 1초다. 비행 중인 포탄의 늦은 명중만으로 새 교전을 시작하지 않는다.</p></div>
+</div></details>
+</div></section>
+<section class="cat" id="director"><div class="catHead"><span class="no">08</span><h3>지휘관형 AI</h3><span class="catCount">5개</span></div>
+<p>B에서만 기록한다. 판단 근거, 명령 전달, 실제 행동과 재접촉을 연결한다. 아래 이벤트와 신규 클래스명은 구현 제안이다.</p><div class="entries"><div class="thead" aria-hidden="true"><span>기록 항목 / 이벤트</span><span>대표 코드</span><span>주체 · 시점</span><span>구현 구분</span><span></span></div>
+<details class="entry" id="evt-director_score" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">개입 필요도 I·추가 합류 점수</span><span class="eventName">director_score</span></span>
+<span class="location"><b>TankCombat.cs</b><code>ChangeState()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>판단 시점·기준 변화 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L835" target="_blank" rel="noopener"><span>TankCombat.cs · L835</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L127" target="_blank" rel="noopener"><span>TankSensor.cs · L127</span> TryGetLastSeen()</a></div>
+<div><h4>기록 방법</h4><p class="method">신규 TankDirector가 최근 교전 이력, 경과 시간, P와 보류 상태를 읽는다. 이전 I, 초당 변화량, 경과 시간, 갱신 I와 합류 점수를 묶어 판단을 재현할 수 있게 한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>decisionId</code> <code>previousI</code> <code>ratePerS</code> <code>deltaS</code> <code>I</code> <code>P</code> <code>joinScore</code> <code>phase</code> <code>rulesVersion</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">현재 상위 판단기는 없다. 연결된 코드 위치는 기존 입력원이다. 합류 점수는 우선순위이며 확률이 아니다.</p></div>
+</div></details>
+<details class="entry" id="evt-director_hold" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">개입 보류·증원 차단·해제</span><span class="eventName">director_hold</span></span>
+<span class="location"><b>TankCombat.cs</b><code>ChangeState()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>제한 시작·해제·사유 변경 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L835" target="_blank" rel="noopener"><span>TankCombat.cs · L835</span> ChangeState()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L195" target="_blank" rel="noopener"><span>TankAI.cs · L195</span> FixedUpdateNetwork()</a></div>
+<div><h4>기록 방법</h4><p class="method">강한 교전 직후 수색·지원을 보류한 구간과 현재 압박이 높아 추가 합류를 막은 구간을 따로 남긴다. 차단한 후보와 실제 퇴각 여부도 연결한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>decisionId</code> <code>holdType</code> <code>beginTick</code> <code>endTick</code> <code>reason</code> <code>P</code> <code>I</code> <code>blockedIds</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">전차가 없어 개입하지 못한 경우와 의도적인 보류를 구분한다. 무명령도 판단 근거를 남긴다.</p></div>
+</div></details>
+<details class="entry" id="evt-order_candidate" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">후보 전차·경로·명령 평가</span><span class="eventName">order_candidate</span></span>
+<span class="location"><b>CarentanDrive.cs</b><code>GetDeployed()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>명령 평가 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/CarentanDrive.cs#L272" target="_blank" rel="noopener"><span>CarentanDrive.cs · L272</span> GetDeployed()</a>
+<a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L127" target="_blank" rel="noopener"><span>TankSensor.cs · L127</span> TryGetLastSeen()</a>
+<a href="../Assets/TankPrototype/Scripts/TankPath.cs#L44" target="_blank" rel="noopener"><span>TankPath.cs · L44</span> TryMeasure()</a></div>
+<div><h4>기록 방법</h4><p class="method">가용 전차, 방어 고정·지원 중 등 제외 사유, 후보 명령·구역·점수, 마지막으로 관측한 지점과 수색 이력을 decisionId별로 남긴다. 실행 대상으로 고른 후보를 표시한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>decisionId</code> <code>candidateId</code> <code>enemyId</code> <code>orderType</code> <code>zoneId</code> <code>lastSeenXYZ</code> <code>routeId</code> <code>utility</code> <code>excludedReason</code> <code>chosen</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">판단 당시 AI가 알던 정보만 근거로 쓴다. 사후 분석용 플레이어 실제 위치를 수색 목표로 넘기지 않는다. 매 틱 같은 후보를 반복해서 쓰지 않는다.</p></div>
+</div></details>
+<details class="entry" id="evt-order_issued" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">수색·지원·재배치·퇴각 지시</span><span class="eventName">order_issued</span></span>
+<span class="location"><b>TankCombat.cs</b><code>StartOrder()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>명령 발령·수락·취소 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L90" target="_blank" rel="noopener"><span>TankCombat.cs · L90</span> StartPatrol()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L114" target="_blank" rel="noopener"><span>TankCombat.cs · L114</span> ForceMove()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L115" target="_blank" rel="noopener"><span>TankCombat.cs · L115</span> RetreatTo()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L117" target="_blank" rel="noopener"><span>TankCombat.cs · L117</span> CancelOrder()</a>
+<a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L126" target="_blank" rel="noopener"><span>TankCombat.cs · L126</span> StartOrder()</a></div>
+<div><h4>기록 방법</h4><p class="method">신규 지휘관에서 발령 직전 orderId를 발급한다. 기존 전차 API 호출 직후 반환값과 전차의 CommandId를 기록하고 거절·교체 여부를 남긴다. 지시 시간과 실제 행동 시작을 구분한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>orderId</code> <code>decisionId</code> <code>enemyId</code> <code>orderType</code> <code>purpose</code> <code>targetZone</code> <code>destinationXYZ</code> <code>accepted</code> <code>commandId</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">기존 ForceMove와 RetreatTo는 명령 처리 중 일반 자율 교전 분기를 건너뛴다. 수색 중 교전 전환은 별도 설계가 필요하다. 순찰 재개로 CommandId가 바뀌면 같은 orderId에 연결한다.</p></div>
+</div></details>
+<details class="entry" id="evt-order_result" data-scope="H" data-status="N"><summary>
+<span class="name"><span class="label">명령 이행·수색 결과·재접촉</span><span class="eventName">order_result</span></span>
+<span class="location"><b>TankCombat.cs</b><code>UpdateOrder()</code></span>
+<span class="when"><b class="origin H">호스트</b><small>행동 시작·도착·실패·종료 시</small></span>
+<span class="tag N">기능 필요</span><span class="plus" aria-hidden="true"></span></summary>
+<div class="detail">
+<div class="refs"><h4>참고할 기존 코드</h4><a href="../Assets/TankPrototype/Scripts/TankCombat.cs#L219" target="_blank" rel="noopener"><span>TankCombat.cs · L219</span> UpdateOrder()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L418" target="_blank" rel="noopener"><span>TankAI.cs · L418</span> FailMove()</a>
+<a href="../Assets/TankPrototype/Scripts/TankSensor.cs#L223" target="_blank" rel="noopener"><span>TankSensor.cs · L223</span> Scan()</a>
+<a href="../Assets/TankPrototype/Scripts/TankAI.cs#L752" target="_blank" rel="noopener"><span>TankAI.cs · L752</span> StopAttack()</a></div>
+<div><h4>기록 방법</h4><p class="method">orderId로 실제 이동 경로와 탐지 이력을 묶는다. 수색 완료 후 미발견, 도달 실패, 취소, 교전 전환, 실제 공격 중단, 퇴각 완료를 나눈다. 재접촉 적 ID와 후보 교전 ID를 보관한다.</p></div>
+<div><h4>저장 필드 제안</h4><div class="fields"><code>orderId</code> <code>commandId</code> <code>startTick</code> <code>endTick</code> <code>result</code> <code>reason</code> <code>routeId</code> <code>contactId</code> <code>reacquiredTick</code> <code>attackStoppedTick</code></div></div>
+<div class="warning"><h4>판정 시 주의점</h4><p class="warn">명령 대상의 재발견과 다른 적이 먼저 일으킨 다음 팀 교전을 분리한다. 우회 원인이 불확실하면 미상으로 남긴다. 미접촉 시각에 0이나 종료 시각을 채우지 않는다.</p></div>
+</div></details>
+</div></section>
+</section>
+<section id="storage" class="block"><div class="k">03　 /　 RECORD FORMAT</div><h2>한 판을 저장하는 방법</h2><p class="sub">기존 시험용 TSV 형식과 이벤트 연결 방식을 참고한다. 연구 수집기를 추가해도 기존 플레이 입력과 Fusion 상태 전송은 그대로 유지한다.</p>
+<div class="tableBox sampleTable"><table><colgroup><col style="width:26%"><col style="width:38%"><col style="width:36%"></colgroup><thead><tr><th>구분</th><th>코드 위치</th><th>수행할 작업</th></tr></thead><tbody>
+<tr><th>① 판 준비</th><td><code>SessionJoinInit.ApplyReady()</code> 및 실험 설정</td><td>호스트가 runId를 한 번 만들고 조건·순서와 함께 각 PC에 전달한다. 중도 합류자에게도 기존 ID와 기준 시각을 보낸다.</td></tr>
+<tr><th>② 대상 등록</th><td><code>CarentanDrive.PrepareMission()</code>과 <code>TrySpawnMissionTarget()</code></td><td>플레이어, 이동형 적, 고정형 지휘관이 생성되면 등록한다. 첫 순찰 명령보다 먼저 구독하고 준비 구간과 본 실험을 구분한다.</td></tr>
+<tr><th>③ 기록 시작</th><td><code>MissionRunner.Begin()</code> 및 <code>Apply()</code></td><td>호스트 시뮬레이션 시각을 기준점으로 잡는다. 준비 도중 실패한 세션은 별도 분리한다. 최초 단계와 당시 좌석·적 배치·체력을 남긴다.</td></tr>
+<tr><th>④ 원본 수집</th><td><code>ResearchLog</code> 신규 제안<br><code>CarentanTrialLog.Watch()</code> 참고</td><td>판 단위 인스턴스가 객체 ID와 구독 목록을 관리한다. 게임 코드에서는 값 형식으로 사건을 넘기고 수집기에서 공통 열을 채운다.</td></tr>
+<tr><th>⑤ 주기 저장</th><td><code>ResearchWriter</code> 신규 제안<br><code>CarentanTrialLog.Write()</code> 참고</td><td>고정 용량 버퍼에 누적 후 묶어서 TSV에 쓴다. 예시로 1초마다 또는 버퍼 임계 도달 시 저장한다. 큐 초과와 쓰기 실패를 별도 표시한다.</td></tr>
+<tr><th>⑥ 종료·해제</th><td><code>MissionRunner.Apply()</code>와 세션 종료 콜백<br><code>CarentanTrialLog.Finish()</code> 참고</td><td>종결 상태를 한 번만 확정한다. 마지막 피해 이벤트까지 배출한 뒤 구독을 해제하고 파일을 닫는다. 연결이 끊기면 캐시한 마지막 유효 시각을 쓴다.</td></tr>
+</tbody></table></div>
+<h3 class="minor">모든 행에 붙일 공통 열</h3><div class="tableBox"><table><colgroup><col style="width:36%"><col></colgroup><thead><tr><th>필드 제안</th><th>용도와 값의 출처</th></tr></thead><tbody>
+<tr><th><code>schemaVersion · runId · teamId</code></th><td>형식 버전, 판 ID, 팀 ID. 한 팀의 A와 B는 서로 다른 runId를 사용한다.</td></tr>
+<tr><th><code>condition · order · step</code></th><td>A/B, 팀 내 몇 번째 판인지, 현재 임무 단계. 설정값은 판 메타데이터로 한 번만 저장해도 된다.</td></tr>
+<tr><th><code>origin · peerId · seq</code></th><td>호스트 확정·로컬 관찰·사후 계산을 구분한다. 같은 판에서 기록 주체별로 seq를 증가시켜 중복과 누락을 검사한다.</td></tr>
+<tr><th><code>tick · simTime · elapsedS</code></th><td>호스트에서 Runner.Tick.Raw, Runner.SimulationTime, 시뮬레이션 시각에서 시작 시각을 뺀 초. 정수 PlaySeconds는 결산 대조용이다.</td></tr>
+<tr><th><code>localS · syncId · clockQuality</code></th><td>로컬 단조 시계와 동기화 표식, 시간 보정 품질. 오프라인이거나 Runner가 사라지면 유효한 마지막 표식까지 남긴다.</td></tr>
+<tr><th><code>participantId · playerRef · role</code></th><td>가명 참가자 ID, 판 안의 연결 ID, 그 시각의 역할. AI·시스템은 사람 칸을 비운다.</td></tr>
+<tr><th><code>actorId · targetId · event · payload</code></th><td>객체 생성 ID, 대상 ID, 사건명, 사건별 데이터. 네트워크 객체는 Object.Id와 생성 순번을 연결한다. 이름만으로 같은 종류의 적을 묶지 않는다.</td></tr>
+</tbody></table></div>
+<div class="keyline"><b>시계 연결</b>　호스트는 시작·주기·종료에 같은 syncId와 호스트 틱을 발행한다. 각 PC는 수신 시각과 자신의 틱을 함께 저장한다. 게스트가 예측한 틱이나 수신 시각에는 오차가 있어 호스트 확정 시각과 직접 동일시할 수 없다. 왕복 시간과 오프셋 추정치를 보관하고 선후가 불분명한 장면을 표시한다.</div>
+<details class="fold"><summary>기존 시험 로그를 어디까지 재사용할 수 있나<span class="plus"></span></summary><div class="content">
+<p><code>CarentanDrive.cs</code> 230행에서 CanRestartTrial은 로컬 세션 조건을 확인한다. 692행의 StartDeployment가 700행에서 CarentanTrialLog를 만든다. 일반 임무의 시작 경로는 411행의 PrepareMission이며, 463행에서 mission.Begin을 호출한다.</p>
+<p><code>CarentanTrialLog.cs</code> 83행 Watch에서 FireTraced·ImpactTraced·ShotBlockChanged·StateChanged·Scanned를 구독한다. 283행 Finish가 구독을 해제하고 파일을 한 번에 저장한다. 기존 TSV 열은 seconds, actor, event, request, shot, detail이다.</p>
+<p>기존 에디터 경로는 <code>Builds/CarentanTrials/</code>, 플레이어 경로는 <code>Application.persistentDataPath/CarentanTrials/</code>다. 연구용으로는 PC별 <code>Application.persistentDataPath/Research/{runId}/</code>를 제안한다. 로컬 파일은 자동으로 호스트에 모이지 않는다. 종료 후 동일 runId의 파일을 결합한다.</p>
+<p><code>GameRecord.Current</code>는 결산용 마지막 스냅샷이다. 임무·초·격파 수 대조에 쓰며, 이벤트 목록 전체를 결과 전송 데이터에 넣지 않는다.</p></div></details>
+<details class="fold"><summary>기록 시점과 성능 규칙<span class="plus"></span></summary><div class="content"><ul>
+<li>호스트 전용 시뮬레이션 코드에서 권한과 정방향 실행을 확인한다. Unity 물리 충돌·RPC·화면 입력처럼 틱 외부에서 발생한 사건은 발생 시각을 보관하고 다음 기록 묶음에 한 번만 넣는다. 정방향 검사를 모든 콜백에 일괄 적용해 사건을 누락하지 않는다.</li>
+<li>명령·발사·피해·단계 전환은 발생 즉시 수집한다. 차체는 예시 5Hz, 조준은 10Hz로 시작하고 실제 손실과 비용을 보고 조정한다. 발사 순간의 포신 자세는 별도로 기록한다.</li>
+<li>변화가 없는 상태는 반복해서 문자열로 만들지 않는다. 컴포넌트 참조와 버퍼를 재사용하고, 기록 스레드에는 복사한 값만 넘긴다. Unity 객체 접근은 메인 스레드에서 끝낸다. 반복 구간의 GC.Alloc과 쓰기 시간을 빌드에서 확인한다.</li>
+<li>필수 사건을 위치 표본보다 우선 저장한다. 버퍼가 넘치면 유실 건수·시작과 종료 순번을 표시한다. 숫자는 InvariantCulture, 텍스트는 UTF-8, 탭·개행은 이스케이프 처리한다. 비어 있는 값과 0을 구분한다.</li>
+<li>피격 판정 중 TankHealth.Died가 먼저 호출되고 TankProjectile.Finish의 TraceImpact가 뒤따를 수 있다. Died에서 즉시 파일을 닫으면 마지막 발사자와 피해 결과가 빠진다.</li>
+</ul></div></details></section>
+<section id="example" class="block"><div class="k">04　 /　 TRACE EXAMPLE</div><h2>핑부터 피격까지 한 장면 연결하기</h2><p class="sub">가상 예시다. 한 판의 호스트 확정 로그를 읽기 쉽게 일부 열만 뽑았다. 시간은 판 시작 후 초다.</p>
+<div class="tableBox sampleTable"><table><colgroup><col style="width:14%"><col style="width:26%"><col style="width:60%"></colgroup><thead><tr><th>경과 시간</th><th>이벤트</th><th>사건별 데이터</th></tr></thead><tbody>
+<tr><th>82.00초</th><td><code>ping_set</code></td><td>전차장 P3이 적 E2에 핑 K14를 지정했다.</td></tr>
+<tr><th>82.45초</th><td><code>drive_applied</code></td><td>조종수 P1의 좌우 레버가 0으로 바뀌었다. 실제 정지는 차체 속도에서 따로 확인한다.</td></tr>
+<tr><th>83.40초</th><td><code>aim_sample</code></td><td>포수 P2의 포탑 yaw 26°, 포신 pitch 2°. 이 시각의 조준 대상은 아직 미확정이다.</td></tr>
+<tr><th>84.16초</th><td><code>shot_fired</code></td><td>전차 T1에서 발사 7번을 생성했다. 요청 번호 12, 투사체 객체 S91.</td></tr>
+<tr><th>85.03초</th><td><code>shot_ended</code></td><td>T1의 발사 7번이 적 E2와 충돌했다. 대상과 충돌 지점을 저장한다.</td></tr>
+<tr><th>85.03초</th><td><code>damage_resolved</code></td><td>같은 발사 건에서 E2의 HP가 50에서 25로 감소했다. 실제 피해량 25, 격파 0건.</td></tr>
+</tbody></table></div>
+<div class="twocol"><div class="stage"><h3>연결 키</h3><p>판 안에서 발사 건은 <b>발사 전차 생성 ID + shotNo</b>로 연결한다. 요청 번호는 요청자와 무장 객체를 포함해야 한다. 발사 전 들고 있던 roundId는 별도다.</p></div><div class="stage"><h3>판정의 한계</h3><p>같은 적을 향한 핑과 명중은 확인된다. 포수가 핑을 보고 조준했는지, 세 사람이 멈춰 싸우기로 합의했는지는 이 순서만으로 확정할 수 없다.</p></div></div>
+<details class="fold"><summary>발포와 충돌을 구독하는 C# 연결 예시<span class="plus"></span></summary><div class="content"><p>아래 앞부분은 기존 CarentanTrialLog의 구독 방식이다. 뒤쪽은 연구용 기록기로 옮길 때의 축약 예시다. RecordShot과 RecordImpact는 새로 구현할 저장 함수다. 실제 코드의 internal 이벤트와 같은 어셈블리에서 연결한다.</p>
+<pre class="sample"><code>// 호스트에서 초기화된 주포마다 한 번 실행
+gun.FireTraced += OnFire;
+gun.ImpactTraced += OnImpact;
+
+// 객체 해제 또는 판 종료 시 같은 인스턴스에서 해제
+gun.FireTraced -= OnFire;
+gun.ImpactTraced -= OnImpact;</code></pre>
+<pre class="sample"><code>private void OnFire(TankGun gun, TankGun.FireTrace trace,
+    int request, string reason)
+{
+    if (trace != TankGun.FireTrace.Fired) return;
+
+    RecordShot(gun.Object.Id, gun.ShotCount, request);
+}
+
+private void OnImpact(TankGun gun, TankProjectile.Impact impact)
+{
+    RecordImpact(gun.Object.Id, impact.Shot, impact);
+}</code></pre><p>파괴·디스폰 이후에도 연결할 수 있게 등록할 때 생성 ID를 캐시한다. Impact에서 대상 참조를 값으로 복사한 뒤 버퍼에 넣는다.</p></div></details>
+</section>
+<section class="block" id="metrics"><div class="k">05　 /　 ANALYSIS</div>
+<h2>로그에서 검증 지표로</h2><p class="sub">검증계획의 교전 판정안과 계산식을 적용한다. 실시간 AI의 판단 기록과 사후에 보정한 연구용 구간을 각각 보존한다.</p>
+<div class="twocol">
+<div class="stage"><h3>팀 교전의 시작과 종료</h3><p>승무원이 적을 인지한 시각과 적의 첫 발포 중 확인된 이른 쪽을 쓴다. 인지 시각은 핑·조작 로그와 동의받은 영상·음성을 대조한다. 근거가 부족한 경계는 미확정으로 표시한다.</p><p>같은 추적 도중 잠시 가려지면 유지한다. 적별 파괴·추적 종료·퇴각에 따른 실제 공격 중단으로 구간을 닫고 마지막 상대가 이탈할 때 팀 교전을 닫는다. 추적 상실 유예 시간은 예비 실험에서 정한다.</p></div>
+<div class="stage"><h3>적별 구간을 합치는 예</h3><p>적 1의 20~80초와 적 2의 50~110초는 팀 교전 한 번이다. 전투는 90초, 중첩은 30초다. 적 3이 120초에 교전을 시작하면 공백은 10초다.</p><p>같은 시각에 합류와 이탈이 일어나면 함께 처리한다. 교전이 끝난 뒤 도착한 포탄은 발사 당시 교전에 귀속한다. 판 종료까지 이어지는 교전은 관찰 중 종료로 표시한다.</p></div>
+</div>
+<h3 class="minor">전투 압박도와 개입 필요도</h3>
+<pre class="sample"><code>규모 = clamp01(n / 4)
+사격 = clamp01(f / 4)
+방면 = clamp01((d − 1) / 3)
+
+A·B 공통     P = 0.6 × 규모 + 0.3 × 사격 + 0.1 × 방면
+B 전용       새 I = clamp01(이전 I + 초당 변화량 × 경과 초)
+             추가 합류 점수 = 새 I × (1 − P)</code></pre>
+<p class="sub"><b>n</b>은 교전 중인 적 수, <b>f</b>는 그중 지금 사격 가능하거나 최근 3초 안에 발포한 적의 고유 수, <b>d</b>는 공격 방면 수다. 두 조건을 모두 만족한 적도 f에 한 번만 센다. clamp01은 값을 0~1로 제한한다. 계산식과 가중치는 검증계획의 초기안이다.</p>
+<div class="keyline"><b>검산 예시</b>　교전 3대 중 한 방향에서 한 대만 사격 위협이 있고 새 I가 0.60일 때 P는 0.525, 추가 합류 점수는 0.285다. 이 점수를 명령 후보의 우선순위로 사용한다.</div>
+<h3 class="minor">한 판의 산출물과 계산 규칙</h3>
+<div class="tableBox"><table><colgroup><col style="width:29%"><col></colgroup><thead><tr><th>확인할 값</th><th>원본과 집계 방법</th></tr></thead><tbody>
+<tr><th>임무와 관찰 시간</th><td><code>run_started</code>부터 <code>run_ended</code>까지의 시간과 임무 단계별 진입·완료·실패를 기록한다. 중단 시 마지막 유효 시각, 중단 사유, 실제 관찰 가능 시간을 분리한다.</td></tr>
+<tr><th>교전 횟수·지속 시간</th><td><code>team_contact</code> 구간 수를 관찰 시간(분)으로 나눠 분당 시작 횟수를 구한다. 구간 길이의 합·평균·최댓값, 최초 접촉 전과 최종 교전 후 시간을 각각 남긴다.</td></tr>
+<tr><th>교전 사이 공백</th><td>다음 시작 시각에서 직전 종료 시각을 뺀다. 판 앞뒤 여백을 제외하고 평균·최댓값·모표준편차를 구한다. 공백이 없으면 통계는 미산출로 두고 무접촉과 단일 교전을 구분한다.</td></tr>
+<tr><th>동시 교전</th><td>동시에 교전하는 적이 2대 이상인 구간의 합 ÷ 전체 관찰 시간 × 100. 3대가 겹친 1초도 1초로 집계한다. 적의 추가 합류 횟수와 최대 동시 교전 대수도 남긴다.</td></tr>
+<tr><th>압박도와 강한 교전</th><td><code>pressure_changed</code>의 P에 다음 변화까지의 시간을 곱해 누적하고 유효 시간으로 나누면 시간 가중 평균이 된다. 최대 P와 기준 이상 지속 시간, 교전별 강도 판정과 근거를 보존한다.</td></tr>
+<tr><th>조기 재교전 비율</th><td>최소 재정비 시간보다 짧은 공백 수 ÷ 전체 공백 수 × 100. 공백이 10초와 70초이고 기준이 20초라면 1/2, 즉 50%다.</td></tr>
+<tr><th>비교전 시간 확보율</th><td>강한 교전 직후 지정한 관찰 구간에서 실제로 싸우지 않은 시간 ÷ 해당 구간 길이 × 100. 구간이 겹치거나 판이 먼저 끝나면 표시하고 양쪽에 같은 처리 규칙을 적용한다.</td></tr>
+<tr><th>전투 결과·재장전</th><td>발사 건별로 적 명중·지형 충돌·만료·결과 누락을 나누고 실제 발포 수를 분모로 명중률을 계산한다. 피해량, 파괴, 남은 탄 수와 장전 시작부터 발사 가능까지의 시간, 취소·교전 재개로 끊긴 사례를 대조한다.</td></tr>
+<tr><th>경로·승무원 행동</th><td>차체 표본으로 구간 거리, 정지·후진·방향 전환, 우회와 도달 지점을 계산한다. 핑·지도·조준·장전·이동·발포를 시간순으로 대조해 반응 시간과 무반응 후보를 찾는다. 좌석 변경 시 해당 시각의 담당자를 사용한다.</td></tr>
+<tr><th>B의 개입 효과</th><td>판단과 명령 ID로 보류 시간, 명령별 승인·실행·취소·실패, 발령부터 도착·재발견·공격 중단까지의 시간을 구한다. 명령받은 적의 재접촉과 팀 전체의 다음 교전을 구별한다.</td></tr>
+<tr><th>팀별 비교</th><td>같은 팀과 역할의 A·B를 묶고 조건 순서, 원본 건수·분모, 관찰 시간과 차이(B − A)를 남긴다. 분모가 0이면 미산출로 둔다. 예비 실험과 본실험을 구분하고 한 팀 사건은 한 번만 센다.</td></tr>
+</tbody></table></div>
+<div class="keyline"><b>본실험 전에 확정할 기준</b>　20초는 재정비 최소 시간, 30초는 강한 교전 직후 관찰 길이를 설명하는 예시다. 예비 실험에서 장전·점검·논의 완료와 중단 사례를 검토해 수치와 강한 교전 기준을 정한다. 로그만으로 승무원의 이해·합의·부담을 판정할 수 없다.</div>
+</section>
+<section id="check" class="block"><div class="k">06　 /　 VERIFICATION</div>
+<h2>구현 후 검증 순서</h2><p class="sub">수집기를 구현한 뒤 수행할 인수 검사다. 아래의 수치와 절차는 게임 실행 결과를 의미하지 않는다.</p>
+<ol class="check">
+<li><b>일반 임무에서 초기화 확인.</b> 배치 시험을 사용하지 않고 호스트 1대와 게스트 2대로 시작한다. 세 PC의 runId가 같고, 판 시작·최초 임무·초기 좌석·이동형 적과 고정형 적이 누락 없이 한 번씩 잡히는지 본다.</li>
+<li><b>입력과 결과 대조.</b> 좌석 교체 후 전차장은 지도와 핑, 조종수는 레버, 포수는 조준과 발사 거절을 시도한다. 로컬 입력과 호스트 채택 값을 비교하고 거절된 요청이 실제 발포로 집계되지 않는지 확인한다.</li>
+<li><b>발사와 피격 연결.</b> 두 전차가 같은 발사 번호를 가지는 상황에서 지형 충돌, 무적 피격, 실제 피해, 격파를 각각 확인한다. 결산 직전 마지막 발사도 결과와 연결되고 파괴 수가 중복되지 않아야 한다.</li>
+<li><b>교전 판정 검산.</b> 적 합류·잠시 가림·퇴각·늦은 명중을 포함한 구간을 대조한다. 검증계획의 300초 가상 자료에서 공백 10초·70초는 평균 40초, 모표준편차 30초다. 공백 35초·45초는 평균 40초, 모표준편차 5초다.</li>
+<li><b>A와 B 비교.</b> 같은 적 상태에서 양쪽의 P가 같은지 확인한다. B에서만 판단·후보·발령·실행 결과가 연결되고, 높은 압박 때문에 지원을 막는 경우와 후보가 없는 경우가 구분되어야 한다.</li>
+<li><b>단절·저장 비용 확인.</b> 정상 완료·패배·중도 이탈·호스트 강제 종료를 각각 재현한다. 누락 순번과 미완료 파일을 확인하고 기록을 켠 빌드와 끈 빌드의 프레임 시간, GC.Alloc, 버퍼 최대 점유와 유실 건수를 비교한다.</li>
+</ol></section>
+<footer><span>Panzer Elite · 검증계획 v6 및 프로젝트 소스 기준</span><a href="#intro">맨 위로 ↑</a></footer>
+</main></div>
+<script>
+(function(){
+'use strict';
+const byId=id=>document.getElementById(id);
+const all=(selector,inEl=document)=>Array.from(inEl.querySelectorAll(selector));
+const input=byId('q'), owner=byId('origin'), state=byId('state'), jump=byId('jump');
+const entries=all('details.entry'), groups=all('section.cat'), details=all('details');
+const clean=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,'');
+const index=entries.map(el=>[el,clean(el.closest('.cat').querySelector('h3').textContent+' '+el.textContent)]);
+function filter(){
+  const terms=input.value.trim().split(/\s+/).map(clean);
+  let n=0;
+  for(const [el,keys] of index){
+    el.hidden=!!((owner.value && el.dataset.scope!==owner.value) || (state.value && el.dataset.status!==state.value) || !terms.every(term=>keys.includes(term)));
+    if(!el.hidden) n++;
+  }
+  for(const group of groups){
+    const count=group.querySelectorAll('.entry:not([hidden])').length;
+    group.hidden=count===0;
+    group.querySelector('.catCount').textContent=count+'개';
+  }
+  byId('matches').textContent=n===entries.length?'전체 '+n+'개':n+' / '+entries.length+'개';
+  byId('empty').hidden=n>0;
+  for(const id of ['expand','collapse','csv']) byId(id).disabled=!n;
+  track();
+}
+function reset(){input.value=owner.value=state.value='';filter()}
+function startList(){
+  const top=byId('filter').getBoundingClientRect().top;
+  if(top<5) byId('filter').scrollIntoView({block:'start'});
+}
+input.addEventListener('input',()=>{filter();startList()});
+for(const ctl of [owner,state]) ctl.addEventListener('change',()=>{filter();startList()});
+byId('reset').onclick=()=>{reset();startList()};
+for(const id of ['expand','collapse']) byId(id).onclick=()=>{
+  for(const entry of entries) if(!entry.hidden) entry.open=id==='expand';
+  startList();
+};
+const nav=all('nav a').map(link=>[link,byId(link.hash.slice(1))]);
+function track(){
+  let current=nav[0][0];
+  for(const [link,target] of nav) if(!target.hidden && target.getBoundingClientRect().top<=185) current=link;
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2) current=nav[nav.length-1][0];
+  for(const [link] of nav){
+    link.classList.toggle('active',link===current);
+    if(link===current) link.setAttribute('aria-current','location'); else link.removeAttribute('aria-current');
+  }
+  if(document.activeElement!==jump) jump.value=current.hash.slice(1);
+}
+let queued=false;
+addEventListener('scroll',()=>{
+  if(!queued){queued=true;requestAnimationFrame(()=>{track();queued=false})}
+},{passive:true});
+function show(id){
+  const el=byId(id);
+  if(!el)return;
+  if(el.hidden)reset();
+  if(el.matches('.entry'))el.open=true;
+}
+for(const [link] of nav)link.addEventListener('click',()=>show(link.hash.slice(1)));
+jump.onchange=()=>{
+  const id=jump.value;
+  show(id);
+  location.hash=id;
+  byId(id).scrollIntoView();
+  jump.blur();
+};
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+byId('csv').onclick=()=>{
+  const csv=[['영역','항목','이벤트 제안','수집 주체','기록 시점','구현 구분','코드 위치','수집 방법','저장 필드','주의점']];
+  for(const el of entries){
+    if(el.hidden) continue;
+    const get=selector=>el.querySelector(selector).textContent.trim();
+    csv.push([el.closest('.cat').querySelector('h3').textContent,get('.label'),get('.eventName'),get('.origin'),get('.when small'),get('.tag'),
+      all('.refs a',el).map(a=>a.textContent.trim()).join(' / '),get('.method'),all('.fields code',el).map(c=>c.textContent).join(', '),get('.warn')]);
+  }
+  const data=csv.map(row=>row.map(v=>'"'+v.replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;link.download='Panzer-Elite-Log-Catalog.csv';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+let printState=null;
+function preparePrint(){
+  if(printState)return;
+  printState={q:input.value,owner:owner.value,state:state.value,open:details.map(d=>d.open)};
+  reset();
+  for(const d of details)d.open=true;
+}
+function afterPrint(){
+  if(!printState)return;
+  input.value=printState.q;owner.value=printState.owner;state.value=printState.state;
+  details.forEach((d,i)=>d.open=printState.open[i]);
+  printState=null;filter();
+}
+addEventListener('beforeprint',preparePrint);
+addEventListener('afterprint',afterPrint);
+byId('print').onclick=()=>window.print();
+filter();show(location.hash.slice(1));track();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+image	run	tick	seconds	actor	tank	id	event	attack	gun	reportedGun	rawCheck	state	canFire	target	block	lastCheck	checkTick	checkAt	gunShotId	shots	lastId	firstAt	lastTick	lastAt	lastTarget	projectileId	projectileNetId	result
+01_D_hidden.png	c5cf407f72c44a4f817fcc562c7b0e2b	169	0.656	D	Sherman D	[Id:1027]	Capture	Idle	EmptyOpen	EmptyOpen	Unknown	Unknown	False	-		Unknown	0	-1.000	0	0	0	-1.000	0	-1.000	-			PASS
+02_D_aiming.png	c5cf407f72c44a4f817fcc562c7b0e2b	223	1.500	D	Sherman D	[Id:1027]	Capture	Aiming	Ready	Ready	Aiming	Aiming	False	TigerTank		Unknown	0	-1.000	0	0	0	-1.000	0	-1.000	-			PASS
+03_D_fired.png	c5cf407f72c44a4f817fcc562c7b0e2b	239	1.750	D	Sherman D	[Id:1027]	Capture	Reloading	Recovering	Recovering	Reloading	Reloading	False	TigerTank		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+04_D_cover.png	c5cf407f72c44a4f817fcc562c7b0e2b	305	2.781	D	Sherman D	[Id:1027]	Capture	Idle	Recovering	Recovering	Unknown	Unknown	False	-		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+05_D_second.png	c5cf407f72c44a4f817fcc562c7b0e2b	336	3.266	D	Sherman D	[Id:1027]	Capture	Attacking	Recovering	Recovering	Ready	Reloading	False	TigerTank		Ready	336	3.266	2	2	2	1.672	336	3.266	TigerTank			PASS

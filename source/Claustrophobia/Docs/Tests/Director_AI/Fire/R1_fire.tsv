@@ -1,0 +1,13 @@
+run	tick	seconds	actor	tank	id	event	attack	gun	reportedGun	rawCheck	state	canFire	target	block	lastCheck	checkTick	checkAt	gunShotId	shots	lastId	firstAt	lastTick	lastAt	lastTarget	projectileId	projectileNetId	result
+c5cf407f72c44a4f817fcc562c7b0e2b	127	0.000	D	Sherman D	[Id:1027]	Bind	Idle	EmptyOpen	EmptyOpen	Unknown	Unknown	False	-		Unknown	0	-1.000	0	0	0	-1.000	0	-1.000	-			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	221	1.469	D	Sherman D	[Id:1027]	Check	Reloading	EmptyOpen	EmptyOpen	Reloading	Reloading	False	TigerTank		Unknown	0	-1.000	0	0	0	-1.000	0	-1.000	-			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	223	1.500	D	Sherman D	[Id:1027]	Check	Aiming	Ready	Ready	Aiming	Aiming	False	TigerTank		Unknown	0	-1.000	0	0	0	-1.000	0	-1.000	-			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	234	1.672	D	Sherman D	[Id:1027]	Check	Attacking	Ready	Ready	Ready	Ready	True	TigerTank		Ready	234	1.672	0	0	0	-1.000	0	-1.000	-			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	234	1.672	D	Sherman D	[Id:1027]	Fired	Attacking	Recovering	Recovering	Ready	Reloading	False	TigerTank		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank	1	[Id:1028]	PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	235	1.688	D	Sherman D	[Id:1027]	Check	Reloading	Recovering	Recovering	Reloading	Reloading	False	TigerTank		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	294	2.609	D	Sherman D	[Id:1027]	Check	Idle	Recovering	Recovering	Unknown	Unknown	False	-		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	332	3.203	D	Sherman D	[Id:1027]	Check	Reloading	EmptyClosed	EmptyClosed	Reloading	Reloading	False	TigerTank		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	335	3.250	D	Sherman D	[Id:1027]	Check	Aiming	Ready	Ready	Aiming	Aiming	False	TigerTank		Ready	234	1.672	1	1	1	1.672	234	1.672	TigerTank			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	336	3.266	D	Sherman D	[Id:1027]	Check	Attacking	Ready	Ready	Ready	Ready	True	TigerTank		Ready	336	3.266	1	1	1	1.672	234	1.672	TigerTank			PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	336	3.266	D	Sherman D	[Id:1027]	Fired	Attacking	Recovering	Recovering	Ready	Reloading	False	TigerTank		Ready	336	3.266	2	2	2	1.672	336	3.266	TigerTank	2	[Id:1029]	PASS
+c5cf407f72c44a4f817fcc562c7b0e2b	337	3.281	D	Sherman D	[Id:1027]	Check	Reloading	Recovering	Recovering	Reloading	Reloading	False	TigerTank		Ready	336	3.266	2	2	2	1.672	336	3.266	TigerTank			PASS

@@ -1,0 +1,73 @@
+ROUND 1 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Begin 4441cccc-101d-40a1-8d73-05e8cd221f64 mission=False count=1. Fresh reports and exactly one scan subscription per tank.
+Inspector repaint: 미발견 sample=Sherman D time=0.281
+0.656 COVER Sherman D state=Occluded blocker=building-house-middle first=-1.000 last=-1.000 pos=(0.00, 0.00, 0.00) lostAt=-1.000 found=0 lost=0 localMemory=False
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 01_D_hidden 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:170.00) tick=163 elapsed=0.656
+Inspector repaint: 발견 확인 중 sample=Sherman D time=0.891
+1.219 FOUND Sherman D state=Visible blocker= first=1.219 last=1.219 pos=(-7.00, -0.04, 28.00) lostAt=-1.000 found=1 lost=0 localMemory=True
+Inspector repaint: 관측 중 sample=Sherman D time=1.219
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 02_D_visible 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:210.00) tick=233 elapsed=1.750
+1.984 LOST Sherman D state=Occluded blocker=building-house-middle first=1.219 last=1.875 pos=(-7.00, -0.04, 28.00) lostAt=1.984 found=1 lost=1 localMemory=True
+Inspector repaint: 시야 상실 sample=Sherman D time=1.984
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 03_D_occluded 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:270.00) tick=262 elapsed=2.203
+2.531 REACQUIRED Sherman D state=Visible blocker= first=1.219 last=2.531 pos=(-7.00, 0.11, 28.00) lostAt=1.984 found=2 lost=1 localMemory=True
+Inspector repaint: 재발견 · 관측 중 sample=Sherman D time=2.531
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 04_D_reacquired 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:270.00) tick=324 elapsed=3.172
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 05_D_tracking 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:270.00) tick=372 elapsed=3.922
+4.172 LOST Sherman D state=Occluded blocker=building-house-middle first=1.219 last=4.063 pos=(-10.00, -0.04, 28.00) lostAt=4.172 found=2 lost=2 localMemory=True
+14.625 MEMORY EXPIRED Sherman D state=OutOfRange blocker= first=1.219 last=4.063 pos=(-10.00, -0.04, 28.00) lostAt=4.172 found=2 lost=2 localMemory=False
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 06_D_memory_expired 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:290.00) tick=1057 elapsed=14.625
+Existing TSV: Carentan-20261226-141447-6e20f907f53d4c009b6efc8fec20d5f7.tsv
+Raw samples matched=136, partial blocker changes while visible=2, inspector draws=1709.
+PASS round 1
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+ROUND 2 disk scene clean, director wired, no missing component. Local only, no scene save.
+Entered PlayMode.
+Begin e9f95ba4-d751-4aad-8baa-c665345078c5 mission=False count=4. Fresh reports and exactly one scan subscription per tank.
+Inspector repaint: 미발견 sample=Sherman A time=0.281
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 07_ABCD_initial 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:363.00) tick=184 elapsed=0.609
+Expose to Sherman A at (67.31, 0.15, 24.00)
+Inspector repaint: 발견 확인 중 sample=Sherman A time=0.875
+1.203 FOUND Sherman A state=Visible blocker= first=1.203 last=1.203 pos=(67.31, -0.04, 24.00) lostAt=-1.000 found=1 lost=0 localMemory=True
+Inspector repaint: 관측 중 sample=Sherman A time=1.203
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 08_A_visible 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:423.00) tick=246 elapsed=1.578
+1.859 LOST Sherman A state=OutOfRange blocker= first=1.203 last=1.750 pos=(67.31, -0.04, 24.00) lostAt=1.859 found=1 lost=1 localMemory=True
+Inspector repaint: 시야 상실 sample=Sherman A time=1.859
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 09_A_lost 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:463.00) tick=285 elapsed=2.188
+Expose to Sherman B at (-164.99, 0.15, 29.48)
+2.844 FOUND Sherman B state=Visible blocker= first=2.844 last=2.844 pos=(-164.99, 0.02, 29.48) lostAt=-1.000 found=1 lost=0 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 10_B_visible 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:523.00) tick=346 elapsed=3.141
+3.391 LOST Sherman B state=OutOfRange blocker= first=2.844 last=3.281 pos=(-164.99, 0.02, 29.48) lostAt=3.391 found=1 lost=1 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 11_B_lost 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:563.00) tick=386 elapsed=3.766
+Expose to Sherman C at (20.01, 0.15, 64.16)
+4.375 FOUND Sherman C state=Visible blocker= first=4.375 last=4.375 pos=(20.01, -0.04, 64.16) lostAt=-1.000 found=1 lost=0 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 12_C_visible 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:623.00) tick=445 elapsed=4.688
+4.922 LOST Sherman C state=OutOfRange blocker= first=4.375 last=4.813 pos=(20.01, -0.04, 64.16) lostAt=4.922 found=1 lost=1 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 13_C_lost 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:663.00) tick=485 elapsed=5.313
+Expose to Sherman D at (-2.15, 0.15, 23.23)
+5.906 FOUND Sherman D state=Visible blocker= first=5.906 last=5.906 pos=(-2.04, -0.04, 24.05) lostAt=-1.000 found=1 lost=0 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 14_D_visible 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:723.00) tick=547 elapsed=6.281
+6.563 LOST Sherman D state=OutOfRange blocker= first=5.906 last=6.453 pos=(-2.04, -0.04, 24.18) lostAt=6.563 found=1 lost=1 localMemory=True
+Capture view=GameView, focus=True, maximized=True, draws=2.
+PNG 15_D_lost 3200x1660 panel=(x:1165.00, y:30.00, width:425.00, height:763.00) tick=586 elapsed=6.891
+All four seen and lost.
+Existing TSV: Carentan-20261226-141502-3864a4880dfe461cb16f641cf8596ad1.tsv
+Raw samples matched=256, partial blocker changes while visible=0, inspector draws=559.
+PASS round 2
+Exit: scene=Assets/TankPrototype/Scenes/Carentan.unity, dirty=False, localSession=False
+PASS ALL

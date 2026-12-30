@@ -45,9 +45,14 @@ public sealed class TankSensor : MonoBehaviour
 	[SerializeField, Min(0.1f)] private float memoryTime = 10f;
 
 	private readonly List<Reading> readings = new List<Reading>(16);
+	private uint? registryVersion;
 	private readonly RaycastHit[] hits = new RaycastHit[64];
 	private readonly RaycastHit[] extraHits = new RaycastHit[256];
 	private readonly Collider[] overlaps = new Collider[32];
+	private const float FarEnter = 60f;
+	private const float FarExit = 55f;
+	private const int PatrolPeriod = 4;
+	private int patrolPhase = -1;
 	private double nextScan;
 	private double scanTime;
 	private bool allowLocalTargets;
@@ -71,10 +76,15 @@ public sealed class TankSensor : MonoBehaviour
 	public float MemoryAge => HasMemory ? Mathf.Max(0f, (float)(owner.Runner.SimulationTime - lastSeenTime)) : 0f;
 	public float MemoryTime => memoryTime;
 	public int ScanCount { get; private set; }
+#if UNITY_EDITOR
+	internal TankMeasurement.Counter ScanCost;
+	internal bool PatrolLod = true;
+#endif
 	public int RayCount { get; private set; }
 	public bool QueryOverflow { get; private set; }
 	public int CandidateCount => readings.Count;
 	internal event Action<TankSensor> Scanned;
+	internal event Action Cleared;
 	public Transform Origin => origin;
 	public float Interval => interval;
 	public float ConfirmTime => confirmTime;
@@ -103,6 +113,20 @@ public sealed class TankSensor : MonoBehaviour
 	}
 
 	public Reading ReadCandidate(int index) => readings[index];
+
+	internal Reading ReadTarget(TankHealth health)
+	{
+		if (health == null) return default;
+
+		for (int i = 0; i < readings.Count; i++)
+		{
+			Reading reading = readings[i];
+			if (reading.Target != null && reading.Target.Health == health) return reading;
+		}
+
+		return default;
+	}
+
 	internal bool CanTrack(TankTarget target) => CanObserve && CheckCandidate(target) == SightState.Visible;
 
 	public void SetLocalTargets(bool allow)
@@ -115,12 +139,16 @@ public sealed class TankSensor : MonoBehaviour
 
 	public void ClearState()
 	{
+		bool hadScan = ScanCount > 0;
 		readings.Clear();
+		registryVersion = null;
 		ClearMemory();
+		patrolPhase = -1;
 		nextScan = 0;
 		scanTime = -1d;
 		ScanCount = RayCount = 0;
 		QueryOverflow = false;
+		if (hadScan) Cleared?.Invoke();
 	}
 
 	// Callers must check the return value, including when the valid position is zero.
@@ -206,6 +234,9 @@ public sealed class TankSensor : MonoBehaviour
 	// Called by TankAI after its host check, independently of motor/weapon readiness.
 	public void Tick()
 	{
+#if UNITY_EDITOR
+		using var tick = new TankMeasurement.Scope(TankMeasurement.Op.SensorTick);
+#endif
 		if (!CanObserve)
 		{
 			ClearState();
@@ -217,13 +248,59 @@ public sealed class TankSensor : MonoBehaviour
 		if (now < nextScan) return;
 
 		nextScan = now + interval;
+#if UNITY_EDITOR
+		if (PatrolLod)
+		{
+			using var lod = new TankMeasurement.Scope(TankMeasurement.Op.Lod);
+			if (SkipPatrolScan()) return;
+		}
+#else
+		if (SkipPatrolScan()) return;
+#endif
 		Scan(now);
+	}
+
+	// Keep the original scan grid. No scan, report or change to sight memory on a skipped slot.
+	private bool SkipPatrolScan()
+	{
+		if (!IsFarPatrol())
+		{
+			patrolPhase = -1;
+			return false;
+		}
+
+		// Stagger patrols without shifting the first observation or a return to normal cadence.
+		if (patrolPhase < 0) patrolPhase = (int)(owner.Object.Id.Raw % PatrolPeriod);
+		patrolPhase = (patrolPhase + 1) % PatrolPeriod;
+		return patrolPhase != 0;
+	}
+
+	private bool IsFarPatrol()
+	{
+		// Only the single-player-tank setup is eligible. Rescan changes to the candidate set.
+		if (hasSighting || readings.Count != 1 || registryVersion != TankTarget.RegistryVersion
+			|| owner.IsStationary || owner.Combat == null || !owner.Combat.CanDelayScan
+			|| owner.Target != null || acquireRange >= FarExit || keepRange >= FarExit) return false;
+
+		Reading last = readings[0];
+		if (last.State != SightState.OutOfRange || last.Target == null || !last.Target.IsPlayer
+			|| last.Target.Version != last.Version || last.Health == null || !last.Health.IsReady
+			|| last.Health.Destroyed || last.Target.GroundPoint == null) return false;
+
+		// Recheck XZ at a normal scan opportunity, including after a warp. Scheduling only.
+		Vector3 offset = last.Target.GroundPoint.position - transform.position;
+		offset.y = 0f;
+		return patrolPhase < 0 ? offset.sqrMagnitude >= FarEnter * FarEnter
+			: offset.sqrMagnitude > FarExit * FarExit;
 	}
 
 	private void Scan(double now)
 	{
 		physicsScene = gameObject.scene.GetPhysicsScene();
 		if (!physicsScene.IsValid()) { ClearState(); return; }
+#if UNITY_EDITOR
+		var sample = new TankMeasurement.Scope(TankMeasurement.Op.Sensor);
+#endif
 		ValidateMemory(now);
 
 		SyncCandidates();
@@ -262,24 +339,35 @@ public sealed class TankSensor : MonoBehaviour
 		else ValidateMemory(now);
 		scanTime = now;
 		ScanCount++;
+#if UNITY_EDITOR
+		sample.Finish(ref ScanCost);
+#endif
 		Scanned?.Invoke(this);
 	}
 
 	private void SyncCandidates()
 	{
-		for (int i = readings.Count - 1; i >= 0; i--)
-			if (readings[i].Target == null || !readings[i].Target.isActiveAndEnabled) readings.RemoveAt(i);
+		if (registryVersion == TankTarget.RegistryVersion) return;
+		registryVersion = TankTarget.RegistryVersion;
 
-		IReadOnlyList<TankTarget> candidates = TankTarget.Candidates;
-		for (int i = 0; i < candidates.Count; i++)
+		// Removal preserves order. New and re-enabled targets are appended.
+		// Keep each surviving target's confirmation time even when its index changes.
+		IReadOnlyList<TankTarget> targets = self.Opponents;
+		int kept = 0;
+		for (int i = 0; i < readings.Count && kept < targets.Count; i++)
 		{
-			TankTarget candidate = candidates[i];
-			bool found = false;
-			for (int j = 0; j < readings.Count; j++)
-				if (readings[j].Target == candidate) { found = true; break; }
+			Reading reading = readings[i];
+			if (reading.Target != targets[kept] || reading.Version != reading.Target.Version) continue;
 
-			if (!found && candidate != null)
-				readings.Add(new Reading { Target = candidate, VisibleSince = -1, Version = candidate.Version });
+			if (kept != i) readings[kept] = reading;
+			kept++;
+		}
+
+		if (kept < readings.Count) readings.RemoveRange(kept, readings.Count - kept);
+		for (int i = kept; i < targets.Count; i++)
+		{
+			TankTarget target = targets[i];
+			readings.Add(new Reading { Target = target, VisibleSince = -1, Version = target.Version });
 		}
 	}
 
