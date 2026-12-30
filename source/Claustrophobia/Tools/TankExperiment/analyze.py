@@ -94,6 +94,7 @@ def analyze(path):
     results = []
     totals, calls = Counter(), Counter()
     shots = Counter()
+    skips = Counter()
     for key in keys:
         r, w = key
         check(len(periods[key]) == 1, f"수집 구간 누락 또는 중복 {key}")
@@ -102,6 +103,12 @@ def analyze(path):
         tanks = slots[key]
         check([int(s["slot"]) for s in tanks] == list(range(n)), f"전차 슬롯 {key}")
         check(all(s["near"] == str(i < config["Near"]) for i, s in enumerate(tanks)), f"배치 {key}")
+        if "EarlyExit" in config:
+            for column, option in (("wait_skips", "EarlyExit"), ("distant_skips", "SkipDistant")):
+                values = [int(t[column]) for t in tanks]
+                limit = (319 if w == 1 else 320) if lod and config[option] else 0
+                check(all(0 <= v <= limit for v in values), f"생략 횟수 {key} {column}")
+                skips[column] += sum(values)
 
         def sequence(rows):
             order, last = Counter(), Counter()
@@ -167,6 +174,8 @@ def analyze(path):
     means = {k: v / len(keys) for k, v in totals.items()}
     summary = dict(verified=verify, windows=results, calls=calls, mean_ms_per_5s=means,
                    events=sum(t["events"] for t in results), shots=sum(shots.values()))
+    if skips:
+        summary["skips"] = skips
     if split:
         summary["sensor_by_placement"] = sensor_totals(results, config)
     return config, summary
@@ -183,6 +192,11 @@ def describe(config, summary):
     placement = "사방 분산" if config.get("Surround") else "한쪽 배치"
     lod = "적용" if config.get("PatrolLod") else "해제"
     lines = [f'{placement} / LOD {lod}    {config["Total"]}대, {config["Seconds"]}초 × {config["Repeats"]}회']
+    if config.get("PatrolLod") and "skips" in summary:
+        skips = summary["skips"]
+        wait = f'{skips["wait_skips"]:,}회' if config["EarlyExit"] else "끔"
+        distant = f'{skips["distant_skips"]:,}회' if config["SkipDistant"] else "끔"
+        lines.append(f'대기 틱 조기 종료 {wait} / 초원거리 검사 기회 생략 {distant}')
     if "sensor_by_placement" in summary:
         near, far = (summary["sensor_by_placement"][k]["calls"] for k in ("near", "far"))
         lines.append(f'탐지 {near+far:,}회    근접 {near:,}회 / 순찰 배치 {far:,}회')

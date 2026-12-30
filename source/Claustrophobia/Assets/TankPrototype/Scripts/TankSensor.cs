@@ -51,8 +51,11 @@ public sealed class TankSensor : MonoBehaviour
 	private readonly Collider[] overlaps = new Collider[32];
 	private const float FarEnter = 60f;
 	private const float FarExit = 55f;
+	private const float DistantEnter = 100f;
+	private const float DistantExit = 95f;
 	private const int PatrolPeriod = 4;
 	private int patrolPhase = -1;
+	private bool distant;
 	private double nextScan;
 	private double scanTime;
 	private bool allowLocalTargets;
@@ -79,6 +82,12 @@ public sealed class TankSensor : MonoBehaviour
 #if UNITY_EDITOR
 	internal TankMeasurement.Counter ScanCost;
 	internal bool PatrolLod = true;
+	internal bool EarlyExit = true;
+	internal bool SkipDistant = true;
+	internal int WaitSkips, DistantSkips;
+#else
+	private const bool EarlyExit = true;
+	private const bool SkipDistant = true;
 #endif
 	public int RayCount { get; private set; }
 	public bool QueryOverflow { get; private set; }
@@ -144,6 +153,7 @@ public sealed class TankSensor : MonoBehaviour
 		registryVersion = null;
 		ClearMemory();
 		patrolPhase = -1;
+		distant = false;
 		nextScan = 0;
 		scanTime = -1d;
 		ScanCount = RayCount = 0;
@@ -237,6 +247,15 @@ public sealed class TankSensor : MonoBehaviour
 #if UNITY_EDITOR
 		using var tick = new TankMeasurement.Scope(TankMeasurement.Op.SensorTick);
 #endif
+		// Reuse the last patrol decision only between normal scan opportunities.
+		if (EarlyExit && patrolPhase >= 0 && !hasSighting && owner.Runner.SimulationTime < nextScan)
+		{
+#if UNITY_EDITOR
+			WaitSkips++;
+#endif
+			return;
+		}
+
 		if (!CanObserve)
 		{
 			ClearState();
@@ -263,20 +282,40 @@ public sealed class TankSensor : MonoBehaviour
 	// Keep the original scan grid. No scan, report or change to sight memory on a skipped slot.
 	private bool SkipPatrolScan()
 	{
-		if (!IsFarPatrol())
+		if (!IsFarPatrol(out float distanceSq))
 		{
 			patrolPhase = -1;
+			distant = false;
 			return false;
 		}
 
 		// Stagger patrols without shifting the first observation or a return to normal cadence.
 		if (patrolPhase < 0) patrolPhase = (int)(owner.Object.Id.Raw % PatrolPeriod);
+		if (SkipDistant && (distant ? distanceSq > DistantExit * DistantExit
+			: distanceSq >= DistantEnter * DistantEnter))
+		{
+			distant = true;
+#if UNITY_EDITOR
+			DistantSkips++;
+#endif
+			return true;
+		}
+
+		// Scan once on re-entry before resuming the four-slot patrol cadence.
+		if (distant)
+		{
+			distant = false;
+			patrolPhase = 0;
+			return false;
+		}
+
 		patrolPhase = (patrolPhase + 1) % PatrolPeriod;
 		return patrolPhase != 0;
 	}
 
-	private bool IsFarPatrol()
+	private bool IsFarPatrol(out float distanceSq)
 	{
+		distanceSq = 0f;
 		// Only the single-player-tank setup is eligible. Rescan changes to the candidate set.
 		if (hasSighting || readings.Count != 1 || registryVersion != TankTarget.RegistryVersion
 			|| owner.IsStationary || owner.Combat == null || !owner.Combat.CanDelayScan
@@ -285,13 +324,13 @@ public sealed class TankSensor : MonoBehaviour
 		Reading last = readings[0];
 		if (last.State != SightState.OutOfRange || last.Target == null || !last.Target.IsPlayer
 			|| last.Target.Version != last.Version || last.Health == null || !last.Health.IsReady
-			|| last.Health.Destroyed || last.Target.GroundPoint == null) return false;
+			|| !last.Health.isActiveAndEnabled || last.Health.Destroyed || last.Target.GroundPoint == null) return false;
 
 		// Recheck XZ at a normal scan opportunity, including after a warp. Scheduling only.
 		Vector3 offset = last.Target.GroundPoint.position - transform.position;
 		offset.y = 0f;
-		return patrolPhase < 0 ? offset.sqrMagnitude >= FarEnter * FarEnter
-			: offset.sqrMagnitude > FarExit * FarExit;
+		distanceSq = offset.sqrMagnitude;
+		return patrolPhase < 0 ? distanceSq >= FarEnter * FarEnter : distanceSq > FarExit * FarExit;
 	}
 
 	private void Scan(double now)

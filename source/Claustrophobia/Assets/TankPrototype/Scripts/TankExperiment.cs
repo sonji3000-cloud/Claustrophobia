@@ -22,6 +22,7 @@ public sealed class TankExperiment : IDisposable
 		public float Radius = 27.4f, Offset = 66f;
 		public bool Cycle, Surround;
 		public bool PatrolLod = true;
+		public bool EarlyExit, SkipDistant;
 		public bool SensorTick;
 		public bool Sensor = true, Combat = true, Report = true, Verify = true;
 		public string Unity;
@@ -81,7 +82,8 @@ public sealed class TankExperiment : IDisposable
 	private readonly StringBuilder periods = new("run\twindow\ttick\tseconds\tseen\tengaged\tpatrol\tmoving\tshooters\tfired\tevents\tsource\tmismatches\n");
 	private readonly StringBuilder metrics = new("run\twindow\top\tcalls\tticks\tpeak_ticks\n");
 	private readonly StringBuilder slots = new("run\twindow\tslot\tnear\tstart_x\tstart_z\tx\tz\tmoved\tstate\tsight\tmoving"
-		+ "\tscans\tshots_total\tlast_scan\tlast_seen\tsensor_calls\tsensor_ticks\tsensor_peak_ticks\n");
+		+ "\tscans\tshots_total\tlast_scan\tlast_seen\tsensor_calls\tsensor_ticks\tsensor_peak_ticks"
+		+ "\twait_skips\tdistant_skips\n");
 	private readonly StringBuilder events = new("run\twindow\tslot\tseq\ttick\tkind\tstate\tsight\tchamber\tshot_id\ttarget_id\n");
 	private readonly StringBuilder source = new("run\twindow\tslot\tseq\ttick\tkind\n");
 
@@ -271,6 +273,9 @@ public sealed class TankExperiment : IDisposable
 			tank.Sensor.ClearState();
 			tank.Sensor.ScanCost = default;
 			tank.Sensor.PatrolLod = config.PatrolLod;
+			tank.Sensor.EarlyExit = config.PatrolLod && config.EarlyExit;
+			tank.Sensor.SkipDistant = config.PatrolLod && config.SkipDistant;
+			tank.Sensor.WaitSkips = tank.Sensor.DistantSkips = 0;
 		}
 		Physics.SyncTransforms();
 		startTick = runner.Tick.Raw;
@@ -354,9 +359,11 @@ public sealed class TankExperiment : IDisposable
 			slots.Append(FormattableString.Invariant(
 				$"\t{snap.CombatState}\t{snap.Sight}\t{moves}\t{scans}\t{snap.Shots}\t{snap.LastScanAt:F6}\t{snap.LastSeenAt:F6}"));
 			if (config.Sensor)
-				slots.AppendLine($"\t{cost.Count}\t{cost.Ticks}\t{cost.Peak}");
+				slots.Append($"\t{cost.Count}\t{cost.Ticks}\t{cost.Peak}");
 			else
-				slots.AppendLine("\t-1\t-1\t-1");
+				slots.Append("\t-1\t-1\t-1");
+			slots.AppendLine($"\t{ai.Sensor.WaitSkips}\t{ai.Sensor.DistantSkips}");
+			ai.Sensor.WaitSkips = ai.Sensor.DistantSkips = 0;
 
 			if (config.Verify)
 			{

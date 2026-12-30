@@ -20,7 +20,7 @@ public sealed class TankExperimentWindow : EditorWindow
 	private static double deadline;
 	private static bool Running => SessionState.GetBool(Active, false);
 	private static string PathToRun => SessionState.GetString(Folder, "");
-	[SerializeField] private Settings settings = new();
+	[SerializeField] private Settings settings = new() { EarlyExit = true, SkipDistant = true };
 	private Vector2 scroll;
 	private bool preview = true;
 
@@ -54,6 +54,11 @@ public sealed class TankExperimentWindow : EditorWindow
 			else
 				settings.Offset = EditorGUILayout.FloatField("원거리 시작 X (m)", settings.Offset);
 			settings.PatrolLod = EditorGUILayout.Toggle("원거리 순찰 LOD (60/55 m)", settings.PatrolLod);
+			using (new EditorGUI.DisabledScope(!settings.PatrolLod))
+			{
+				settings.EarlyExit = EditorGUILayout.ToggleLeft("순찰 대기 틱 조기 종료", settings.EarlyExit);
+				settings.SkipDistant = EditorGUILayout.ToggleLeft("100 m 이상 탐지 중단 · 95 m 이내 복귀", settings.SkipDistant);
+			}
 			settings.Cycle = EditorGUILayout.Popup("표적", settings.Cycle ? 1 : 0,
 				new[] { "고정 · 기본 교전", "반복 이탈 · 재진입" }) == 1;
 			EditorGUILayout.LabelField($"근접 {settings.Near}대   /   순찰 배치 {settings.Total - settings.Near}대   ·   전차가 스스로 교전 판단");
@@ -112,7 +117,12 @@ public sealed class TankExperimentWindow : EditorWindow
 		var window = CreateInstance<TankExperimentWindow>();
 		string[] args = Environment.GetCommandLineArgs();
 		int index = Array.IndexOf(args, "-tankConfig");
-		if (index >= 0) JsonUtility.FromJsonOverwrite(File.ReadAllText(args[index + 1]), window.settings);
+		if (index >= 0)
+		{
+			// Older experiment files only enabled the original patrol LOD.
+			window.settings = new Settings();
+			JsonUtility.FromJsonOverwrite(File.ReadAllText(args[index + 1]), window.settings);
+		}
 		window.StartExperiment();
 		DestroyImmediate(window);
 	}
