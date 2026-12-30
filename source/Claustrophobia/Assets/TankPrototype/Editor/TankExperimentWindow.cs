@@ -20,7 +20,7 @@ public sealed class TankExperimentWindow : EditorWindow
 	private static double deadline;
 	private static bool Running => SessionState.GetBool(Active, false);
 	private static string PathToRun => SessionState.GetString(Folder, "");
-	[SerializeField] private Settings settings = new();
+	[SerializeField] private Settings settings = new() { EarlyExit = true, SkipDistant = true };
 	private Vector2 scroll;
 	private bool preview = true;
 
@@ -54,6 +54,11 @@ public sealed class TankExperimentWindow : EditorWindow
 			else
 				settings.Offset = EditorGUILayout.FloatField("원거리 시작 X (m)", settings.Offset);
 			settings.PatrolLod = EditorGUILayout.Toggle("원거리 순찰 LOD (60/55 m)", settings.PatrolLod);
+			using (new EditorGUI.DisabledScope(!settings.PatrolLod))
+			{
+				settings.EarlyExit = EditorGUILayout.ToggleLeft("순찰 대기 틱 조기 종료", settings.EarlyExit);
+				settings.SkipDistant = EditorGUILayout.ToggleLeft("100 m 이상 탐지 중단 · 95 m 이내 복귀", settings.SkipDistant);
+			}
 			settings.Cycle = EditorGUILayout.Popup("표적", settings.Cycle ? 1 : 0,
 				new[] { "고정 · 기본 교전", "반복 이탈 · 재진입" }) == 1;
 			EditorGUILayout.LabelField($"근접 {settings.Near}대   /   순찰 배치 {settings.Total - settings.Near}대   ·   전차가 스스로 교전 판단");
@@ -72,7 +77,8 @@ public sealed class TankExperimentWindow : EditorWindow
 				settings.Combat = GUILayout.Toggle(settings.Combat, "전투 행동");
 				settings.Report = GUILayout.Toggle(settings.Report, "보고 및 수집");
 			}
-			settings.Verify = EditorGUILayout.ToggleLeft("전차 발생 기록과 지휘관 수신 기록 대조", settings.Verify);
+			settings.Weapons = EditorGUILayout.ToggleLeft("AI 사격 판단 및 주포 처리", settings.Weapons);
+			settings.Verify = EditorGUILayout.ToggleLeft("전차 원본과 지휘관의 주요 사건·최신 상태 대조", settings.Verify);
 			string reason = settings.Validate();
 			if (reason != null) EditorGUILayout.HelpBox(reason, MessageType.Warning);
 			using (new EditorGUI.DisabledScope(reason != null))
@@ -112,7 +118,12 @@ public sealed class TankExperimentWindow : EditorWindow
 		var window = CreateInstance<TankExperimentWindow>();
 		string[] args = Environment.GetCommandLineArgs();
 		int index = Array.IndexOf(args, "-tankConfig");
-		if (index >= 0) JsonUtility.FromJsonOverwrite(File.ReadAllText(args[index + 1]), window.settings);
+		if (index >= 0)
+		{
+			// Older experiment files only enabled the original patrol LOD.
+			window.settings = new Settings();
+			JsonUtility.FromJsonOverwrite(File.ReadAllText(args[index + 1]), window.settings);
+		}
 		window.StartExperiment();
 		DestroyImmediate(window);
 	}
@@ -134,6 +145,7 @@ public sealed class TankExperimentWindow : EditorWindow
 			settings.Unity = Application.unityVersion;
 			settings.Frequency = System.Diagnostics.Stopwatch.Frequency;
 			settings.SensorBySlot = settings.Sensor;
+			settings.EventBytes = Unity.Collections.LowLevel.Unsafe.UnsafeUtility.SizeOf<EnemyEvent>();
 			settings.SensorTick = settings.Sensor;
 			File.WriteAllText(Path.Combine(path, "config.json"), JsonUtility.ToJson(settings, true));
 

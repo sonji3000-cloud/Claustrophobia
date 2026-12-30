@@ -3,7 +3,7 @@ using Fusion;
 using UnityEngine;
 using FireCheck = TankAI.FireCheck;
 
-public enum EnemyEventKind { Found, Reacquired, Lost, Combat, FireCheck, Chamber, Fired, Removed }
+public enum EnemyEventKind { Found, Reacquired, Lost, Engaged, Disengaged, Fired, Removed }
 
 /// <summary>One change at its original simulation tick, in callback order within this tank.</summary>
 public readonly struct EnemyEvent
@@ -14,10 +14,7 @@ public readonly struct EnemyEvent
 	public readonly TankSensor.SightState Sight;
 	public readonly Vector3 LastSeenPosition;
 	public readonly double LastSeenAt;
-	public readonly TankCombat.CombatState PreviousState;
 	public readonly TankCombat.CombatState CombatState;
-	public readonly FireCheck Check;
-	public readonly TankGun.ChamberState Chamber;
 	public readonly int ShotId;
 	public readonly NetworkId TargetId;
 	public readonly string Reason;
@@ -30,15 +27,12 @@ public readonly struct EnemyEvent
 		Sight = state.Sight;
 		LastSeenPosition = state.LastSeenPosition;
 		LastSeenAt = state.LastSeenAt;
-		PreviousState = state.PreviousState;
 		CombatState = state.CombatState;
-		Check = state.FireState;
-		Chamber = state.Chamber;
 		ShotId = kind == EnemyEventKind.Fired ? state.LastShotId : 0;
 		TargetId = kind switch
 		{
 			EnemyEventKind.Fired => state.LastShotTargetId,
-			EnemyEventKind.FireCheck => state.FireTargetId,
+			EnemyEventKind.Engaged or EnemyEventKind.Disengaged => state.EngagementTargetId,
 			EnemyEventKind.Found or EnemyEventKind.Reacquired or EnemyEventKind.Lost => state.PlayerId,
 			_ => state.CombatTargetId
 		};
@@ -85,14 +79,18 @@ public struct EnemySnapshot
 	public string CombatTarget { get; internal set; }
 	public NetworkId CombatTargetId { get; internal set; }
 
-	public TankGun.ChamberState Chamber { get; internal set; }
+	public bool IsEngaged { get; internal set; }
+	public NetworkId EngagementTargetId { get; internal set; }
+	public int EngagementStartTick { get; internal set; }
+	public int EngagementEndTick { get; internal set; }
+
 	public string FireTarget { get; internal set; }
 	public NetworkId FireTargetId { get; internal set; }
 	public FireCheck FireState { get; internal set; }
 	public bool CanFire => FireState == FireCheck.Ready;
 	public string FireBlockReason { get; internal set; }
 
-	// Keep the completed test visible even when the chamber changes in the same tick.
+	// The last completed test is independent of the current firing state.
 	public FireCheck LastCheck { get; internal set; }
 	public double LastCheckAt { get; internal set; }
 	public int LastCheckTick { get; internal set; }

@@ -2,14 +2,15 @@ using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
 using FireCheck = TankAI.FireCheck;
+using State = TankCombat.CombatState;
 
 /// <summary>Per-tank recorder. The director only receives a copy on collection.</summary>
 internal sealed class EnemyReport
 {
 	private readonly TankDirector director;
 	private EnemySnapshot state;
-	private List<EnemyEvent> pending = new(32);
-	private List<EnemyEvent> published = new(32);
+	private List<EnemyEvent> pending = new(16);
+	private List<EnemyEvent> published = new(16);
 	private TankTarget combatTarget;
 	private uint targetVersion;
 	private TankHealth fireTarget;
@@ -37,10 +38,8 @@ internal sealed class EnemyReport
 		Sensor.Scanned += OnScanned;
 		Sensor.Cleared += OnCleared;
 
-		state.Chamber = Gun.State;
 		ReadFireState(ai);
 		AI.FireChecked += OnFireChecked;
-		Gun.StateChanged += OnChamberChanged;
 		Gun.FireTraced += OnFireTraced;
 
 		if (Combat != null)
@@ -62,16 +61,13 @@ internal sealed class EnemyReport
 
 		if (Combat != null) Combat.StateChanged -= OnCombatChanged;
 		AI.FireChecked -= OnFireChecked;
-		if (Gun != null)
-		{
-			Gun.StateChanged -= OnChamberChanged;
-			Gun.FireTraced -= OnFireTraced;
-		}
+		if (Gun != null) Gun.FireTraced -= OnFireTraced;
 	}
 
 	internal void Remove()
 	{
 		Unbind();
+		SetEngagement(false, default, "Removed");
 		state.Removed = true;
 		Record(EnemyEventKind.Removed);
 	}
@@ -94,11 +90,17 @@ internal sealed class EnemyReport
 			snapshot.CombatTarget = null;
 			snapshot.CombatTargetId = default;
 		}
-		if (Removed || fireTarget == null || !fireTarget.isActiveAndEnabled || fireTarget.Destroyed)
+		if (Removed || fireTarget == null || !AI.HasLiveTarget || AI.TargetHealth != fireTarget)
 		{
 			snapshot.FireTarget = null;
 			snapshot.FireTargetId = default;
 			snapshot.FireState = FireCheck.Unknown;
+			snapshot.FireBlockReason = "";
+		}
+		else if (snapshot.FireState == FireCheck.Reloading && state.Shots > 0 && Gun.State == TankGun.ChamberState.Ready)
+		{
+			// Recovery can finish after the last attack update of the interval.
+			snapshot.FireState = FireCheck.Waiting;
 		}
 
 		snapshot.RemembersPlayer = !Removed && Sensor != null && Sensor.HasMemory
@@ -111,7 +113,7 @@ internal sealed class EnemyReport
 
 	private void ReadFireState(TankAI ai)
 	{
-		TankHealth target = ai.HasLiveTarget ? ai.TargetHealth : null;
+		TankHealth target = ai.TargetHealth;
 		if (!ReferenceEquals(target, fireTarget))
 		{
 			fireTarget = target;
@@ -122,8 +124,8 @@ internal sealed class EnemyReport
 		state.FireState = ai.LastFireCheck;
 		state.FireBlockReason = state.FireState is FireCheck.AimBlocked or FireCheck.GunBlocked
 			or FireCheck.Obstructed or FireCheck.Miss ? ai.AttackBlockReason : "";
-		if (state.FireState == FireCheck.Ready && state.Chamber != TankGun.ChamberState.Ready)
-			state.FireState = FireCheck.Reloading;
+		if (ai.IsStationary)
+			SetEngagement(ai.HasLiveTarget, state.FireTargetId, "Guard target changed");
 	}
 
 	private void OnFireChecked(TankAI ai)
@@ -132,26 +134,12 @@ internal sealed class EnemyReport
 		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.FireChecked);
 #endif
 		ReadFireState(ai);
-		Record(EnemyEventKind.FireCheck, state.FireBlockReason);
 		if (state.FireState is not (FireCheck.Ready or FireCheck.RequestFailed or FireCheck.GunBlocked
 			or FireCheck.Obstructed or FireCheck.Miss)) return;
 
 		state.LastCheck = state.FireState;
 		state.LastCheckAt = director.Elapsed;
 		state.LastCheckTick = director.Tick;
-	}
-
-	private void OnChamberChanged(TankGun.ChamberState chamber)
-	{
-#if UNITY_EDITOR
-		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.ChamberChanged);
-#endif
-		state.Chamber = chamber;
-		Record(EnemyEventKind.Chamber);
-		if (state.FireState == FireCheck.AimBlocked) return;
-
-		state.FireBlockReason = "";
-		state.FireState = chamber == TankGun.ChamberState.Ready ? FireCheck.Waiting : FireCheck.Reloading;
 	}
 
 	private void OnFireTraced(TankGun gun, TankGun.FireTrace trace, int request, string reason)
@@ -161,6 +149,8 @@ internal sealed class EnemyReport
 #endif
 		if (trace != TankGun.FireTrace.Fired || gun.ShotCount == state.LastShotId) return;
 
+		state.FireState = FireCheck.Reloading;
+		state.FireBlockReason = "";
 		state.LastShotId = gun.ShotCount;
 		state.LastShotAt = director.Elapsed;
 		state.LastShotTick = director.Tick;
@@ -181,7 +171,6 @@ internal sealed class EnemyReport
 		state.StateReason = reason;
 		state.StateChanges++;
 		RecordCombat(combat);
-		Record(EnemyEventKind.Combat, reason);
 	}
 
 	private void RecordCombat(TankCombat combat)
@@ -191,13 +180,40 @@ internal sealed class EnemyReport
 		state.StateTick = director.Tick;
 
 		// ClearState raises Idle before clearing the target.
-		TankTarget target = combat.State == TankCombat.CombatState.Idle ? null : combat.Target;
-		if (ReferenceEquals(target, combatTarget) && targetVersion == combat.TargetVersion) return;
+		TankTarget target = combat.State == State.Idle ? null : combat.Target;
+		bool changed = !ReferenceEquals(target, combatTarget) || targetVersion != combat.TargetVersion;
+		if (changed)
+		{
+			if (!state.IsStationary && target != null) SetEngagement(false, default, "Target changed");
+			combatTarget = target;
+			targetVersion = combat.TargetVersion;
+			state.CombatTarget = target != null ? target.name : null;
+			state.CombatTargetId = target != null ? TargetId(target.Health) : default;
+		}
 
-		combatTarget = target;
-		targetVersion = combat.TargetVersion;
-		state.CombatTarget = target != null ? target.name : null;
-		state.CombatTargetId = target != null ? TargetId(target.Health) : default;
+		// ReturnToPatrol may still reference the old target. A brief loss is not an exit.
+		if (state.IsStationary) return;
+		bool tracking = target != null && combat.State is State.Approach or State.StopAndFire
+			or State.Reposition or State.BackOff or State.WaitForSight or State.MoveToLastSeen or State.CheckSurroundings;
+		SetEngagement(tracking, state.CombatTargetId, state.StateReason);
+	}
+
+	private void SetEngagement(bool active, NetworkId target, string reason)
+	{
+		if (state.IsEngaged && (!active || state.EngagementTargetId != target))
+		{
+			// Keep the old target on the exit even if the FSM already cleared it.
+			state.IsEngaged = false;
+			state.EngagementEndTick = director.Tick;
+			Record(EnemyEventKind.Disengaged, reason);
+			state.EngagementTargetId = default;
+		}
+
+		if (!active || state.IsEngaged) return;
+		state.IsEngaged = true;
+		state.EngagementTargetId = target;
+		state.EngagementStartTick = director.Tick;
+		Record(EnemyEventKind.Engaged, reason);
 	}
 
 	private void OnScanned(TankSensor sensor)

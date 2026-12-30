@@ -57,7 +57,7 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	private TankBreech breech;
 	private CrewInteract interaction;
 	private TankAI ai;
-	private TankInputButton aiAction;
+	private bool aiGun;
 	private bool hasAIRequest;
 	private bool aiTargetRequest;
 	private int fireRequestId;
@@ -90,12 +90,14 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 		UsesNetwork = TryGetComponent<NetworkObject>(out _);
 		crewRegistry = GetComponent<TankCrewRegistry>();
 		ai = GetComponent<TankAI>();
+		aiGun = ai != null && crewRegistry == null;
 	}
 
 	public override void Spawned()
 	{
 		ShotCount = NetworkShots;
 		LastSuccessfulFireTime = -1f;
+		if (aiGun && HasStateAuthority) NetworkState = ChamberState.Ready;
 		ApplyNetworkState();
 		ApplyRackStock();
 	}
@@ -150,25 +152,15 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	}
 
 	// Approval here means queued; State and ShotCount report the executed result after the tick.
-	internal bool RequestAI(TankInputButton action, bool targetRequest = false)
+	internal bool RequestAIFire(bool targetRequest)
 	{
-		if (!IsSpawned || !HasStateAuthority || !Runner.IsServer || crewRegistry != null
-			|| ai == null || !ai.CanAct || hasAIRequest || targetRequest && !ai.HasLiveTarget) return false;
+		if (!aiGun || !IsSpawned || !HasStateAuthority || !Runner.IsServer || ai == null
+			|| !ai.CanAct || hasAIRequest || State != ChamberState.Ready
+			|| targetRequest && !ai.HasLiveTarget) return false;
 
-		switch (action)
-		{
-			case TankInputButton.Insert:
-			case TankInputButton.Close:
-			case TankInputButton.OpenEmpty:
-			case TankInputButton.Open:
-			case TankInputButton.Fire:
-				aiAction = action;
-				aiTargetRequest = targetRequest;
-				hasAIRequest = true;
-				return true;
-			default:
-				return false;
-		}
+		aiTargetRequest = targetRequest;
+		hasAIRequest = true;
+		return true;
 	}
 
 	internal void ClearAIRequest()
@@ -250,7 +242,15 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 	// TankAim has applied the tick's authoritative turret and gun rotations by this point.
 	void IAfterTick.AfterTick()
 	{
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.GunTick);
+#endif
 		if (!HasStateAuthority) return;
+		if (aiGun)
+		{
+			TickAIGun();
+			return;
+		}
 		if (ai != null && !ai.CanAct)
 		{
 			ClearAIRequest();
@@ -261,14 +261,6 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 		{
 			RecoveryTimer = TickTimer.None;
 			FinishRecovery();
-		}
-
-		if (hasAIRequest)
-		{
-			TankInputButton action = aiAction;
-			bool targetRequest = aiTargetRequest;
-			ClearAIRequest();
-			if (ai != null && ai.CanAct && crewRegistry == null && (!targetRequest || ai.HasLiveTarget)) Execute(action);
 		}
 
 		while (requests.TryDequeue(out var request))
@@ -286,6 +278,24 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 			else
 				Debug.Log($"[WEAPON HOST] Tick={Runner.Tick}, Player={request.player}, Action={request.action}, {previous} -> {State}, {LastWeaponResult}", this);
 		}
+	}
+
+	// The gun keeps its deadline across loss of sight, movement and target changes.
+	private void TickAIGun()
+	{
+		if (!hasAIRequest)
+		{
+			if (State != ChamberState.Recovering || !RecoveryTimer.Expired(Runner)) return;
+			if (ai == null || !ai.CanAct) return;
+
+			RecoveryTimer = TickTimer.None;
+			ChangeState(ChamberState.Ready);
+			return;
+		}
+
+		bool targetRequest = aiTargetRequest;
+		ClearAIRequest();
+		if (ai != null && ai.CanAct && (!targetRequest || ai.HasLiveTarget)) Fire(0);
 	}
 
 	public override void FixedUpdateNetwork()
@@ -517,6 +527,14 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
 
     private void ChangeState(ChamberState next)
     {
+		// AI has no physical round or breech. Keep only readiness for observers and proxies.
+		if (aiGun)
+		{
+			NetworkState = next;
+			ApplyState(next);
+			return;
+		}
+
         ChamberState previous = State;
 		if (UsesNetwork)
 		{
@@ -597,6 +615,9 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
     // All requests are validated and consumed here, including rejected requests.
     private bool Fire(int requestId)
     {
+#if UNITY_EDITOR
+		using var sample = new TankMeasurement.Scope(TankMeasurement.Op.Fire);
+#endif
         TickRecovery();
         LastWeaponRequest = "Fire";
         string reason = GetBlockReason();
@@ -608,6 +629,9 @@ public sealed class TankGun : NetworkBehaviour, IAfterTick
         float speed = conditions.Velocity.magnitude;
         float damage = ShotDamage;
         float recovery = RecoveryDuration;
+		// Replace the three former open/insert/close ticks. Readiness set in AfterTick
+		// allows a shot on the following tick (96 + 3 + 1 at 64 Hz).
+		if (aiGun) recovery += 3 * Runner.DeltaTime;
         var predictor = GetComponent<TankBallistics>();
         TankPrediction predicted = new TankPrediction { State = TankPredictionState.Disabled, Reason = "Prediction disabled" };
         if (predictor != null && predictor.isActiveAndEnabled && predictor.PredictionEnabled)

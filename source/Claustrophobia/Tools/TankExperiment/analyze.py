@@ -10,6 +10,9 @@ REPORT = ("Scanned", "Cleared", "FireChecked", "ChamberChanged", "FireTraced",
 ENGAGED = {"StopAndFire", "Approach", "Reposition"}
 
 
+TRACKING = ENGAGED | {"BackOff", "WaitForSight", "MoveToLastSeen", "CheckSurroundings"}
+
+
 def check(ok, message):
     if not ok:
         raise ValueError(message)
@@ -70,6 +73,8 @@ def analyze(path):
     keys = [(r, w) for r in range(1, runs + 1) for w in range(1, windows + 1)]
     ops = list(REPORT) if config["Report"] else []
     ops.extend(k for k in ("Sensor", "Combat") if config[k])
+    if config.get("Weapons"):
+        ops.extend(("Attack", "GunTick", "Fire"))
     split = config.get("SensorBySlot", False)
     timed = config.get("SensorTick", False)
     lod = config.get("PatrolLod", False)
@@ -94,6 +99,9 @@ def analyze(path):
     results = []
     totals, calls = Counter(), Counter()
     shots = Counter()
+    last_shot, pursuits = {}, {}
+    compact = config.get("EventBytes", 0) > 0
+    skips = Counter()
     for key in keys:
         r, w = key
         check(len(periods[key]) == 1, f"수집 구간 누락 또는 중복 {key}")
@@ -102,6 +110,12 @@ def analyze(path):
         tanks = slots[key]
         check([int(s["slot"]) for s in tanks] == list(range(n)), f"전차 슬롯 {key}")
         check(all(s["near"] == str(i < config["Near"]) for i, s in enumerate(tanks)), f"배치 {key}")
+        if "EarlyExit" in config:
+            for column, option in (("wait_skips", "EarlyExit"), ("distant_skips", "SkipDistant")):
+                values = [int(t[column]) for t in tanks]
+                limit = (319 if w == 1 else 320) if lod and config[option] else 0
+                check(all(0 <= v <= limit for v in values), f"생략 횟수 {key} {column}")
+                skips[column] += sum(values)
 
         def sequence(rows):
             order, last = Counter(), Counter()
@@ -115,12 +129,35 @@ def analyze(path):
 
         received = list(sequence(events[key]))
         if verify:
-            check(int(p["mismatches"]) == 0 and int(p["source"]) == len(source[key])
-                  and received == list(sequence(source[key])), f"전차와 수신 사건 불일치 {key}")
+            check(int(p["mismatches"]) == 0 and int(p["source"]) == len(source[key]), f"원본 대조 {key}")
+            original = list(sequence(source[key]))
+            if compact:
+                expected = []
+                for (i, tick, kind), row in zip(original, source[key]):
+                    target = row["target_id"]
+                    if kind in ("Combat", "Removed"):
+                        old = pursuits.get((r, i))
+                        new = target if kind == "Combat" and row["state"] in TRACKING else None
+                        if old != new:
+                            if old:
+                                expected.append((i, tick, "Disengaged", old, 0))
+                            if new:
+                                check(new != "[Id:None]", f"교전 대상 누락 {key} #{i}")
+                                expected.append((i, tick, "Engaged", new, 0))
+                            pursuits[r, i] = new
+                    if kind in ("Found", "Lost", "Reacquired", "Fired", "Removed"):
+                        expected.append((i, tick, kind, target, int(row["shot_id"])))
+                    else:
+                        check(kind in ("Combat", "FireCheck", "Chamber"), f"원본 사건 종류 {kind}")
+                actual = [(*item, e["target_id"], int(e["shot_id"])) for item, e in zip(received, events[key])]
+                check(expected == actual, f"주요 사건 불일치 {key}")
+            else:
+                check(received == original, f"전차와 수신 사건 불일치 {key}")
         shooters = set()
-        for i, _, kind in received:
+        for i, tick, kind in received:
             if kind == "Fired":
                 shooters.add(i)
+                last_shot[r, i] = tick
                 shots[r, i] += 1
         check(all(int(t["shots_total"]) == shots[r, i] for i, t in enumerate(tanks)), f"발사 누계 {key}")
         counts = dict(seen=sum(t["sight"] == "Visible" for t in tanks),
@@ -129,6 +166,20 @@ def analyze(path):
                       moving=sum(t["moving"] == "True" for t in tanks),
                       shooters=len(shooters), fired=sum(k == "Fired" for _, _, k in received),
                       events=len(received))
+        if compact:
+            recent = 0
+            for i, tank in enumerate(tanks):
+                active = tank["state"] in TRACKING
+                last = last_shot.get((r, i), -1)
+                check(tank["participating"] == str(active) and int(tank["last_shot_tick"]) == last,
+                      f"교전 상태 또는 마지막 발사 불일치 {key} #{i}")
+                if verify:
+                    check(tank["engagement_target"] == (pursuits.get((r, i)) or "[Id:None]"),
+                          f"교전 대상 불일치 {key} #{i}")
+                if active and last >= 0 and 320 * w - last <= 3 * 64:
+                    recent += 1
+            counts["participating"] = sum(t["state"] in TRACKING for t in tanks)
+            counts["recent_shooters"] = recent
         for k, value in counts.items():
             check(int(p[k]) == value, f"집계 불일치 {key} {k}")
         data = {m["op"]: m for m in metrics[key]}
@@ -141,6 +192,11 @@ def analyze(path):
             ms[op] = ticks * 1000 / config["Frequency"]
             calls[op] += count
             totals[op] += ms[op]
+        if config.get("Weapons"):
+            check(ms["Fire"] <= ms["GunTick"] and int(data["Fire"]["calls"]) >= counts["fired"],
+                  f"주포 계측 범위 {key}")
+            ms["Weapons"] = ms["Attack"] + ms["GunTick"]
+            totals["Weapons"] += ms["Weapons"]
         if timed:
             # The first sample follows binding. The report boundary belongs to the next window.
             check(int(data["SensorTick"]["calls"]) == n * (319 if w == 1 else 320),
@@ -167,6 +223,12 @@ def analyze(path):
     means = {k: v / len(keys) for k, v in totals.items()}
     summary = dict(verified=verify, windows=results, calls=calls, mean_ms_per_5s=means,
                    events=sum(t["events"] for t in results), shots=sum(shots.values()))
+    if compact:
+        summary["event_kinds"] = Counter(e["kind"] for group in events.values() for e in group)
+        if verify:
+            summary["raw_events"] = sum(len(group) for group in source.values())
+    if skips:
+        summary["skips"] = skips
     if split:
         summary["sensor_by_placement"] = sensor_totals(results, config)
     return config, summary
@@ -183,14 +245,31 @@ def describe(config, summary):
     placement = "사방 분산" if config.get("Surround") else "한쪽 배치"
     lod = "적용" if config.get("PatrolLod") else "해제"
     lines = [f'{placement} / LOD {lod}    {config["Total"]}대, {config["Seconds"]}초 × {config["Repeats"]}회']
+    if config.get("PatrolLod") and "skips" in summary:
+        skips = summary["skips"]
+        wait = f'{skips["wait_skips"]:,}회' if config["EarlyExit"] else "끔"
+        distant = f'{skips["distant_skips"]:,}회' if config["SkipDistant"] else "끔"
+        lines.append(f'대기 틱 조기 종료 {wait} / 초원거리 검사 기회 생략 {distant}')
     if "sensor_by_placement" in summary:
         near, far = (summary["sensor_by_placement"][k]["calls"] for k in ("near", "far"))
         lines.append(f'탐지 {near+far:,}회    근접 {near:,}회 / 순찰 배치 {far:,}회')
     means = summary["mean_ms_per_5s"]
     if "SensorTick" in means:
         lines.append(f'센서 전체 시간 {means["SensorTick"]:.2f} ms / 5초 평균')
+    if "Weapons" in means:
+        lines.append(f'AI 사격 {means["Weapons"]:.3f} ms / 5초 평균 '
+                     f'(공격 판단·조준 {means["Attack"]:.3f} + 주포 {means["GunTick"]:.3f}, '
+                     f'주포 중 발사 처리 {means["Fire"]:.3f})')
     verified = "보고 불일치 0건" if summary["verified"] else "보고 대조 꺼짐"
-    lines.append(f'구간 종료 시 교전 {span("engaged")}대 / 발사 {summary["shots"]}발 / {verified}')
+    if "Report" in means:
+        lines.append(f'보고 {means["Report"]:.3f} ms / 5초 평균 (정기 수집 {means["Collect"]:.3f} ms 포함)')
+    if "event_kinds" in summary:
+        raw = f'원본 {summary["raw_events"]:,}건 / ' if summary["verified"] else ""
+        lines.append(f'{raw}주요 사건 {summary["events"]:,}건 / 실제 발사 {summary["shots"]:,}발 / {verified}')
+        lines.append(f'구간 종료 시 관측 {span("seen")}대 / 교전 참여 {span("participating")}대 '
+                     f'/ 참여 중 최근 3초 발사 {span("recent_shooters")}대')
+    else:
+        lines.append(f'구간 종료 시 교전 {span("engaged")}대 / 발사 {summary["shots"]}발 / {verified}')
     return "\n".join(lines)
 
 

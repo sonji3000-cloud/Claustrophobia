@@ -39,18 +39,20 @@ public sealed class TankDirectorEditor : Editor
 		}
 		else EditorGUILayout.HelpBox("수집 종료 · 마지막 보고를 표시합니다.", MessageType.Info);
 
-		int visible = 0;
+		int visible = 0, engaged = 0;
 		int count = 0;
 		for (int i = 0; i < director.SlotCount; i++)
 		{
 			if (!director.TryGetSnapshot(i, out var tank) || tank.Removed) continue;
 			count++;
 			if (tank.IsVisible) visible++;
+			if (tank.IsEngaged) engaged++;
 		}
 
 		string label = director.IsFinal ? "종료 전 잔여 보고" : $"정기 보고 #{director.ReportCount}";
 		EditorGUILayout.LabelField(label, $"{director.LastReportAt:F3}초  ·  {director.LastReportTick}틱", EditorStyles.boldLabel);
 		EditorGUILayout.LabelField("보고 당시 관측", $"{visible}대 / {count}대");
+		EditorGUILayout.LabelField("교전 참여 (추적 포함)", $"{engaged}대 / {count}대");
 		view = (View)GUILayout.Toolbar((int)view, Tabs);
 
 		for (int i = 0; i < director.SlotCount; i++)
@@ -128,7 +130,6 @@ public sealed class TankDirectorEditor : Editor
 		EditorGUILayout.LabelField("보고 당시 사격", status, EditorStyles.boldLabel);
 		EditorGUILayout.LabelField("사격 대상", target ?? "없음");
 
-		string chamber = ChamberText(report.Chamber);
 		string aim = check switch
 		{
 			FireCheck.Unknown or FireCheck.Reloading or FireCheck.Waiting => "미판정",
@@ -136,7 +137,7 @@ public sealed class TankDirectorEditor : Editor
 			FireCheck.AimBlocked => "조준 불가",
 			_ => "조준 완료"
 		};
-		EditorGUILayout.LabelField("약실 / 조준", $"{chamber} / {aim}");
+		EditorGUILayout.LabelField("조준", aim);
 		if (check is FireCheck.AimBlocked or FireCheck.GunBlocked)
 			EditorGUILayout.LabelField(report.FireBlockReason, EditorStyles.wordWrappedLabel);
 
@@ -157,15 +158,6 @@ public sealed class TankDirectorEditor : Editor
 			EditorGUILayout.LabelField("최초 발사", $"{report.FirstShotAt:F3}초");
 	}
 
-	private static string ChamberText(TankGun.ChamberState state) => state switch
-	{
-		TankGun.ChamberState.EmptyOpen => "개방 · 비어 있음",
-		TankGun.ChamberState.EmptyClosed => "폐쇄 · 비어 있음",
-		TankGun.ChamberState.LoadedOpen => "장전 · 개방",
-		TankGun.ChamberState.Ready => "장전 완료",
-		_ => "발사 후 복구 중"
-	};
-
 	private static string CheckText(FireCheck check) => check switch
 	{
 		FireCheck.Waiting => "검사 대기",
@@ -182,6 +174,10 @@ public sealed class TankDirectorEditor : Editor
 
 	private static void DrawCombat(in EnemySnapshot report, double now)
 	{
+		string engagement = report.IsEngaged
+			? $"참여 중 · {report.EngagementStartTick}틱부터 · 대상 {report.EngagementTargetId}"
+			: "참여 안 함";
+		EditorGUILayout.LabelField("교전", engagement);
 		if (!report.HasCombat)
 		{
 			EditorGUILayout.LabelField("전투 상태", "개별 전투 FSM 없음");
@@ -226,10 +222,9 @@ public sealed class TankDirectorEditor : Editor
 		EnemyEventKind.Found => "최초 발견",
 		EnemyEventKind.Reacquired => "재발견",
 		EnemyEventKind.Lost => "시야 상실 · " + TankSensorEditor.StateText(item.Sight),
-		EnemyEventKind.Combat => $"{StateText(item.PreviousState)} → {StateText(item.CombatState)}",
+		EnemyEventKind.Engaged => $"교전 진입 · {item.TargetId}",
+		EnemyEventKind.Disengaged => $"교전 이탈 · {item.TargetId} · {item.Reason}",
 		EnemyEventKind.Fired => $"실제 발사 #{item.ShotId}",
-		EnemyEventKind.Chamber => "약실 · " + ChamberText(item.Chamber),
-		EnemyEventKind.FireCheck => "사격 판정 · " + CheckText(item.Check),
 		_ => "전차 제거"
 	};
 
