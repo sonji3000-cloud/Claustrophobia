@@ -59,7 +59,7 @@ internal sealed class VRAimLog : IDisposable
 		string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff", CultureInfo.InvariantCulture);
 		string path = Path.Combine(folder, $"VRAim_{stamp}.csv");
 		writer = new StreamWriter(File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
-		writer.WriteLine("Time,Hand,RawX,RawY,RawZ,Roll,Pitch,AimX,AimY");
+		writer.WriteLine("Time,Hand,RawX,RawY,RawZ,Yaw,Pitch,AimX,AimY");
 	}
 
 	private void WriteNumber(double value)

@@ -12,14 +12,15 @@ public sealed class TankInput : MonoBehaviour
 
 	[Header("VR aim (degrees)")]
 	[FormerlySerializedAs("tiltDeadZone")]
-	[Tooltip("Stop turret rotation within this much controller Z tilt.")]
-	[SerializeField, Range(0f, 15f)] private float rollDeadZone = 5f;
+	[FormerlySerializedAs("rollDeadZone")]
+	[Tooltip("Stop turret rotation within this much controller yaw around the grip's Y axis.")]
+	[SerializeField, Range(0f, 15f)] private float yawDeadZone = 2f;
 	[Tooltip("Stop gun elevation within this much controller X tilt.")]
-	[SerializeField, Range(0f, 15f)] private float pitchDeadZone = 5f;
+	[SerializeField, Range(0f, 15f)] private float pitchDeadZone = 2f;
 	[Tooltip("Extra tilt beyond each dead zone required to start or reverse motion.")]
-	[SerializeField, Range(0f, 5f)] private float tiltHysteresis = 2f;
+	[SerializeField, Range(0f, 5f)] private float tiltHysteresis = 1f;
 	[Tooltip("Ignore changes smaller than this while moving, measured from the last accepted tilt.")]
-	[SerializeField, Range(0f, 3f)] private float tiltNoise = 1f;
+	[SerializeField, Range(0f, 3f)] private float tiltNoise = 0.5f;
 	[Tooltip("Controller tilt in degrees for full turret or gun speed.")]
 	[SerializeField, Range(1f, 90f)] private float fullTilt = 25f;
 
@@ -297,7 +298,7 @@ public sealed class TankInput : MonoBehaviour
 		{
 			Vector2 tilt = hand.ReadTilt(out Vector3 angles);
 			Vector2 aim = new Vector2(
-				ScaleTilt(tilt.x, rollDeadZone, ref acceptedTilt.x),
+				ScaleTilt(tilt.x, yawDeadZone, ref acceptedTilt.x),
 				ScaleTilt(tilt.y, pitchDeadZone, ref acceptedTilt.y));
 
 			if (enableVRAimLog)

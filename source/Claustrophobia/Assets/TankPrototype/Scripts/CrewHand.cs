@@ -151,12 +151,15 @@ public sealed class CrewHand : MonoBehaviour
 		Quaternion rotation = controller.deviceRotation.ReadValue();
 		angles = rotation.eulerAngles; // Raw CSV columns only.
 
-		// Measure the stick's lean in the grip frame. Twisting around its own Y leaves up unchanged.
+		// Roll around the controller's forward axis must not steer either input.
 		Quaternion relative = Quaternion.Inverse(gripRotation) * rotation;
-		Vector3 up = relative * Vector3.up;
-		float roll = Mathf.Asin(Mathf.Clamp(up.x, -1f, 1f));
-		float pitch = -Mathf.Asin(Mathf.Clamp(up.z, -1f, 1f));
-		return new Vector2(roll, pitch) * Mathf.Rad2Deg;
+		Vector3 forward = relative * Vector3.forward;
+
+		// Keep yaw neutral at vertical and avoid a 180-degree turn when pitch crosses it.
+		float yaw = forward.x * forward.x + forward.z * forward.z > 0.0001f
+			? Mathf.Atan2(forward.x, Mathf.Abs(forward.z)) : 0f;
+		float pitch = -Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f));
+		return new Vector2(yaw, pitch) * Mathf.Rad2Deg;
 	}
 
 	internal void Release()
