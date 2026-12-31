@@ -1,8 +1,9 @@
+using Fusion;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-[RequireComponent(typeof(Rigidbody))]
-public sealed class StreetProp : MonoBehaviour
+[RequireComponent(typeof(Rigidbody), typeof(NetworkObject), typeof(NetworkTransform))]
+public sealed class StreetProp : NetworkBehaviour
 {
 	private enum Response { Splinter, Dent, Topple, Collapse }
 
@@ -16,8 +17,13 @@ public sealed class StreetProp : MonoBehaviour
 	[SerializeField] private Collider releasedCollider;
 	[SerializeField] private Rigidbody[] fragments;
 
+	[Networked, OnChangedRender(nameof(OnLaunchChanged))]
+	private Vector2 Launch { get; set; }
+
 	private Rigidbody body;
 	private StreetPropLifetime lifetime;
+	private Vector2 pendingLaunch;
+	private bool isHost;
 	private Rigidbody pushingTank;
 	private double lastPush = double.NegativeInfinity;
 	private float pushedFor;
@@ -29,12 +35,63 @@ public sealed class StreetProp : MonoBehaviour
 		TryGetComponent(out lifetime);
 	}
 
-	private void OnCollisionEnter(Collision collision) => CheckImpact(collision);
+	public override void Spawned()
+	{
+		isHost = HasStateAuthority && Runner.IsServer;
+		if (isHost) return;
+
+		body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+		body.interpolation = RigidbodyInterpolation.None;
+		body.isKinematic = true;
+		ShowImpact(false);
+	}
+
+	public override void Despawned(NetworkRunner runner, bool hasState)
+	{
+		isHost = false;
+	}
+
+	public override void FixedUpdateNetwork()
+	{
+		if (!isHost || !Runner.IsForward) return;
+
+		// Physics contacts may occur between two Fusion ticks.
+		if (pendingLaunch != Vector2.zero)
+		{
+			Launch = pendingLaunch;
+			pendingLaunch = Vector2.zero;
+		}
+
+		if (lifetime != null && lifetime.ShouldRemove(Runner))
+			Runner.Despawn(Object);
+	}
+
+	private void OnLaunchChanged()
+	{
+		if (!isHost) ShowImpact(true);
+	}
+
+	private void ShowImpact(bool scatter)
+	{
+		if (changed || Launch == Vector2.zero) return;
+
+		Vector3 velocity = new Vector3(Launch.x, 0f, Launch.y);
+		ApplyImpact(velocity.normalized, velocity.magnitude, scatter);
+	}
+
+	private void OnCollisionEnter(Collision collision)
+	{
+		if (!isHost) return;
+
+		if (lifetime != null) lifetime.StartTimer(collision.rigidbody, Runner);
+		CheckImpact(collision);
+	}
+
 	private void OnCollisionStay(Collision collision) => CheckImpact(collision);
 
 	private void CheckImpact(Collision collision)
 	{
-		if (changed || collision.contactCount == 0) return;
+		if (!isHost || changed || collision.contactCount == 0) return;
 
 		Rigidbody tank = collision.rigidbody;
 		if (tank == null || tank.isKinematic || !tank.TryGetComponent(out TankMotor motor)) return;
@@ -48,11 +105,18 @@ public sealed class StreetProp : MonoBehaviour
 		float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, dir));
 		if (speed < impactSpeed && (!body.isKinematic || !IsPushed(tank, motor, dir))) return;
 
+		float launchSpeed = Mathf.Clamp(speed, 1.15f, 3f);
+		pendingLaunch = new Vector2(dir.x, dir.z) * launchSpeed;
+		ApplyImpact(dir, launchSpeed, true);
+	}
+
+	private void ApplyImpact(Vector3 dir, float speed, bool scatter)
+	{
 		changed = true;
 		switch (response)
 		{
 			case Response.Splinter:
-				Splinter(dir);
+				Splinter(dir, scatter);
 				break;
 			case Response.Dent:
 				mesh.sharedMesh = damagedMesh;
@@ -62,9 +126,11 @@ public sealed class StreetProp : MonoBehaviour
 			case Response.Collapse:
 				if (damagedMesh != null) mesh.sharedMesh = damagedMesh;
 				SwapCollider();
+				if (!isHost) break;
+
 				body.isKinematic = false;
 				body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-				body.linearVelocity = dir * Mathf.Clamp(speed, 1.15f, 3f);
+				body.linearVelocity = dir * speed;
 				body.angularVelocity = Vector3.Cross(Vector3.up, dir) * 1.7f;
 				break;
 		}
@@ -96,7 +162,7 @@ public sealed class StreetProp : MonoBehaviour
 		if (releasedCollider != null) releasedCollider.enabled = true;
 	}
 
-	private void Splinter(Vector3 dir)
+	private void Splinter(Vector3 dir, bool showPieces)
 	{
 		Vector3 velocity = body.linearVelocity;
 		Vector3 center = body.worldCenterOfMass;
@@ -104,6 +170,7 @@ public sealed class StreetProp : MonoBehaviour
 		SwapCollider();
 		body.detectCollisions = false;
 		body.isKinematic = true;
+		if (!showPieces) return;
 
 		Transform parent = transform.parent;
 		foreach (Rigidbody fragment in fragments)

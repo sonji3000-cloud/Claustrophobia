@@ -33,6 +33,8 @@ public sealed class CrewInteract : MonoBehaviour
 	private CrewDevice highlighted;
 	private TankCrew.Role activeRole;
 	private RaycastHit centerHit;
+	private CrewGrip leftGrip;
+	private CrewGrip rightGrip;
 
 	public Camera View => view;
 	public TankCrew Crew => crew;
@@ -44,6 +46,7 @@ public sealed class CrewInteract : MonoBehaviour
 	public float Reach => GetReach(Active != null ? Active : Selected);
 	public CrewDevice Selected { get; private set; }
 	public CrewDevice Active { get; private set; }
+	public CrewGrip PrimaryGrip { get; private set; }
 	public bool IsObserving => debugView != null && debugView.IsObserving;
 	public bool CanSelect => isActiveAndEnabled && view != null && view.gameObject.activeInHierarchy
 		&& (view.isActiveAndEnabled || IsObserving);
@@ -260,6 +263,50 @@ public sealed class CrewInteract : MonoBehaviour
 			ClearSelection();
 			return true;
 		}
+
+		return BeginUse(device);
+	}
+
+	internal CrewGrip GetGrip(CrewHand.HandSide side)
+	{
+		return side == CrewHand.HandSide.Left ? leftGrip : rightGrip;
+	}
+
+	internal bool TryGrip(CrewGrip grip, CrewHand.HandSide side)
+	{
+		CrewDevice device = grip.Device;
+		if (!CanSelect || IsObserving || GetGrip(side) != null || device == null
+			|| !device.CanUse(crew) || carry != null && carry.Held != null) return false;
+
+		// Only the first hand begins use. Do not take over a Space-activated device.
+		if (Active == null)
+		{
+			if (!BeginUse(device)) return false;
+		}
+		else if (Active != device || device.User != this || PrimaryGrip == null)
+			return false;
+
+		if (side == CrewHand.HandSide.Left) leftGrip = grip;
+		else rightGrip = grip;
+		if (PrimaryGrip == null) PrimaryGrip = grip;
+		return true;
+	}
+
+	internal void ReleaseGrip(CrewHand.HandSide side)
+	{
+		CrewGrip grip = GetGrip(side);
+		if (grip == null) return;
+
+		grip.ClearHolder();
+		if (side == CrewHand.HandSide.Left) leftGrip = null;
+		else rightGrip = null;
+
+		PrimaryGrip = leftGrip != null ? leftGrip : rightGrip;
+		if (PrimaryGrip == null && Active == grip.Device) StopUse();
+	}
+
+	private bool BeginUse(CrewDevice device)
+	{
 		if (!device.TryBegin(this)) return false;
 
 		Active = device;
@@ -278,6 +325,11 @@ public sealed class CrewInteract : MonoBehaviour
 
 		CrewDevice device = Active;
 		Active = null;
+		if (leftGrip != null) leftGrip.ClearHolder();
+		if (rightGrip != null) rightGrip.ClearHolder();
+		leftGrip = null;
+		rightGrip = null;
+		PrimaryGrip = null;
 		device.EndUse(this);
 		SetHighlight(null);
 		device.ReportUse(this, false);
