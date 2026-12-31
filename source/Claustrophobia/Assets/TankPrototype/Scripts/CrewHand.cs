@@ -17,6 +17,7 @@ public sealed class CrewHand : MonoBehaviour
 	private readonly List<CrewGrip> contacts = new List<CrewGrip>(2);
 	private XRController controller;
 	private XRHMD headset;
+	private Vector3 gripUp;
 	private MeshRenderer visual;
 	private BoxCollider sensor;
 
@@ -123,7 +124,18 @@ public sealed class CrewHand : MonoBehaviour
 			distance = sqr;
 		}
 
-		if (nearest != null) nearest.TryGrip(this);
+		if (nearest != null && nearest.TryGrip(this))
+			gripUp = controller.deviceRotation.ReadValue() * Vector3.up;
+	}
+
+	internal Vector2 ReadTilt()
+	{
+		// Express the original up axis in the controller's current frame, independent of HMD motion.
+		Vector3 up = Quaternion.Inverse(controller.deviceRotation.ReadValue()) * gripUp;
+		// Measure each tilt independently so leaning past vertical cannot reverse the other axis.
+		float roll = Mathf.Asin(Mathf.Clamp(-up.x, -1f, 1f));
+		float pitch = Mathf.Asin(Mathf.Clamp(up.z, -1f, 1f));
+		return new Vector2(roll, pitch) * Mathf.Rad2Deg;
 	}
 
 	internal void Release()

@@ -46,6 +46,7 @@ public sealed class CrewInteract : MonoBehaviour
 	public float Reach => GetReach(Active != null ? Active : Selected);
 	public CrewDevice Selected { get; private set; }
 	public CrewDevice Active { get; private set; }
+	public CrewGrip PrimaryGrip { get; private set; }
 	public bool IsObserving => debugView != null && debugView.IsObserving;
 	public bool CanSelect => isActiveAndEnabled && view != null && view.gameObject.activeInHierarchy
 		&& (view.isActiveAndEnabled || IsObserving);
@@ -282,11 +283,12 @@ public sealed class CrewInteract : MonoBehaviour
 		{
 			if (!BeginUse(device)) return false;
 		}
-		else if (Active != device || device.User != this || leftGrip == null && rightGrip == null)
+		else if (Active != device || device.User != this || PrimaryGrip == null)
 			return false;
 
 		if (side == CrewHand.HandSide.Left) leftGrip = grip;
 		else rightGrip = grip;
+		if (PrimaryGrip == null) PrimaryGrip = grip;
 		return true;
 	}
 
@@ -299,7 +301,8 @@ public sealed class CrewInteract : MonoBehaviour
 		if (side == CrewHand.HandSide.Left) leftGrip = null;
 		else rightGrip = null;
 
-		if (leftGrip == null && rightGrip == null && Active == grip.Device) StopUse();
+		PrimaryGrip = leftGrip != null ? leftGrip : rightGrip;
+		if (PrimaryGrip == null && Active == grip.Device) StopUse();
 	}
 
 	private bool BeginUse(CrewDevice device)
@@ -326,6 +329,7 @@ public sealed class CrewInteract : MonoBehaviour
 		if (rightGrip != null) rightGrip.ClearHolder();
 		leftGrip = null;
 		rightGrip = null;
+		PrimaryGrip = null;
 		device.EndUse(this);
 		SetHighlight(null);
 		device.ReportUse(this, false);

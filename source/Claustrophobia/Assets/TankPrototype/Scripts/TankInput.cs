@@ -1,13 +1,18 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Translates prototype keyboard and mouse input into TankControl requests.</summary>
+/// <summary>Routes keyboard, mouse and gripped controller input to TankControl.</summary>
 [DisallowMultipleComponent]
 [DefaultExecutionOrder(20)]
 [RequireComponent(typeof(TankControl))]
 public sealed class TankInput : MonoBehaviour
 {
 	[SerializeField, Min(0f)] private float leverChangeRate = 1f;
+	[Tooltip("Controller tilt in degrees ignored around the grip's neutral pose.")]
+	[SerializeField, Range(0f, 15f)] private float tiltDeadZone = 3f;
+	[Tooltip("Controller tilt in degrees for full turret or gun speed.")]
+	[SerializeField, Range(1f, 90f)] private float fullTilt = 25f;
+
 	[SerializeField] private TankControl control;
 	[SerializeField] private TankTestMode testMode;
 	[SerializeField] private CrewSeats seats;
@@ -88,46 +93,43 @@ public sealed class TankInput : MonoBehaviour
 		if (testMode != null && testMode.IsObserving) return;
 
 		Keyboard keyboard = Keyboard.current;
-		if (!Application.isFocused || keyboard == null)
+		if (!Application.isFocused || (keyboard == null && AimHand == null))
 		{
 			if (inputReady) SuspendInput();
 			inputReady = false;
 			return;
 		}
 
-		ReadKeys(keyboard);
+		ReadInput(keyboard);
 	}
 
-	private void ReadKeys(Keyboard keyboard)
+	private void ReadInput(Keyboard keyboard)
 	{
-		if (!CanRead)
-		{
-			if (testMode != null) testMode.StopSight();
-			return;
-		}
-		if (keyboard == null) return;
 		if (inputVersion != control.InputVersion)
 		{
 			inputVersion = control.InputVersion;
 			inputReady = false;
 		}
 
-		if (!inputReady)
+		if (keyboard == null) inputReady = false;
+		else if (!inputReady)
 		{
 			spaceHeld = keyboard.spaceKey.isPressed;
 			enterHeld = keyboard.enterKey.isPressed;
-			if (keyboard.anyKey.isPressed) return;
-
-			inputReady = true;
+			inputReady = !keyboard.anyKey.isPressed;
+			if (!inputReady && AimHand == null) return;
 		}
 
-		bool firePressed = keyboard.enterKey.isPressed && !enterHeld;
-		enterHeld = keyboard.enterKey.isPressed;
-
-		ReadSeat(keyboard);
+		bool firePressed = false;
+		if (inputReady)
+		{
+			firePressed = keyboard.enterKey.isPressed && !enterHeld;
+			enterHeld = keyboard.enterKey.isPressed;
+			ReadSeat(keyboard);
+		}
 
 		if (interaction != null && interaction.isActiveAndEnabled) interaction.RefreshSelection();
-		ReadUse(keyboard);
+		if (inputReady) ReadUse(keyboard);
 
 		if (control == null || !control.isActiveAndEnabled)
 		{
@@ -136,8 +138,8 @@ public sealed class TankInput : MonoBehaviour
 		}
 
 		float dt = Time.deltaTime;
-		ReadLevers(keyboard, dt);
-		Vector2 aim = ReadAim(keyboard);
+		if (inputReady) ReadLevers(keyboard, dt);
+		Vector2 aim = ReadAim(inputReady ? keyboard : null);
 
 		if (testMode != null && testMode.IsInterior)
 		{
@@ -246,14 +248,37 @@ public sealed class TankInput : MonoBehaviour
 		else interaction.TryUse(interaction.Selected);
 	}
 
-	private static Vector2 ReadAim(Keyboard keyboard)
+	private CrewHand AimHand
 	{
+		get
+		{
+			if (testMode == null || !testMode.IsInterior || interaction == null) return null;
+			CrewGrip grip = interaction.PrimaryGrip;
+			return grip != null && grip.Device == control.AimDevice ? grip.Holder : null;
+		}
+	}
+
+	private Vector2 ReadAim(Keyboard keyboard)
+	{
+		CrewHand hand = AimHand;
+		if (hand != null)
+		{
+			Vector2 tilt = hand.ReadTilt();
+			return new Vector2(ScaleTilt(tilt.x), ScaleTilt(tilt.y));
+		}
+
 		float turret = keyboard == null ? 0f
 			: (keyboard.rightArrowKey.isPressed ? 1f : 0f) - (keyboard.leftArrowKey.isPressed ? 1f : 0f);
 		float barrel = keyboard == null ? 0f
 			: (keyboard.upArrowKey.isPressed ? 1f : 0f) - (keyboard.downArrowKey.isPressed ? 1f : 0f);
 
 		return new Vector2(turret, barrel);
+	}
+
+	private float ScaleTilt(float degrees)
+	{
+		float limit = Mathf.Max(fullTilt, tiltDeadZone + 0.1f);
+		return Mathf.Sign(degrees) * Mathf.InverseLerp(tiltDeadZone, limit, Mathf.Abs(degrees));
 	}
 
 	private void ReadZoom()
