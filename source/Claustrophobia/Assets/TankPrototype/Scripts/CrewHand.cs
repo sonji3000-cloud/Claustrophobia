@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.InputSystem.XR;
 
 /// <summary>Local controller cube in the seated camera's coordinate system.</summary>
@@ -17,7 +18,7 @@ public sealed class CrewHand : MonoBehaviour
 	private readonly List<CrewGrip> contacts = new List<CrewGrip>(2);
 	private XRController controller;
 	private XRHMD headset;
-	private Vector3 gripUp;
+	private Quaternion gripRotation;
 	private MeshRenderer visual;
 	private BoxCollider sensor;
 
@@ -42,6 +43,7 @@ public sealed class CrewHand : MonoBehaviour
 
 		FindDevices();
 		InputSystem.onDeviceChange += OnDeviceChange;
+		InputSystem.onAfterUpdate += OnAfterInput;
 		grip.action.Enable();
 	}
 
@@ -68,19 +70,34 @@ public sealed class CrewHand : MonoBehaviour
 		if (!focused) Hide();
 	}
 
+	private bool CanTrack => controller != null && headset != null && controller.isTracked.isPressed
+		&& headset.isTracked.isPressed
+		&& (headset.trackingState.ReadValue() & (int)UnityEngine.XR.InputTrackingState.Rotation) != 0;
+
+	private void OnAfterInput()
+	{
+		// Match the camera's late pose without processing grip input twice.
+		if (InputState.currentUpdateType == InputUpdateType.BeforeRender && sensor.enabled && CanTrack)
+			ApplyPose();
+	}
+
+	private void ApplyPose()
+	{
+		// The existing interior camera is at seated eye height, even with floor tracking.
+		Quaternion inverse = Quaternion.Inverse(headset.centerEyeRotation.ReadValue());
+		Vector3 offset = controller.devicePosition.ReadValue() - headset.centerEyePosition.ReadValue();
+		transform.SetLocalPositionAndRotation(inverse * offset, inverse * controller.deviceRotation.ReadValue());
+	}
+
 	private void ReadController()
 	{
-		if (controller == null || headset == null || !controller.isTracked.isPressed
-			|| !headset.isTracked.isPressed || !interaction.CanSelect || interaction.IsObserving)
+		if (!CanTrack || !interaction.CanSelect || interaction.IsObserving)
 		{
 			if (sensor.enabled) Hide();
 			return;
 		}
 
-		// The existing interior camera is at seated eye height, even with floor tracking.
-		Quaternion inverse = Quaternion.Inverse(headset.centerEyeRotation.ReadValue());
-		Vector3 offset = controller.devicePosition.ReadValue() - headset.centerEyePosition.ReadValue();
-		transform.SetLocalPositionAndRotation(inverse * offset, inverse * controller.deviceRotation.ReadValue());
+		ApplyPose();
 		if (!sensor.enabled)
 		{
 			visual.enabled = true;
@@ -124,17 +141,21 @@ public sealed class CrewHand : MonoBehaviour
 			distance = sqr;
 		}
 
-		if (nearest != null && nearest.TryGrip(this))
-			gripUp = controller.deviceRotation.ReadValue() * Vector3.up;
+		if (nearest == null || !nearest.TryGrip(this)) return;
+
+		gripRotation = controller.deviceRotation.ReadValue();
 	}
 
-	internal Vector2 ReadTilt()
+	internal Vector2 ReadTilt(out Vector3 angles)
 	{
-		// Express the original up axis in the controller's current frame, independent of HMD motion.
-		Vector3 up = Quaternion.Inverse(controller.deviceRotation.ReadValue()) * gripUp;
-		// Measure each tilt independently so leaning past vertical cannot reverse the other axis.
-		float roll = Mathf.Asin(Mathf.Clamp(-up.x, -1f, 1f));
-		float pitch = Mathf.Asin(Mathf.Clamp(up.z, -1f, 1f));
+		Quaternion rotation = controller.deviceRotation.ReadValue();
+		angles = rotation.eulerAngles; // Raw CSV columns only.
+
+		// Measure the stick's lean in the grip frame. Twisting around its own Y leaves up unchanged.
+		Quaternion relative = Quaternion.Inverse(gripRotation) * rotation;
+		Vector3 up = relative * Vector3.up;
+		float roll = Mathf.Asin(Mathf.Clamp(up.x, -1f, 1f));
+		float pitch = -Mathf.Asin(Mathf.Clamp(up.z, -1f, 1f));
 		return new Vector2(roll, pitch) * Mathf.Rad2Deg;
 	}
 
@@ -154,6 +175,7 @@ public sealed class CrewHand : MonoBehaviour
 	private void OnDisable()
 	{
 		InputSystem.onDeviceChange -= OnDeviceChange;
+		InputSystem.onAfterUpdate -= OnAfterInput;
 		if (grip != null) grip.action?.Disable();
 		Hide();
 	}

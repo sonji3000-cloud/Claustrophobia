@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 /// <summary>Routes keyboard, mouse and gripped controller input to TankControl.</summary>
 [DisallowMultipleComponent]
@@ -8,17 +9,36 @@ using UnityEngine.InputSystem;
 public sealed class TankInput : MonoBehaviour
 {
 	[SerializeField, Min(0f)] private float leverChangeRate = 1f;
-	[Tooltip("Controller tilt in degrees ignored around the grip's neutral pose.")]
-	[SerializeField, Range(0f, 15f)] private float tiltDeadZone = 3f;
+
+	[Header("VR aim (degrees)")]
+	[FormerlySerializedAs("tiltDeadZone")]
+	[Tooltip("Stop turret rotation within this much controller Z tilt.")]
+	[SerializeField, Range(0f, 15f)] private float rollDeadZone = 5f;
+	[Tooltip("Stop gun elevation within this much controller X tilt.")]
+	[SerializeField, Range(0f, 15f)] private float pitchDeadZone = 5f;
+	[Tooltip("Extra tilt beyond each dead zone required to start or reverse motion.")]
+	[SerializeField, Range(0f, 5f)] private float tiltHysteresis = 2f;
+	[Tooltip("Ignore changes smaller than this while moving, measured from the last accepted tilt.")]
+	[SerializeField, Range(0f, 3f)] private float tiltNoise = 1f;
 	[Tooltip("Controller tilt in degrees for full turret or gun speed.")]
 	[SerializeField, Range(1f, 90f)] private float fullTilt = 25f;
 
+	[Header("VR Aim CSV")]
+	[Tooltip("Record only the controller holding the gunner's joystick on this PC.")]
+	[SerializeField] private bool enableVRAimLog = true;
+	[Tooltip("Seconds between samples. Set to zero to record every input frame.")]
+	[SerializeField, Min(0f)] private float logInterval = 0.05f;
+
+	[Header("References")]
 	[SerializeField] private TankControl control;
 	[SerializeField] private TankTestMode testMode;
 	[SerializeField] private CrewSeats seats;
 	[SerializeField] private CrewInteract interaction;
 
 	private TankCrewRegistry crewRegistry;
+	private CrewHand tiltHand;
+	private Vector2 acceptedTilt;
+	private VRAimLog aimLog;
 	private bool inputReady;
 	private bool spaceHeld;
 	private bool enterHeld;
@@ -80,6 +100,8 @@ public sealed class TankInput : MonoBehaviour
 
 	private void Update()
 	{
+		if (!enableVRAimLog && aimLog != null) CloseAimLog();
+
 #if UNITY_EDITOR
 		if (trialInput) return;
 #endif
@@ -206,6 +228,9 @@ public sealed class TankInput : MonoBehaviour
 	public void ResetInput()
 	{
 		inputReady = false;
+		aimLog?.EndGrip();
+		tiltHand = null;
+		acceptedTilt = Vector2.zero;
 		if (control == null || !Application.isPlaying) return;
 
 		control.EndAim(interaction);
@@ -261,10 +286,27 @@ public sealed class TankInput : MonoBehaviour
 	private Vector2 ReadAim(Keyboard keyboard)
 	{
 		CrewHand hand = AimHand;
+		if (hand != tiltHand)
+		{
+			aimLog?.EndGrip();
+			tiltHand = hand;
+			acceptedTilt = Vector2.zero;
+		}
+
 		if (hand != null)
 		{
-			Vector2 tilt = hand.ReadTilt();
-			return new Vector2(ScaleTilt(tilt.x), ScaleTilt(tilt.y));
+			Vector2 tilt = hand.ReadTilt(out Vector3 angles);
+			Vector2 aim = new Vector2(
+				ScaleTilt(tilt.x, rollDeadZone, ref acceptedTilt.x),
+				ScaleTilt(tilt.y, pitchDeadZone, ref acceptedTilt.y));
+
+			if (enableVRAimLog)
+			{
+				aimLog ??= new VRAimLog();
+				aimLog.Record(hand.Side, angles, tilt, aim, logInterval);
+			}
+
+			return aim;
 		}
 
 		float turret = keyboard == null ? 0f
@@ -275,10 +317,23 @@ public sealed class TankInput : MonoBehaviour
 		return new Vector2(turret, barrel);
 	}
 
-	private float ScaleTilt(float degrees)
+	private float ScaleTilt(float degrees, float deadZone, ref float accepted)
 	{
-		float limit = Mathf.Max(fullTilt, tiltDeadZone + 0.1f);
-		return Mathf.Sign(degrees) * Mathf.InverseLerp(tiltDeadZone, limit, Mathf.Abs(degrees));
+		float limit = Mathf.Max(fullTilt, deadZone + 0.1f);
+		float magnitude = Mathf.Abs(degrees);
+		bool continuing = degrees * accepted > 0f;
+
+		// Stop immediately at neutral. A stopped or reversed axis must clear the outer threshold.
+		if (magnitude <= deadZone || (!continuing && magnitude <= deadZone + tiltHysteresis && magnitude < limit))
+		{
+			accepted = 0f;
+			return 0f;
+		}
+
+		if (!continuing || magnitude >= limit || Mathf.Abs(degrees - accepted) >= tiltNoise)
+			accepted = Mathf.Clamp(degrees, -limit, limit);
+
+		return Mathf.Sign(accepted) * Mathf.InverseLerp(deadZone, limit, Mathf.Abs(accepted));
 	}
 
 	private void ReadZoom()
@@ -373,7 +428,14 @@ public sealed class TankInput : MonoBehaviour
 
 	private void OnDisable()
 	{
+		CloseAimLog();
 		inputReady = false;
 		SuspendInput();
+	}
+
+	private void CloseAimLog()
+	{
+		aimLog?.Dispose();
+		aimLog = null;
 	}
 }

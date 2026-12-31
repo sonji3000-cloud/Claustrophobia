@@ -1,6 +1,8 @@
 using Fusion;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.XR;
 using UnityEngine.Rendering;
 
 [DisallowMultipleComponent]
@@ -21,6 +23,8 @@ public sealed class CrewLook : NetworkBehaviour
 
 	private Quaternion yawBase;
 	private Quaternion pitchBase;
+	private XRHMD headset;
+	private bool usingHeadset;
 	private ShadowCastingMode[] shadowModes;
 	private float yaw;
 	private float pitch;
@@ -73,6 +77,35 @@ public sealed class CrewLook : NetworkBehaviour
 				shadowModes[i] = bodyRenderers[i].shadowCastingMode;
 	}
 
+	private void OnEnable()
+	{
+		if (avatarSpawned) return;
+
+		headset = InputSystem.GetDevice<XRHMD>();
+		InputSystem.onDeviceChange += OnDeviceChange;
+		InputSystem.onAfterUpdate += OnAfterInput;
+	}
+
+	private void StopTracking()
+	{
+		InputSystem.onDeviceChange -= OnDeviceChange;
+		InputSystem.onAfterUpdate -= OnAfterInput;
+		headset = null;
+	}
+
+	private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+	{
+		if (device is XRHMD) headset = InputSystem.GetDevice<XRHMD>();
+	}
+
+	private void OnAfterInput()
+	{
+		if (InputState.currentUpdateType != InputUpdateType.BeforeRender || !usingHeadset
+			|| lookPaused || !Application.isFocused || view == null || !view.isActiveAndEnabled) return;
+
+		ReadHeadset();
+	}
+
 	private void Update()
 	{
 		if (avatarSpawned) return;
@@ -88,6 +121,8 @@ public sealed class CrewLook : NetworkBehaviour
 			return;
 		}
 		if (lookPaused) return;
+
+		ReadHeadset();
 
 		Keyboard keyboard = Keyboard.current;
 		if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
@@ -112,7 +147,32 @@ public sealed class CrewLook : NetworkBehaviour
 			return;
 		}
 
-		ReadLook(mouse);
+		if (!usingHeadset) ReadLook(mouse);
+	}
+
+	private void ReadHeadset()
+	{
+		if (headset == null || !headset.enabled)
+		{
+			if (usingHeadset) ApplyLook(yaw, pitch);
+			usingHeadset = false;
+			return;
+		}
+
+		// Keep the last pose through temporary tracking loss.
+		if (!headset.isTracked.isPressed
+			|| (headset.trackingState.ReadValue() & (int)UnityEngine.XR.InputTrackingState.Rotation) == 0) return;
+
+		Quaternion rotation = headset.centerEyeRotation.ReadValue();
+		Vector3 angles = rotation.eulerAngles;
+		usingHeadset = true;
+		yaw = angles.y;
+		pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, angles.x), minPitch, maxPitch);
+
+		// Keep the full local pose, including roll. Only the avatar and mouse use the limited pitch.
+		Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+		yawPivot.localRotation = yawBase * turn;
+		pitchPivot.localRotation = pitchBase * (Quaternion.Inverse(turn) * rotation);
 	}
 
 	private void ReadLook(Mouse mouse)
@@ -132,6 +192,7 @@ public sealed class CrewLook : NetworkBehaviour
 	public override void Spawned()
 	{
 		avatarSpawned = true;
+		StopTracking();
 		session = Runner.GetComponent<SessionJoinInit>();
 		if (view != null)
 		{
@@ -230,6 +291,8 @@ public sealed class CrewLook : NetworkBehaviour
 
 	public void ResetLook()
 	{
+		if (usingHeadset) return;
+
 		yaw = pitch = 0f;
 		ApplyLook(0f, 0f);
 	}
@@ -261,6 +324,7 @@ public sealed class CrewLook : NetworkBehaviour
 
 	private void OnDisable()
 	{
+		StopTracking();
 		ReleaseCursor();
 		SetBodyHidden(false);
 	}
