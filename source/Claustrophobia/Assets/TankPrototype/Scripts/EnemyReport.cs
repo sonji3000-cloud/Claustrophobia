@@ -67,14 +67,15 @@ internal sealed class EnemyReport
 	internal void Remove()
 	{
 		Unbind();
-		SetEngagement(false, default, "Removed");
+		EngagementEnd end = ExitReason(EngagementEnd.Removed);
+		SetEngagement(false, default, "Removed", end);
 		state.Removed = true;
-		Record(EnemyEventKind.Removed);
+		Record(EnemyEventKind.Removed, end: end);
 	}
 
-	private void Record(EnemyEventKind kind, string reason = null)
+	private void Record(EnemyEventKind kind, string reason = null, EngagementEnd end = EngagementEnd.None)
 	{
-		pending.Add(new EnemyEvent(kind, director.Tick, director.Elapsed, in state, reason));
+		pending.Add(new EnemyEvent(kind, director.Tick, director.Elapsed, in state, reason, end));
 	}
 
 	internal EnemySnapshot Collect()
@@ -157,6 +158,8 @@ internal sealed class EnemyReport
 		TankHealth target = AI.TargetHealth;
 		state.LastShotTarget = target == fireTarget ? state.FireTarget : target != null ? target.name : null;
 		state.LastShotTargetId = TargetId(target);
+		state.LastShotEngagementId = state.IsEngaged && state.LastShotTargetId == state.EngagementTargetId
+			? state.EngagementId : 0;
 		if (state.Shots == 0) state.FirstShotAt = state.LastShotAt;
 		state.Shots++;
 		Record(EnemyEventKind.Fired);
@@ -184,7 +187,8 @@ internal sealed class EnemyReport
 		bool changed = !ReferenceEquals(target, combatTarget) || targetVersion != combat.TargetVersion;
 		if (changed)
 		{
-			if (!state.IsStationary && target != null) SetEngagement(false, default, "Target changed");
+			if (!state.IsStationary && target != null)
+				SetEngagement(false, default, "Target changed", EngagementEnd.TargetChanged);
 			combatTarget = target;
 			targetVersion = combat.TargetVersion;
 			state.CombatTarget = target != null ? target.name : null;
@@ -198,19 +202,37 @@ internal sealed class EnemyReport
 		SetEngagement(tracking, state.CombatTargetId, state.StateReason);
 	}
 
-	private void SetEngagement(bool active, NetworkId target, string reason)
+	private EngagementEnd ExitReason(EngagementEnd cause)
+	{
+		// Death and despawn can clear the weapon or FSM before Removed is raised.
+		if (!AI.IsHost) return EngagementEnd.Removed;
+		if (AI.Health.Destroyed) return EngagementEnd.Destroyed;
+		if (cause != EngagementEnd.TrackingEnded) return cause;
+
+		return state.CombatState switch
+		{
+			State.Retreat => EngagementEnd.Retreat,
+			State.ForcedMove => EngagementEnd.ForcedMove,
+			_ => EngagementEnd.TrackingEnded
+		};
+	}
+
+	private void SetEngagement(bool active, NetworkId target, string reason,
+		EngagementEnd cause = EngagementEnd.TrackingEnded)
 	{
 		if (state.IsEngaged && (!active || state.EngagementTargetId != target))
 		{
 			// Keep the old target on the exit even if the FSM already cleared it.
 			state.IsEngaged = false;
 			state.EngagementEndTick = director.Tick;
-			Record(EnemyEventKind.Disengaged, reason);
+			state.LastEngagementEnd = ExitReason(active ? EngagementEnd.TargetChanged : cause);
+			Record(EnemyEventKind.Disengaged, reason, state.LastEngagementEnd);
 			state.EngagementTargetId = default;
 		}
 
 		if (!active || state.IsEngaged) return;
 		state.IsEngaged = true;
+		state.EngagementId++;
 		state.EngagementTargetId = target;
 		state.EngagementStartTick = director.Tick;
 		Record(EnemyEventKind.Engaged, reason);

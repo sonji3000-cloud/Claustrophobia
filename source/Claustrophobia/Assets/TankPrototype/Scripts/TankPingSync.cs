@@ -23,10 +23,16 @@ public sealed class TankPingSync : NetworkBehaviour
 	private TankTarget cachedTarget;
 
 	private bool IsSpawned => Object != null && Object.IsValid;
+	internal NetworkId MarkedTarget => IsSpawned && CurrentPing.Type == Kind.Target ? CurrentPing.Target : default;
+	internal event System.Action<NetworkId> TargetChanged;
 
 	private void Awake() => crew = GetComponent<TankCrewRegistry>();
 
-	public override void Despawned(NetworkRunner runner, bool hasState) => cachedTarget = null;
+	public override void Despawned(NetworkRunner runner, bool hasState)
+	{
+		cachedTarget = null;
+		TargetChanged?.Invoke(default);
+	}
 
 	internal bool RequestGround(Vector3 point) => Request(new PingState { Type = Kind.Ground, Point = point });
 
@@ -51,9 +57,9 @@ public sealed class TankPingSync : NetworkBehaviour
 		if (request.Type == Kind.None)
 			Clear();
 		else if (request.Type == Kind.Ground && TryGetGroundPoint(request.Point, out Vector3 point))
-			CurrentPing = new PingState { Type = Kind.Ground, Point = point };
+			SetPing(new PingState { Type = Kind.Ground, Point = point });
 		else if (request.Type == Kind.Target && ResolveTarget(request.Target) != null)
-			CurrentPing = new PingState { Type = Kind.Target, Target = request.Target };
+			SetPing(new PingState { Type = Kind.Target, Target = request.Target });
 
 		return default;
 	}
@@ -102,7 +108,15 @@ public sealed class TankPingSync : NetworkBehaviour
 
 	internal void Clear()
 	{
-		if (IsSpawned && HasStateAuthority) CurrentPing = default;
+		if (IsSpawned && HasStateAuthority) SetPing(default);
+	}
+
+	private void SetPing(PingState ping)
+	{
+		// Only approved changes reach this point. A fresh mark on the same tank is still an action.
+		bool wasTarget = CurrentPing.Type == Kind.Target;
+		CurrentPing = ping;
+		if (wasTarget || ping.Type == Kind.Target) TargetChanged?.Invoke(ping.Target);
 	}
 
 	public override void FixedUpdateNetwork()

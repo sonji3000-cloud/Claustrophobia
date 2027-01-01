@@ -4,6 +4,7 @@ using UnityEngine;
 using FireCheck = TankAI.FireCheck;
 
 public enum EnemyEventKind { Found, Reacquired, Lost, Engaged, Disengaged, Fired, Removed }
+public enum EngagementEnd { None, TrackingEnded, Retreat, ForcedMove, Destroyed, TargetChanged, Removed }
 
 /// <summary>One change at its original simulation tick, in callback order within this tank.</summary>
 public readonly struct EnemyEvent
@@ -15,11 +16,14 @@ public readonly struct EnemyEvent
 	public readonly Vector3 LastSeenPosition;
 	public readonly double LastSeenAt;
 	public readonly TankCombat.CombatState CombatState;
+	public readonly int EngagementId;
+	public readonly EngagementEnd EndReason;
 	public readonly int ShotId;
 	public readonly NetworkId TargetId;
 	public readonly string Reason;
 
-	internal EnemyEvent(EnemyEventKind kind, int tick, double at, in EnemySnapshot state, string reason)
+	internal EnemyEvent(EnemyEventKind kind, int tick, double at, in EnemySnapshot state, string reason,
+		EngagementEnd endReason = EngagementEnd.None)
 	{
 		Kind = kind;
 		Tick = tick;
@@ -28,6 +32,9 @@ public readonly struct EnemyEvent
 		LastSeenPosition = state.LastSeenPosition;
 		LastSeenAt = state.LastSeenAt;
 		CombatState = state.CombatState;
+		EngagementId = kind == EnemyEventKind.Fired ? state.LastShotEngagementId
+			: state.IsEngaged || kind == EnemyEventKind.Disengaged ? state.EngagementId : 0;
+		EndReason = endReason;
 		ShotId = kind == EnemyEventKind.Fired ? state.LastShotId : 0;
 		TargetId = kind switch
 		{
@@ -80,9 +87,12 @@ public struct EnemySnapshot
 	public NetworkId CombatTargetId { get; internal set; }
 
 	public bool IsEngaged { get; internal set; }
+	// Numbered per tank since binding. An exit retains the ID of the interval it closes.
+	public int EngagementId { get; internal set; }
 	public NetworkId EngagementTargetId { get; internal set; }
 	public int EngagementStartTick { get; internal set; }
 	public int EngagementEndTick { get; internal set; }
+	public EngagementEnd LastEngagementEnd { get; internal set; }
 
 	public string FireTarget { get; internal set; }
 	public NetworkId FireTargetId { get; internal set; }
@@ -97,6 +107,7 @@ public struct EnemySnapshot
 
 	public int Shots { get; internal set; }
 	public int LastShotId { get; internal set; }
+	public int LastShotEngagementId { get; internal set; }
 	public int LastShotTick { get; internal set; }
 	public double FirstShotAt { get; internal set; }
 	public double LastShotAt { get; internal set; }

@@ -11,6 +11,8 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 	private double startedAt;
 	private EnemyReport[] reports = Array.Empty<EnemyReport>();
 	private EnemySnapshot[] snapshots = Array.Empty<EnemySnapshot>();
+	private PlayerCombatReport playerReport;
+	private PlayerCombatSnapshot playerSnapshot;
 
 	internal event Action Enabled;
 	public event Action<TankDirector> Collected;
@@ -37,6 +39,12 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		return snapshot.Events != null;
 	}
 
+	public bool TryGetPlayerSnapshot(out PlayerCombatSnapshot snapshot)
+	{
+		snapshot = playerSnapshot;
+		return snapshot.Events != null;
+	}
+
 	internal void Bind(NetworkRunner host, Guid id, double start, TankHealth player, TankAI[] tanks)
 	{
 		if (!isActiveAndEnabled || host == null || !host.IsRunning || !host.IsServer) return;
@@ -54,6 +62,16 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		NextReportAt = (Math.Floor(Elapsed / reportInterval) + 1d) * reportInterval;
 		reports = new EnemyReport[tanks.Length];
 		snapshots = new EnemySnapshot[tanks.Length];
+		playerSnapshot = default;
+
+		// The experiment target has health only. A real crew may also have a gun and marker.
+		if (player != null && player.Object != null && player.Object.IsValid)
+		{
+			player.TryGetComponent(out TankGun gun);
+			player.TryGetComponent(out TankPingSync ping);
+			if (gun != null || ping != null)
+				playerReport = new PlayerCombatReport(this, gun, ping, tanks.Length);
+		}
 
 		for (int i = 0; i < tanks.Length; i++)
 			Register(i, tanks[i]);
@@ -81,6 +99,7 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		LastReportTick = Tick;
 		IsFinal = final;
 		if (!final) ReportCount++;
+		if (playerReport != null) playerSnapshot = playerReport.Collect();
 
 		for (int i = 0; i < reports.Length; i++)
 		{
@@ -112,6 +131,7 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 			if (reports[i]?.AI == ai) return;
 
 		reports[slot] = new EnemyReport(this, slot, ai);
+		playerReport?.Register(ai);
 		ai.Removed += OnRemoved;
 		Count++;
 	}
@@ -139,6 +159,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		// Preserve the last partial interval for inspection until the next deployment.
 		if (Elapsed > LastReportAt || HasPending()) Collect(true);
 
+		playerReport?.Unbind();
+		playerReport = null;
+
 		for (int i = 0; i < reports.Length; i++)
 		{
 			EnemyReport report = reports[i];
@@ -157,6 +180,7 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 
 	private bool HasPending()
 	{
+		if (playerReport?.HasPending == true) return true;
 		for (int i = 0; i < reports.Length; i++)
 			if (reports[i]?.HasPending == true) return true;
 
