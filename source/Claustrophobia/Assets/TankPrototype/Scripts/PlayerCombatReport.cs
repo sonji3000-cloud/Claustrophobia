@@ -16,6 +16,7 @@ internal sealed class PlayerCombatReport
 	private int lastShot;
 
 	internal bool HasPending => pending.Count != 0;
+	internal NetworkId MarkedTarget => state.MarkedTarget;
 
 	internal PlayerCombatReport(TankDirector director, TankGun gun, TankPingSync ping, int capacity)
 	{
@@ -62,14 +63,20 @@ internal sealed class PlayerCombatReport
 		return state;
 	}
 
+	private void Record(in PlayerCombatEvent item)
+	{
+		pending.Add(item);
+		director.Tracker.Record(in item);
+	}
+
 	private void OnTargetChanged(NetworkId target)
 	{
 		NetworkId previous = state.MarkedTarget;
 		state.MarkedTarget = target;
 		if (previous.IsValid && previous != target)
-			pending.Add(new PlayerCombatEvent(Kind.TargetCleared, director.Tick, director.Elapsed, previous));
+			Record(new PlayerCombatEvent(Kind.TargetCleared, director.Tick, director.Elapsed, previous));
 		if (target.IsValid)
-			pending.Add(new PlayerCombatEvent(Kind.TargetMarked, director.Tick, director.Elapsed, target));
+			Record(new PlayerCombatEvent(Kind.TargetMarked, director.Tick, director.Elapsed, target));
 	}
 
 	private NetworkId EnemyId(TankHealth health) =>
@@ -86,7 +93,7 @@ internal sealed class PlayerCombatReport
 
 		var shot = new PlayerShot(lastShot, director.Tick, director.Elapsed, state.MarkedTarget, predicted);
 		inFlight.Add(lastShot, shot);
-		pending.Add(new PlayerCombatEvent(Kind.Fired, shot.FiredTick, shot.FiredAt, default, shot));
+		Record(new PlayerCombatEvent(Kind.Fired, shot.FiredTick, shot.FiredAt, default, shot));
 	}
 
 	private void OnImpact(TankGun source, TankProjectile.Impact impact)
@@ -94,7 +101,7 @@ internal sealed class PlayerCombatReport
 		if (!inFlight.TryGetValue(impact.Shot, out PlayerShot shot)) return;
 
 		inFlight.Remove(impact.Shot);
-		pending.Add(new PlayerCombatEvent(Kind.Impact, director.Tick, director.Elapsed,
+		Record(new PlayerCombatEvent(Kind.Impact, director.Tick, director.Elapsed,
 			EnemyId(impact.Health), shot, impact));
 	}
 }

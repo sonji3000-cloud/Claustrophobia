@@ -15,7 +15,23 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 	private PlayerCombatSnapshot playerSnapshot;
 
 	internal event Action Enabled;
+	internal EngagementTracker Tracker { get; private set; }
 	public event Action<TankDirector> Collected;
+
+	// Live view through the last completed tick, independent of the periodic snapshots below.
+	public TeamEngagement Engagement => Tracker?.Team ?? default;
+
+	public bool TryGetEngagement(int slot, out EngagementState state)
+	{
+		state = default;
+		return Tracker != null && Tracker.TryGet(slot, out state);
+	}
+
+	public bool TryGetRecentChange(int index, out EngagementChange change)
+	{
+		change = default;
+		return Tracker != null && Tracker.TryGetRecent(index, out change);
+	}
 
 	public TankHealth Player { get; private set; }
 	public int SlotCount => snapshots.Length;
@@ -65,7 +81,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		playerSnapshot = default;
 
 		// The experiment target has health only. A real crew may also have a gun and marker.
-		if (player != null && player.Object != null && player.Object.IsValid)
+		bool validPlayer = player != null && player.Object != null && player.Object.IsValid;
+		Tracker = new EngagementTracker(tanks.Length, validPlayer ? player.Object.Id : default);
+		if (validPlayer)
 		{
 			player.TryGetComponent(out TankGun gun);
 			player.TryGetComponent(out TankPingSync ping);
@@ -84,7 +102,9 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 #if UNITY_EDITOR
 		TankExperiment.BeforeTick?.Invoke(this);
 #endif
-		if (!IsActive || Elapsed < NextReportAt) return;
+		if (!IsActive) return;
+		Tracker.Advance(Tick, Elapsed);
+		if (Elapsed < NextReportAt) return;
 
 		NextReportAt += reportInterval;
 		Collect(false);
@@ -130,6 +150,8 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		for (int i = 0; i < slot; i++)
 			if (reports[i]?.AI == ai) return;
 
+		// Construction can emit an initial Engaged event for a mid-round binding.
+		Tracker.Register(slot, ai.Object.Id, ai.name, playerReport != null && playerReport.MarkedTarget == ai.Object.Id);
 		reports[slot] = new EnemyReport(this, slot, ai);
 		playerReport?.Register(ai);
 		ai.Removed += OnRemoved;
@@ -157,6 +179,7 @@ public sealed class TankDirector : SimulationBehaviour, IBeforeTick
 		if (RunId == Guid.Empty) return;
 
 		// Preserve the last partial interval for inspection until the next deployment.
+		Tracker.Advance(Tick, Elapsed, true);
 		if (Elapsed > LastReportAt || HasPending()) Collect(true);
 
 		playerReport?.Unbind();

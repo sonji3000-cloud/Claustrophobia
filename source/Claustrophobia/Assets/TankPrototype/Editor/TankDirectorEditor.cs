@@ -9,6 +9,9 @@ public sealed class TankDirectorEditor : Editor
 	private enum View { All, Combat, Sight, Fire, Events }
 	private static readonly string[] Tabs = { "전체", "전투", "관측", "사격", "사건" };
 	private View view;
+	private bool showTanks;
+	private bool showRecent = true;
+	private bool showReports;
 
 	public override bool RequiresConstantRepaint() => EditorApplication.isPlaying;
 
@@ -31,13 +34,18 @@ public sealed class TankDirectorEditor : Editor
 			EditorGUILayout.LabelField("호스트 틱 / 경과 시간", $"{director.Tick} / {director.Elapsed:F3}초");
 			EditorGUILayout.LabelField("다음 보고", $"{director.NextReportAt:F3}초  ({Mathf.Max(0f, (float)(director.NextReportAt - director.Elapsed)):F2}초 남음)");
 			EditorGUILayout.LabelField("현재 등록", $"{director.Count}대");
-			if (director.ReportCount == 0)
-			{
-				EditorGUILayout.HelpBox("첫 보고 대기 중", MessageType.Info);
-				return;
-			}
 		}
 		else EditorGUILayout.HelpBox("수집 종료 · 마지막 보고를 표시합니다.", MessageType.Info);
+
+		DrawEngagement(director);
+		EditorGUILayout.Space();
+		showReports = EditorGUILayout.Foldout(showReports, "정기 보고 · 전차별 원본", true);
+		if (!showReports) return;
+		if (director.ReportCount == 0 && !director.IsFinal)
+		{
+			EditorGUILayout.HelpBox("첫 정기 보고 대기 중", MessageType.Info);
+			return;
+		}
 
 		int visible = 0, engaged = 0;
 		int count = 0;
@@ -60,6 +68,111 @@ public sealed class TankDirectorEditor : Editor
 
 		if (director.IsActive)
 			EditorGUILayout.LabelField("판 ID", director.RunId.ToString("N"), EditorStyles.miniLabel);
+	}
+
+	private void DrawEngagement(TankDirector director)
+	{
+		TeamEngagement team = director.Engagement;
+		string phase = team.Id == 0 ? "참여 전차 없음" : !team.IsEngaged ? $"#{team.Id} 종료"
+			: director.IsActive ? $"#{team.Id} 진행 중" : $"#{team.Id} 관측 종료";
+		using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+		{
+			EditorGUILayout.LabelField($"팀 교전 · {phase}", $"{team.At:F3}초 기준", EditorStyles.boldLabel);
+			EditorGUILayout.LabelField("추적 참여 / 최대", $"{team.ThreatCount}대 / {team.PeakCount}대");
+			EditorGUILayout.LabelField("참여 중 공격 확인", $"{team.AttackCount}대 · 상호 {team.MutualAttackCount}대");
+			EditorGUILayout.LabelField("참여 중 적 발포 / 티거 명중", $"{team.AttackerCount}대 / {team.PlayerAttackCount}대");
+			EditorGUILayout.LabelField("추가 합류 / 재참여", $"{team.JoinedCount}대 / {team.RejoinedCount}회");
+			EditorGUILayout.LabelField("참여 시간 / 중첩", $"{team.Duration:F3}초 / {team.OverlapTime:F3}초");
+			EditorGUILayout.LabelField("공격 확인 후 / 중첩", $"{team.AttackTime:F3}초 / {team.AttackOverlapTime:F3}초");
+			EditorGUILayout.LabelField("마지막 발사 · 적 / 티거", $"{At(team.LastEnemyShotAt)} / {At(team.LastPlayerShotAt)}");
+			EditorGUILayout.LabelField("마지막 티거 명중", At(team.LastPlayerHitAt));
+			EditorGUILayout.LabelField("추적 중인 적을 기준으로 시간을 계산합니다. 핑과 예상 탄착은 공격 확인에서 제외합니다.",
+				EditorStyles.wordWrappedMiniLabel);
+		}
+
+		showTanks = EditorGUILayout.Foldout(showTanks, "전차별 판단 · 현재 참여와 마지막 접촉", true);
+		if (showTanks)
+		{
+			for (int i = 0; i < director.SlotCount; i++)
+				if (director.TryGetEngagement(i, out var tank)) DrawTank(i, tank);
+		}
+
+		showRecent = EditorGUILayout.Foldout(showRecent, "최근 판단 근거 · 최신순", true);
+		if (!showRecent) return;
+		for (int i = 0; director.TryGetRecentChange(i, out var item); i++)
+		{
+			string name = director.TryGetEngagement(item.Slot, out var tank) ? tank.Name : "대상 미확인";
+			EditorGUILayout.LabelField($"{item.At:F3}초 · {name}  {Describe(item)}", EditorStyles.wordWrappedLabel);
+		}
+	}
+
+	private static string At(double time) => time < 0d ? "없음" : $"{time:F3}초";
+
+	private static void DrawTank(int slot, in EngagementState tank)
+	{
+		string threat = tank.Threat switch
+		{
+			ThreatState.Tracking => "추적 중",
+			ThreatState.Attacking => "발포 후 추적 중",
+			ThreatState.Retreating => "퇴각 중",
+			_ => tank.Removed ? "등록 해제" : "미참여"
+		};
+		string relation = tank.Relation switch
+		{
+			AttackRelation.Mutual => "상호 공격",
+			AttackRelation.EnemyOnly => "적 발포",
+			AttackRelation.PlayerOnly => "티거 명중",
+			_ => "공격 미확인"
+		};
+		using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+		{
+			EditorGUILayout.LabelField($"[{slot}] {tank.Name}", threat, EditorStyles.boldLabel);
+			if (tank.EngagementId > 0)
+				EditorGUILayout.LabelField($"참여 #{tank.EngagementId} · {At(tank.StartedAt)}",
+					tank.IsEngaged ? "진행 중" : $"{At(tank.EndedAt)} · {Exit(tank.EndReason)}");
+			if (tank.IsMarked || tank.LastMarkedAt >= 0d)
+				EditorGUILayout.LabelField(tank.IsMarked ? "현재 적 핑" : "이전 적 핑",
+					tank.LastMarkedAt < 0d ? "관측 시작 전 지정" : At(tank.LastMarkedAt));
+			if (tank.LastEnemyShotAt >= 0d)
+				EditorGUILayout.LabelField("최근 적 발포", At(tank.LastEnemyShotAt));
+			if ((tank.Evidence & PlayerEvidence.PredictedShot) != 0)
+				EditorGUILayout.LabelField("티거 예상 탄착 대상", "해당 전차");
+			if (tank.LastPlayerShotAt >= 0d)
+				EditorGUILayout.LabelField("최근 티거 발사 / 명중", $"{At(tank.LastPlayerShotAt)} / {At(tank.LastPlayerHitAt)}");
+			if ((tank.Evidence & PlayerEvidence.Destroyed) != 0) relation += " · 격파";
+			EditorGUILayout.LabelField(tank.AfterRetreat ? "퇴각 후 행동" : tank.IsEngaged ? "현재 참여" : "마지막 기록", relation);
+		}
+	}
+
+	private static string Exit(EngagementEnd end) => end switch
+	{
+		EngagementEnd.TrackingEnded => "추적 종료",
+		EngagementEnd.Retreat => "퇴각",
+		EngagementEnd.ForcedMove => "강제 이동",
+		EngagementEnd.Destroyed => "격파",
+		EngagementEnd.TargetChanged => "대상 변경",
+		_ => "제거"
+	};
+
+	private static string Describe(in EngagementChange item)
+	{
+		string note = item.Late ? " · 이탈 전 발사" : item.AfterRetreat ? " · 퇴각 후 발사" : "";
+		return item.Action switch
+		{
+			EngagementAction.Enter => "최초 참여",
+			EngagementAction.Join => "추가 합류",
+			EngagementAction.Return => "재참여",
+			EngagementAction.Leave => Exit(item.EndReason),
+			EngagementAction.Remove => "등록 해제",
+			EngagementAction.Retreat => "퇴각 시작",
+			EngagementAction.StopRetreat => "퇴각 종료",
+			EngagementAction.Mark => "적 핑 지정",
+			EngagementAction.ClearMark => "적 핑 해제",
+			EngagementAction.EnemyFire => $"적 발포 #{item.ShotId}",
+			EngagementAction.PlayerFire => $"티거 발사 #{item.ShotId}" + (item.Slot >= 0 ? " · 예상 대상" : "") + note,
+			EngagementAction.Hit => $"티거 #{item.ShotId} {(item.Destroyed ? "격파" : "명중")} ({item.FiredAt:F3}초 발사)" + note,
+			_ => $"티거 #{item.ShotId} 적 명중 미확인"
+		};
 	}
 
 	private void DrawReport(in EnemySnapshot report, double now)

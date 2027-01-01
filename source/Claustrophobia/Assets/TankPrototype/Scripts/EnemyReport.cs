@@ -4,7 +4,7 @@ using UnityEngine;
 using FireCheck = TankAI.FireCheck;
 using State = TankCombat.CombatState;
 
-/// <summary>Per-tank recorder. The director only receives a copy on collection.</summary>
+/// <summary>Per-tank recorder. The tracker consumes changes separately from periodic snapshots.</summary>
 internal sealed class EnemyReport
 {
 	private readonly TankDirector director;
@@ -75,7 +75,9 @@ internal sealed class EnemyReport
 
 	private void Record(EnemyEventKind kind, string reason = null, EngagementEnd end = EngagementEnd.None)
 	{
-		pending.Add(new EnemyEvent(kind, director.Tick, director.Elapsed, in state, reason, end));
+		var item = new EnemyEvent(kind, director.Tick, director.Elapsed, in state, reason, end);
+		pending.Add(item);
+		director.Tracker.Record(state.Slot, in item);
 	}
 
 	internal EnemySnapshot Collect()
@@ -178,6 +180,9 @@ internal sealed class EnemyReport
 
 	private void RecordCombat(TankCombat combat)
 	{
+		if ((state.CombatState == State.Retreat) != (combat.State == State.Retreat))
+			director.Tracker.RecordRetreat(state.Slot, director.Tick, director.Elapsed, combat.State == State.Retreat);
+
 		state.CombatState = combat.State;
 		state.StateSince = director.Elapsed;
 		state.StateTick = director.Tick;
