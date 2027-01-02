@@ -12,6 +12,7 @@ public sealed class CrewLook : NetworkBehaviour
 	[SerializeField] private Transform yawPivot;
 	[SerializeField] private Transform pitchPivot;
 	[SerializeField] private CrewInteract interaction;
+	[SerializeField] private AudioSource voiceSource;
 	[SerializeField] private Renderer[] bodyRenderers = System.Array.Empty<Renderer>();
 
 	[SerializeField, Min(0f)] private float sensitivity = 0.15f;
@@ -196,9 +197,10 @@ public sealed class CrewLook : NetworkBehaviour
 		session = Runner.GetComponent<SessionJoinInit>();
 		if (view != null)
 		{
-			view.enabled = false;
+			// Fusion can re-enable camera and listener components in multi-peer mode.
+			// Keep the pivot transform for head IK on this network avatar.
 			view.tag = "Untagged";
-			if (view.TryGetComponent(out AudioListener listener)) listener.enabled = false;
+			view.gameObject.SetActive(false);
 		}
 
 		if (TryGetComponent(out CrewDebugView debugView)) debugView.enabled = false;
@@ -222,9 +224,21 @@ public sealed class CrewLook : NetworkBehaviour
 			Vector2 angles = LookRole == role ? LookAngles : Vector2.zero;
 			ApplyLook(angles.x, angles.y);
 		}
+
+		if (!HasInputAuthority && voiceSource != null)
+			UpdateVoice(visible ? interior : null);
+
 		if (avatarVisible == visible) return;
 
 		SetAvatarVisible(visible);
+	}
+
+	private void UpdateVoice(TankInterior interior)
+	{
+		// Exterior and sight listeners are in the world scene, far from the crew seats.
+		Camera localView = interior != null && interior.Interaction != null ? interior.Interaction.View : null;
+		float blend = localView != null && localView.isActiveAndEnabled ? 1f : 0f;
+		if (voiceSource.spatialBlend != blend) voiceSource.spatialBlend = blend;
 	}
 
 	private void SetAvatarVisible(bool visible)

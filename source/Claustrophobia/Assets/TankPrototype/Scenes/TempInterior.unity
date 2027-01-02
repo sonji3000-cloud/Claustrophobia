@@ -34758,6 +34758,10 @@ PrefabInstance:
       propertyPath: 'devices.Array.data[18]'
       value: 
       objectReference: {fileID: 852650889849852280}
+    - target: {fileID: 4130887526377302429, guid: 9375fc0e9b7510b4ab57ee31aeb2f740, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4233343567803884395, guid: 9375fc0e9b7510b4ab57ee31aeb2f740, type: 3}
       propertyPath: observer
       value: 
